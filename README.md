@@ -25,6 +25,12 @@ See `documentation/DEVELOPMENT_JOURNAL.md`.
 shadows, sprite effects. **Enhanced**: native resolution, normal maps and real-time shadows; much heavier.
 Change it under Settings ▸ Graphics; it applies from the next battle.
 
+## Build the Linux executable
+With Godot 4.5.1 and its export templates installed:
+```bash
+godot --headless --path . --export-release Linux build/linux/PleiadianWars.x86_64
+```
+
 ## Controls
 WASD move · Shift sprint · Space jump · C crouch · Alt roll · left mouse fire · right mouse zoom ·
 R reload · F swap weapon · G grenade · Q ability · E enter/exit · X switch seat · V view ·
