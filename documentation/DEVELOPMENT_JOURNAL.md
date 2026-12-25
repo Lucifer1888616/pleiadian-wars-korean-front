@@ -333,3 +333,13 @@ Direction: keep improving models.
   linen no longer borrows the uniform texture.
 
 418 checks pass. Frame time unchanged within measurement (software OpenGL, ~105–118 ms for Kaesong, 64 units).
+
+## Entry 15 — 2026-12-25: aliens and reptiles
+
+- **Kharzathi:** broad flat skull, toothed hinged jaw, side-set slit eyes, gill frills with membranes, spined
+  crest, clawed webbed hands, three-toed clawed feet and a finned tail.
+- **Pleiadians:** long hair in four shades of gold and silver, glowing irises, a crystal circlet in place of the
+  helmet on lighter classes (heavy and special troops keep it), white suits with gold trim, pale boots, and 5.5%
+  taller, as the books describe. Appearance only; hit capsules are unchanged.
+
+418 checks pass. Inspected with `tools/aliens.tscn`.

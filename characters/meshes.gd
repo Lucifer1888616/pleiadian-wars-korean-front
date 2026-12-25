@@ -62,8 +62,9 @@ static func material(key := "default") -> StandardMaterial3D:
 static var _skin := {}
 
 ## Face cell offset, skin tone, hair and tied-back hair for each soldier variant.
-const VARIANTS := [[Vector2(0, 0), 1.0, "#14100c", false], [Vector2(0, 0.5), 0.9, "#4a4642", false],
-	[Vector2(0.5, 0.5), 1.05, "#1c120a", true], [Vector2(0, 0.75), 0.82, "#2c1e10", false]]
+## The last entry is the shade of fair hair: gold, silver, pale gold, deep gold.
+const VARIANTS := [[Vector2(0, 0), 1.0, "#14100c", false, "#e0c478"], [Vector2(0, 0.5), 0.9, "#4a4642", false, "#d4d8e0"],
+	[Vector2(0.5, 0.5), 1.05, "#1c120a", true, "#f0dca0"], [Vector2(0, 0.75), 0.82, "#2c1e10", false, "#b4904c"]]
 
 ## Atlas material shared by soldiers and hand-held weapons.
 static func atlas_material(variant := 0) -> ShaderMaterial:
@@ -79,6 +80,8 @@ static func atlas_material(variant := 0) -> ShaderMaterial:
 		m.set_shader_parameter("tone", v[1])
 		m.set_shader_parameter("hair_color", Vector3(hair.r, hair.g, hair.b))
 		m.set_shader_parameter("bun", v[3])
+		var fair := Color(v[4])
+		m.set_shader_parameter("fair_hair", Vector3(fair.r, fair.g, fair.b))
 		_skin[id] = m
 	return _skin[id]
 
