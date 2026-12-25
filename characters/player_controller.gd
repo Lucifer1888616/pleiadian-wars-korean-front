@@ -113,6 +113,10 @@ func _process(delta: float) -> void:
 	if fp:
 		_vm_gun.mesh = u.held_mesh()
 		_pose_arms(u)
+		var w := u.weapon()
+		var dip := sin(clampf(1.0 - float(w.reload) / float(w.def.reload), 0.0, 1.0) * PI) if w.reload > 0.0 else 0.0
+		_vm_gun.position = Vector3(0.24, -0.22 - 0.14 * dip, -0.45 + 0.05 * u.model.recoil)
+		_vm_gun.rotation += Vector3(-0.7 * dip + 0.08 * u.model.recoil, 0, 0.5 * dip)
 		var swing: float = u.weapon().cd / float(u.weapon().def.rate)
 		_vm_gun.rotation = Vector3(-swing, swing * 1.5, 0) if u.weapon().def.type == "melee" else Vector3(swing * 0.06, 0, 0)
 

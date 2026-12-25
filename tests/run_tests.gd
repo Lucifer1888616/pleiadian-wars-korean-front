@@ -508,6 +508,30 @@ func test_ragdoll_and_wrecks() -> void:
 		check(box.size.z > 4.5 and box.size.x > 2.5, fid + " tank has a model")
 		built.queue_free()
 		v.destroy(null)
+	# soldiers differ in face and height; shots kick and reloads animate
+	var looks := {}
+	var meshes := {}
+	for n in 4:
+		var model := SoldierModel.new()
+		game.add_child(model)
+		model.setup("kpa", DB.factions.kpa.colors, "steel", "rifleman", "kpa", n)
+		var near := model.skeleton.get_child(0) as MeshInstance3D
+		looks["%s %s" % [str(near.material_override.get_shader_parameter("face_offset")), str(model.scale)]] = true
+		meshes[near.mesh] = true
+		model.free()
+	check(looks.size() == 4, "four soldier variants")
+	check(meshes.size() == 1, "variants share one mesh")
+	if not u.alive:
+		game.deploy(u, game.posts[0], DB.factions.kpa.classes[0])
+	u.is_player = true
+	u.move = Vector3.ZERO
+	await frames(5)
+	u.try_fire()
+	check(u.model.recoil > 0.5, "firing kicks the weapon")
+	u.weapon().mag = 0
+	u.start_reload()
+	await frames(30)
+	check(u.model.reload > 0.0 and u.model.reload < 1.0, "reloading is animated")
 	# each faction's craft is its own design, and fits its collision box
 	for kind in ["tank", "walker", "hover", "saucer"]:
 		var shapes := {}

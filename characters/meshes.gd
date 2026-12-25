@@ -52,15 +52,26 @@ static func material(key := "default") -> StandardMaterial3D:
 
 static var _skin := {}
 
+## Face cell offset, skin tone, hair and tied-back hair for each soldier variant.
+const VARIANTS := [[Vector2(0, 0), 1.0, "#14100c", false], [Vector2(0, 0.5), 0.9, "#4a4642", false],
+	[Vector2(0.5, 0.5), 1.05, "#1c120a", true], [Vector2(0, 0.75), 0.82, "#2c1e10", false]]
+
 ## Atlas material shared by soldiers and hand-held weapons.
-static func atlas_material() -> ShaderMaterial:
+static func atlas_material(variant := 0) -> ShaderMaterial:
 	var classic: bool = DB.ps2()
-	if not _skin.has(classic):
+	var id := "%s/%d" % [classic, variant]
+	if not _skin.has(id):
 		var m := ShaderMaterial.new()
 		m.shader = load("res://shaders/character.gdshader" if classic else "res://shaders/character_hd.gdshader")
 		m.set_shader_parameter("atlas", load("res://assets/textures/atlas.png"))
-		_skin[classic] = m
-	return _skin[classic]
+		var v: Array = VARIANTS[variant]
+		var hair := Color(v[2])
+		m.set_shader_parameter("face_offset", v[0])
+		m.set_shader_parameter("tone", v[1])
+		m.set_shader_parameter("hair_color", Vector3(hair.r, hair.g, hair.b))
+		m.set_shader_parameter("bun", v[3])
+		_skin[id] = m
+	return _skin[id]
 
 static func flat_material(c: Color, unshaded := false) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()

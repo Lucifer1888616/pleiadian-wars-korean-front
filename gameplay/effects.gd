@@ -6,6 +6,8 @@ var _pool: Array[CPUParticles3D] = []
 var _next := 0
 var _sprites: Array = []
 var _next_sprite := 0
+var _scorches: Array[MeshInstance3D] = []
+var _next_scorch := 0
 static var _blob: StandardMaterial3D
 
 static func _billboard(texture: String, additive: bool) -> StandardMaterial3D:
@@ -60,6 +62,22 @@ func explosion(pos: Vector3, size: float) -> void:
 		var at := pos + Vector3(randf_range(-0.6, 0.6), randf_range(0.0, 0.6), randf_range(-0.6, 0.6)) * size * 0.5
 		_sprite("fx_smoke", false, at, Color(0.3, 0.27, 0.25, 0.75), size * 0.5, size * 1.8, randf_range(1.0, 1.8), 1.6)
 
+## A burnt patch left on the ground; the oldest is reused.
+func scorch(pos: Vector3, radius: float) -> void:
+	if _scorches.is_empty():
+		return
+	var mark := _scorches[_next_scorch]
+	_next_scorch = (_next_scorch + 1) % _scorches.size()
+	mark.global_position = pos
+	mark.rotation.y = randf() * TAU
+	mark.scale = Vector3(radius * randf_range(0.8, 1.1), 1.0, radius * randf_range(0.8, 1.1))
+	mark.visible = true
+
+func dust(pos: Vector3, color: Color) -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam and cam.global_position.distance_squared_to(pos) < 4900.0:
+		_sprite("fx_smoke", false, pos, color, 0.8, 2.8, 0.9, 0.7)
+
 func smoke(pos: Vector3) -> void:
 	_sprite("fx_smoke", false, pos, Color(0.16, 0.14, 0.13, 0.7), 0.9, 3.2, 2.0, 1.8)
 	if randf() < 0.5:
@@ -83,7 +101,13 @@ func _ready() -> void:
 		return
 	var quad := QuadMesh.new()
 	quad.size = Vector2.ONE
-	for i in 90:
+	for i in 24:
+		var mark := blob(1.0)
+		mark.visibility_range_end = 120.0
+		mark.visible = false
+		add_child(mark)
+		_scorches.append(mark)
+	for i in 150:
 		var mat := _billboard("fx_glow", true)
 		var mi := MeshInstance3D.new()
 		mi.mesh = quad

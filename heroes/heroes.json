@@ -66,7 +66,8 @@
    "glow": "#ff3050"
   },
   "helmet": "reptile",
-  "title": "Resonance pulse"
+  "title": "Resonance pulse",
+  "variant": 0
  },
  "jacob": {
   "name": "Sir Jacob",
@@ -138,7 +139,8 @@
   },
   "helmet": "atef",
   "look": "minhapi",
-  "once": true
+  "once": true,
+  "variant": 2
  },
  "kaelen": {
   "name": "Master Kaelen Astravar",
@@ -184,7 +186,8 @@
    "accent": "#80a0e0",
    "glow": "#60e0ff"
   },
-  "helmet": "hair"
+  "helmet": "hair",
+  "variant": 2
  },
  "varkhul": {
   "name": "Warmaster Varkhul Dra'Keth",

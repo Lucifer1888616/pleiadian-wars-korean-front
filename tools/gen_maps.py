@@ -93,3 +93,5 @@ for x, z, r in [(-8, -44, 0), (8, -30, 0), (-8, 24, 0), (8, 40, 0), (-24, -8, 90
                 (-60, -26, 0), (60, 26, 0), (-60, 30, 0), (60, -30, 0), (-18, 76, 0), (18, -76, 0), (0, 22, 0)]: o("cover", x, z, r)
 finish(m, [("pine", 40, lambda x, z: abs(x) > 72 and abs(z) > 12)])
 print("maps written")
+import runpy
+runpy.run_path("tools/dress_maps.py")

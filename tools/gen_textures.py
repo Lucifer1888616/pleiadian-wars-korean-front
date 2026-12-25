@@ -360,38 +360,64 @@ for _ in range(90):
     d.line([(x, y), (x + random.randint(-2, 2), y + random.randint(20, 60))], fill=random.choice((90, 104, 158, 172)), width=2)
 put(soften(t, 0.7), 384, 384)
 
-# face: front of the head is at u = 0.75; v runs from the crown (0) to the chin (1)
-t = region(0, 0, 256, 128, 5); d = ImageDraw.Draw(t)
-cx = 192
-for ex in (cx - 17, cx + 17):
-    d.ellipse([ex - 15, 104, ex + 15, 140], fill=108)                 # socket
-t = soften(t, 5); d = ImageDraw.Draw(t)
-for ex, side in ((cx - 17, -1), (cx + 17, 1)):
-    d.line([(ex - 13, 108), (ex, 103), (ex + 12, 107)], fill=44, width=5)   # brow
-    d.ellipse([ex - 9, 117, ex + 9, 128], fill=186)                    # eye white
-    d.line([(ex - 10, 119), (ex, 115), (ex + 10, 119)], fill=46, width=3)   # lid
-    d.ellipse([ex - 4, 117, ex + 4, 127], fill=36)                     # iris
-    d.point((ex - 1, 120), fill=230)
-    d.arc([ex - 11, 112, ex + 11, 134], 30, 150, fill=100, width=2)
-d.line([(cx - 3, 112), (cx - 4, 148)], fill=104, width=3)              # nose shading
-d.line([(cx + 3, 112), (cx + 3, 146)], fill=162, width=3)
-d.arc([cx - 11, 140, cx + 11, 158], 20, 160, fill=86, width=3)
-t = soften(t, 0.9); d = ImageDraw.Draw(t)
-for ex in (cx - 6, cx + 6):
-    d.ellipse([ex - 2, 154, ex + 2, 157], fill=54)                     # nostrils
-for y, w, tone in ((180, 16, 62), (176, 13, 104), (185, 12, 118), (192, 10, 160), (201, 14, 100)):
-    d.line([(cx - w, y), (cx + w, y)], fill=tone, width=3)             # mouth and chin
-a = np.asarray(soften(t, 0.7), float)
-yy2, xx2 = np.mgrid[0:256, 0:256]
-for ex in (cx - 30, cx + 30):                                          # cheek hollows
-    a -= 22 * np.exp(-(((xx2 - ex) / 13.0) ** 2 + ((yy2 - 170) / 30.0) ** 2))
-a[190:, :] -= np.linspace(0, 14, 66)[:, None]                          # stubble and jaw shade
-a[:, :] += (rng.random((256, 256)) - 0.5) * 6
-a = np.stack([a, a, a], 2)
-lips = np.exp(-(((xx2 - cx) / 15.0) ** 2 + ((yy2 - 181) / 6.0) ** 2))[:, :, None]
-blush = np.exp(-(((xx2 - cx) / 45.0) ** 2 + ((yy2 - 148) / 28.0) ** 2))[:, :, None]
-a += lips * np.array([10, -16, -16]) + blush * np.array([5, -4, -5])
-ATLAS.paste(Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), "RGB"), (0, 0))
+# faces: front of the head is at u = 0.75; v runs from the crown (0) to the chin (1)
+def face(brow=5, lash=3, lips=1.0, stubble=14, age=0, moustache=False, scar=False, jaw=22, eye_h=11):
+    t = region(0, 0, 256, 128, 5); d = ImageDraw.Draw(t)
+    cx = 192
+    for ex in (cx - 17, cx + 17):
+        d.ellipse([ex - 15, 104, ex + 15, 140], fill=108)                 # socket
+    t = soften(t, 5); d = ImageDraw.Draw(t)
+    for ex in (cx - 17, cx + 17):
+        top = 122 - eye_h // 2
+        d.line([(ex - 13, 108), (ex, 102 + (brow < 4) * -2), (ex + 12, 107)], fill=44, width=brow)
+        d.ellipse([ex - 9, top, ex + 9, top + eye_h], fill=188)
+        d.line([(ex - 10, top + 2), (ex, top - 2), (ex + 10, top + 2)], fill=40, width=lash)
+        d.ellipse([ex - 4, top, ex + 4, top + eye_h - 1], fill=34)
+        d.point((ex - 1, top + 3), fill=235)
+        d.arc([ex - 11, top - 5, ex + 11, top + eye_h + 6], 30, 150, fill=100, width=2)
+    d.line([(cx - 3, 112), (cx - 4, 148)], fill=104, width=3)
+    d.line([(cx + 3, 112), (cx + 3, 146)], fill=162, width=3)
+    d.arc([cx - 11, 140, cx + 11, 158], 20, 160, fill=86, width=3)
+    if age:
+        for y in (84, 92):
+            d.arc([cx - 34, y, cx + 34, y + 14], 200, 340, fill=96, width=2)
+        for side in (-1, 1):
+            d.line([(cx + side * 12, 152), (cx + side * 24, 180)], fill=88, width=3)     # smile lines
+            for k in (-4, 2, 8):
+                d.line([(cx + side * 30, 122 + k // 2), (cx + side * 40, 121 + k)], fill=92, width=1)
+    t = soften(t, 0.9); d = ImageDraw.Draw(t)
+    for ex in (cx - 6, cx + 6):
+        d.ellipse([ex - 2, 154, ex + 2, 157], fill=54)
+    for y, w, tone in ((180, 16, 62), (176, 13, 104), (185, 12, 118), (192, 10, 160), (201, 14, 100)):
+        d.line([(cx - w, y), (cx + w, y)], fill=tone, width=3)
+    if moustache:
+        for k in range(90):
+            x = cx + random.randint(-20, 20); y = 169 + abs(x - cx) // 4 + random.randint(-2, 3)
+            d.line([(x, y), (x + (x - cx) // 8, y + 5)], fill=52, width=2)
+    if scar:
+        d.line([(cx + 8, 96), (cx + 20, 130), (cx + 30, 166)], fill=196, width=3)
+        d.line([(cx + 11, 96), (cx + 23, 130), (cx + 33, 166)], fill=78, width=2)
+    a = np.asarray(soften(t, 0.7), float)
+    yy2, xx2 = np.mgrid[0:256, 0:256]
+    for ex in (cx - 30, cx + 30):
+        a -= jaw * np.exp(-(((xx2 - ex) / 13.0) ** 2 + ((yy2 - 170) / 30.0) ** 2))
+    a[190:, :] -= np.linspace(0, 14, 66)[:, None]
+    beard = np.exp(-(((xx2 - cx) / 34.0) ** 2 + ((yy2 - 190) / 24.0) ** 2))
+    a -= beard * stubble * (0.5 + rng.random((256, 256)))
+    a += (rng.random((256, 256)) - 0.5) * 6
+    a = np.stack([a, a, a], 2)
+    mouth = np.exp(-(((xx2 - cx) / 15.0) ** 2 + ((yy2 - 181) / 6.0) ** 2))[:, :, None]
+    blush = np.exp(-(((xx2 - cx) / 45.0) ** 2 + ((yy2 - 148) / 28.0) ** 2))[:, :, None]
+    a += mouth * np.array([10, -16, -16]) * lips + blush * np.array([5, -4, -5])
+    return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), "RGB")
+
+tall = Image.new("RGB", (512, 1024), (128, 128, 128))
+tall.paste(ATLAS, (0, 0))
+ATLAS = tall
+ATLAS.paste(face(), (0, 0))
+ATLAS.paste(face(brow=6, stubble=34, age=1, moustache=True, jaw=28, eye_h=9), (0, 512))     # veteran sergeant
+ATLAS.paste(face(brow=3, lash=5, lips=2.2, stubble=0, jaw=10, eye_h=12), (256, 512))         # woman
+ATLAS.paste(face(brow=6, stubble=40, scar=True, jaw=32, eye_h=9), (0, 768))                  # scarred trooper
 ATLAS.save("assets/textures/atlas.png")
 
 # vehicle paintwork: plates, rivets, rust runs

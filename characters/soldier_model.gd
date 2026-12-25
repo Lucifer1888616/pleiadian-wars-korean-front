@@ -24,8 +24,15 @@ var _phase := 0.0
 var _crouch := 0.0
 var ragdoll: Ragdoll = null
 var _blob: MeshInstance3D
+## 1 just after a shot, decaying; `reload` runs 0..1 and is negative when idle.
+var recoil := 0.0
+var reload := -1.0
 
-func setup(key: String, colors: Dictionary, helmet: String, class_id: String, look: String) -> void:
+## Variants: 0 recruit, 1 veteran, 2 woman, 3 scarred trooper (see Meshes.VARIANTS).
+const HEIGHTS := [1.0, 1.02, 0.95, 1.035]
+
+func setup(key: String, colors: Dictionary, helmet: String, class_id: String, look: String, variant := 0) -> void:
+	scale = Vector3.ONE * float(HEIGHTS[variant])
 	add_child(skeleton)
 	for i in BONES.size():
 		skeleton.add_bone("b%d" % i)
@@ -40,10 +47,13 @@ func setup(key: String, colors: Dictionary, helmet: String, class_id: String, lo
 		_cache[id] = [_build(colors, helmet, class_id, look, 1.0), _build(colors, helmet, class_id, look, 0.45)]
 	var skin := skeleton.create_skin_from_rest_transforms()
 	# full detail up close, the coarse copy further off and for every shadow
+	var face := Meshes.atlas_material(variant)
 	var near := _attach(_cache[id][0], skin)
+	near.material_override = face
 	near.visibility_range_end = LOD_DISTANCE
 	near.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var far := _attach(_cache[id][1], skin)
+	far.material_override = face
 	far.visibility_range_begin = LOD_DISTANCE
 	far.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if DB.ps2():
@@ -116,8 +126,19 @@ func animate(delta: float, local_velocity: Vector3, pitch: float, crouching: boo
 			var t := 1.0 - swing
 			hold = Vector3(lerpf(0.36, -0.2, t), -0.05 - t * 0.2, -0.3 - sin(t * PI) * 0.16)
 			gun_basis = aim * Basis.from_euler(Vector3(0.9 - t * 1.3, lerpf(-1.2, 1.3, t), 0))
+	recoil = move_toward(recoil, 0.0, delta * 7.0)
+	var support := Vector3(0, -0.02, 0.14) if melee else Vector3(-0.02, -0.04, -0.24)
+	if not melee:
+		hold += Vector3(0, 0.012, 0.075) * recoil
+		gun_basis = gun_basis * Basis(Vector3.RIGHT, 0.22 * recoil)
+		if reload >= 0.0:
+			# muzzle drops, the free hand fetches a fresh charge from the belt
+			var dip := sin(clampf(reload, 0.0, 1.0) * PI)
+			hold += Vector3(0.0, -0.06, 0.05) * dip
+			gun_basis = gun_basis * Basis.from_euler(Vector3(-0.5 * dip, 0.35 * dip, 0.6 * dip))
+			support = Vector3(0, -0.11, -0.08).lerp(Vector3(-0.22, -0.3, 0.2), maxf(sin(clampf(reload, 0.0, 1.0) * PI * 2.0), 0.0))
 	gun.transform = Transform3D(gun_basis, pivot + aim * hold)
-	var grips := [gun.transform * Vector3(0, -0.07, 0.04), gun.transform * (Vector3(0, -0.02, 0.14) if melee else Vector3(-0.02, -0.04, -0.24))]
+	var grips := [gun.transform * Vector3(0, -0.07, 0.04), gun.transform * support]
 	var chest_at := hips + q_hips * Vector3(0, 0.13, 0)
 	chest_at += q_hips * q_spine * Vector3(0, 0.2, 0)
 	for side in 2:
@@ -216,6 +237,8 @@ static func _build(colors: Dictionary, helmet: String, class_id: String, look: S
 	var leather := Color("#3a2416")
 	var goddess := look == "minhapi" and helmet == "atef"
 	var reptile := helmet == "reptile"
+	if not goddess:
+		s.a = 0.5  # marks skin for the variant's tone
 	var skin_mat := "scales" if reptile else "skin"
 	var k := 1.12 if class_id in ["heavy", "special"] else 1.0
 	var trousers := u.darkened(0.14)
@@ -288,6 +311,11 @@ static func _build(colors: Dictionary, helmet: String, class_id: String, look: S
 		g.region = "plain"
 		g.tube("skin", [[Vector3(0, 1.705, -0.098), 0.009, 0.006, s, head], [Vector3(0, 1.664, -0.118), 0.019, 0.014, s, head]], 8)
 		var hair := Color("#e0c478") if helmet in ["crest", "hair"] else Color("#14100c")
+		if not goddess:
+			# hair tied at the nape, shown only by the variant that wears it
+			g.region = "hair"
+			g.ellipsoid("cloth", Vector3(0, 1.645, 0.105), Vector3(0.055, 0.06, 0.05), Color(hair, 0.25), head, 6, 10)
+			g.region = "plain"
 		for px in [-1.0, 1.0]:
 			g.ellipsoid("skin", Vector3(px * 0.096, 1.682, 0.008), Vector3(0.012, 0.027, 0.018), s.darkened(0.06), head, 5, 8)
 			if goddess or helmet in ["crest", "hair"]:

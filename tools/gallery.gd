@@ -94,6 +94,25 @@ func _lineup() -> void:
 	cam.look_at_from_position(Vector3(-4.6, 1.75, -35.2), Vector3(-5.6, 1.15, -40))
 	await wait(3)
 	await shot("closeup")
+	var faces: Array = []
+	for n in 4:
+		var u := Soldier.new()
+		u.game = g
+		u.faction_id = "kpa"
+		u.variant = n
+		add_child(u)
+		u.equip(DB.factions.kpa.classes[0])
+		u.set_physics_process(false)
+		u.set_process(false)
+		u.position = Vector3(20 + n * 0.62, 0, -40)
+		u.rotation.y = PI
+		faces.append(u)
+	cam.fov = 30.0
+	cam.look_at_from_position(Vector3(20.93, 1.66, -35.6), Vector3(20.93, 1.52, -40))
+	await wait(3)
+	await shot("faces")
+	for u in faces:
+		u.free()
 	for u in made:
 		u.visible = u.position.z > -35
 	cam.look_at_from_position(Vector3(0, 2.4, -13), Vector3(0, 1.3, -30))

@@ -23,6 +23,7 @@ var _rotor: Node3D
 var _legs: Array[Node3D] = []
 var _walk := 0.0
 var _altitude := 0.0
+var _dust_time := 0.0
 var _shadow: MeshInstance3D
 
 func setup(k: String, fid: String, t: int) -> void:
@@ -248,5 +249,11 @@ func _drive(d: Soldier, delta: float) -> void:
 		for i in _legs.size():
 			var opposite := i == 1 if _legs.size() == 2 else i in [1, 2]
 			_legs[i].rotation.x = sin(_walk) * (-0.45 if opposite else 0.45) * (1.0 if _legs.size() == 2 else 0.6)
+	_dust_time -= delta
+	if kind != "saucer" and _dust_time <= 0.0 and Vector2(velocity.x, velocity.z).length() > 5.0:
+		_dust_time = 0.14
+		var snowy: bool = game.map.theme.get("snow", false)
+		var back := global_basis.z * float(def.size[2]) * 0.45
+		game.effects.dust(global_position + back + Vector3(randf_range(-1, 1), 0.3, 0), Color(0.93, 0.95, 1.0, 0.55) if snowy else Color(0.62, 0.5, 0.36, 0.5))
 	if kind in ["tank", "hover", "walker"] and Vector2(velocity.x, velocity.z).length() > 6.0:
 		game.run_over(self)

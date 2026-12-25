@@ -26,7 +26,7 @@ func _tool(mat: String) -> SurfaceTool:
 func _vertex(st: SurfaceTool, p: Vector3, n: Vector3, c: Color, bind: Array, uv := Vector2(0.5, 0.5)) -> void:
 	if textured:
 		var cell: Array = CELLS[region]
-		st.set_uv((Vector2(cell[0], cell[1]) + Vector2(1.5, 1.5) + uv * (cell[2] - 3.0)) / 512.0)
+		st.set_uv((Vector2(cell[0], cell[1]) + Vector2(1.5, 1.5) + uv * (cell[2] - 3.0)) / Vector2(512.0, 1024.0))
 	st.set_color(c)
 	st.set_normal(n)
 	if skinned:

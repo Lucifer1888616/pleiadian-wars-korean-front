@@ -48,6 +48,8 @@ var hero_time := 0.0
 var thin_time := 0.0
 ## Extra velocity from a blast, applied to the body if this blow kills.
 var knock := Vector3.ZERO
+## Which of the four faces and builds this soldier has.
+var variant := 0
 var _field_time := 0.0
 var _field_pos := Vector3.ZERO
 var _field_tick := 0.0
@@ -99,7 +101,7 @@ func equip(data: Dictionary, hero := false) -> void:
 	model = SoldierModel.new()
 	_body.add_child(model)
 	model.setup(data.name if hero else faction_id, _colors, data.get("helmet", f.helmet), "hero" if hero else data.id,
-		data.get("look", "") if hero else str(f.get("look", "")))
+		data.get("look", "") if hero else str(f.get("look", "")), int(data.get("variant", 0)) if hero else variant)
 	if is_hero:
 		_body.scale = Vector3.ONE * 1.12
 	_refresh_gun()
@@ -263,6 +265,7 @@ func try_fire() -> bool:
 		_:
 			var spread := deg_to_rad(float(d.spread)) * (0.5 if crouch else 1.0)
 			game.effects.flash(muzzle() + aim * 0.15, Color(d.get("color", "#ffd060")))
+			model.recoil = 1.0
 			for i in int(d.get("pellets", 1)):
 				var dir := (aim + Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * spread).normalized()
 				game.projectiles.fire(self, muzzle(), dir, d, boost)
@@ -420,5 +423,6 @@ func _process(delta: float) -> void:
 	var w := weapon()
 	var melee: bool = w.def.type == "melee"
 	var swing: float = w.cd / float(w.def.rate) if melee and w.cd > 0.0 else -1.0
+	model.reload = 1.0 - float(w.reload) / float(w.def.reload) if w.reload > 0.0 else -1.0
 	model.animate(_anim_time, local if is_on_floor() else local * 0.2, asin(clampf(aim.y, -1.0, 1.0)), crouch or not is_on_floor(), swing, melee)
 	_anim_time = 0.0

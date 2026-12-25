@@ -199,3 +199,26 @@ joining the five tanks. The Kharzathi walker has four legs. Statistics and colli
 A new check builds all twenty faction vehicles and confirms each is distinct and in proportion to its collision
 box; it caught the Obsidian hover craft's wings reaching past it. 376 checks, 0 failures.
 The turret is still shared. An input test that sometimes walked into sandbags was moved to open road.
+
+## Entry 8 — 2026-12-25: faces, weapon handling and scenery
+
+Direction: keep upgrading graphics and make the models more realistic, within the PS2 style.
+
+### Added
+- Four soldier variants (recruit, veteran, woman, scarred trooper): painted face, skin tone, hair and height,
+  chosen by shader so that one mesh serves all four.
+- Weapon recoil and a reload animation in third and first person.
+- Hazed mountain ranges around every map; broadleaf trees, bushes, trucks, barrels, crates and a wired
+  telegraph line (`tools/dress_maps.py`, run after `gen_maps.py`; scenery entries carry `"dress": true`).
+- Scorch marks from blasts; dust or snow thrown up by ground vehicles.
+
+### Verification
+380 headless checks. The mission probe, run after the scenery went in, won all 15 runs.
+
+### Cost (Kaesong, 64 combatants, PS2 mode, software OpenGL)
+| | Draw calls | Triangles | ms per frame | Load |
+|---|---|---|---|---|
+| Before | 500–620 | 0.26–0.28 M | 119–132 | 1.8 s |
+| After | 735–780 | 0.29–0.35 M | 160–163 | 2.1 s |
+
+Still no measurement on a real GPU.

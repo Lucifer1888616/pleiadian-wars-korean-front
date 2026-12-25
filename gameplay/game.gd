@@ -91,6 +91,7 @@ func _make_unit(t: int, i: int, is_p: bool) -> Soldier:
 	u.team = t
 	u.faction_id = config.factions[t]
 	u.is_player = is_p
+	u.variant = 0 if is_p else (i + t) % 4
 	u.display_name = "You" if is_p else "%s-%02d" % [DB.factions[u.faction_id].short, i + 1]
 	add_child(u)
 	u.equip(DB.factions[u.faction_id].classes[0])
@@ -262,6 +263,9 @@ func _update_vehicle_spawns(delta: float) -> void:
 
 func explode(pos: Vector3, radius: float, damage: float, attacker: Soldier, team: int) -> void:
 	effects.burst(pos, Color("#ffa030"), 30, radius * 2.0)
+	var ground := map.height_at(pos.x, pos.z)
+	if pos.y - ground < 1.6:
+		effects.scorch(Vector3(pos.x, ground + 0.06, pos.z), radius * 0.8)
 	Sfx.play_at("explosion", pos)
 	for u in units:
 		if u.alive and u.vehicle == null and (friendly_fire or u.team != team or u == attacker):

@@ -1524,6 +1524,1394 @@
 9.3
 ],
 "rot": 228
+},
+{
+"type": "truck",
+"pos": [
+19.2,
+35.6
+],
+"rot": 125,
+"dress": true
+},
+{
+"type": "truck",
+"pos": [
+-48.4,
+25.7
+],
+"rot": 71,
+"dress": true
+},
+{
+"type": "truck",
+"pos": [
+14.6,
+40.1
+],
+"rot": 189,
+"dress": true
+},
+{
+"type": "truck",
+"pos": [
+-26.6,
+-66.5
+],
+"rot": 158,
+"dress": true
+},
+{
+"type": "barrels",
+"pos": [
+-16.1,
+16.6
+],
+"rot": 72,
+"dress": true
+},
+{
+"type": "barrels",
+"pos": [
+51.8,
+-28.1
+],
+"rot": 134,
+"dress": true
+},
+{
+"type": "barrels",
+"pos": [
+-66.9,
+49.1
+],
+"rot": 215,
+"dress": true
+},
+{
+"type": "barrels",
+"pos": [
+-21.9,
+-100.2
+],
+"rot": 6,
+"dress": true
+},
+{
+"type": "barrels",
+"pos": [
+104.6,
+-6.1
+],
+"rot": 23,
+"dress": true
+},
+{
+"type": "barrels",
+"pos": [
+102.3,
+-99.2
+],
+"rot": 14,
+"dress": true
+},
+{
+"type": "barrels",
+"pos": [
+80.0,
+94.5
+],
+"rot": 226,
+"dress": true
+},
+{
+"type": "barrels",
+"pos": [
+-21.3,
+65.2
+],
+"rot": 81,
+"dress": true
+},
+{
+"type": "barrels",
+"pos": [
+-28.6,
+75.6
+],
+"rot": 278,
+"dress": true
+},
+{
+"type": "crates",
+"pos": [
+69.9,
+-81.8
+],
+"rot": 234,
+"dress": true
+},
+{
+"type": "crates",
+"pos": [
+80.9,
+-5.4
+],
+"rot": 12,
+"dress": true
+},
+{
+"type": "crates",
+"pos": [
+-73.8,
+94.0
+],
+"rot": 219,
+"dress": true
+},
+{
+"type": "crates",
+"pos": [
+29.3,
+-85.1
+],
+"rot": 126,
+"dress": true
+},
+{
+"type": "crates",
+"pos": [
+16.3,
+56.5
+],
+"rot": 59,
+"dress": true
+},
+{
+"type": "crates",
+"pos": [
+-52.6,
+21.9
+],
+"rot": 70,
+"dress": true
+},
+{
+"type": "crates",
+"pos": [
+-105.8,
+58.0
+],
+"rot": 196,
+"dress": true
+},
+{
+"type": "crates",
+"pos": [
+68.2,
+-42.5
+],
+"rot": 103,
+"dress": true
+},
+{
+"type": "crates",
+"pos": [
+-33.2,
+-18.6
+],
+"rot": 67,
+"dress": true
+},
+{
+"type": "tree",
+"pos": [
+-50.3,
+46.8
+],
+"rot": 100,
+"dress": true
+},
+{
+"type": "tree",
+"pos": [
+89.8,
+87.2
+],
+"rot": 286,
+"dress": true
+},
+{
+"type": "tree",
+"pos": [
+99.4,
+-0.3
+],
+"rot": 246,
+"dress": true
+},
+{
+"type": "tree",
+"pos": [
+15.7,
+-105.9
+],
+"rot": 93,
+"dress": true
+},
+{
+"type": "tree",
+"pos": [
+92.3,
+25.5
+],
+"rot": 89,
+"dress": true
+},
+{
+"type": "tree",
+"pos": [
+87.0,
+-100.9
+],
+"rot": 132,
+"dress": true
+},
+{
+"type": "tree",
+"pos": [
+31.1,
+104.7
+],
+"rot": 223,
+"dress": true
+},
+{
+"type": "tree",
+"pos": [
+-31.2,
+53.2
+],
+"rot": 289,
+"dress": true
+},
+{
+"type": "tree",
+"pos": [
+47.4,
+3.8
+],
+"rot": 332,
+"dress": true
+},
+{
+"type": "tree",
+"pos": [
+-71.5,
+26.4
+],
+"rot": 348,
+"dress": true
+},
+{
+"type": "tree",
+"pos": [
+97.9,
+-80.4
+],
+"rot": 253,
+"dress": true
+},
+{
+"type": "tree",
+"pos": [
+-44.8,
+8.9
+],
+"rot": 69,
+"dress": true
+},
+{
+"type": "tree",
+"pos": [
+-71.9,
+17.5
+],
+"rot": 124,
+"dress": true
+},
+{
+"type": "tree",
+"pos": [
+58.3,
+66.8
+],
+"rot": 320,
+"dress": true
+},
+{
+"type": "tree",
+"pos": [
+-82.7,
+-59.0
+],
+"rot": 29,
+"dress": true
+},
+{
+"type": "tree",
+"pos": [
+-53.4,
+-57.3
+],
+"rot": 88,
+"dress": true
+},
+{
+"type": "tree",
+"pos": [
+-102.1,
+-92.1
+],
+"rot": 18,
+"dress": true
+},
+{
+"type": "tree",
+"pos": [
+-34.3,
+-35.6
+],
+"rot": 15,
+"dress": true
+},
+{
+"type": "tree",
+"pos": [
+68.1,
+-60.4
+],
+"rot": 282,
+"dress": true
+},
+{
+"type": "tree",
+"pos": [
+-32.2,
+-77.3
+],
+"rot": 75,
+"dress": true
+},
+{
+"type": "tree",
+"pos": [
+-16.2,
+-49.9
+],
+"rot": 233,
+"dress": true
+},
+{
+"type": "tree",
+"pos": [
+95.7,
+45.3
+],
+"rot": 48,
+"dress": true
+},
+{
+"type": "tree",
+"pos": [
+47.0,
+-30.6
+],
+"rot": 101,
+"dress": true
+},
+{
+"type": "tree",
+"pos": [
+43.5,
+-47.6
+],
+"rot": 200,
+"dress": true
+},
+{
+"type": "tree",
+"pos": [
+46.1,
+-89.8
+],
+"rot": 144,
+"dress": true
+},
+{
+"type": "tree",
+"pos": [
+-83.7,
+16.0
+],
+"rot": 298,
+"dress": true
+},
+{
+"type": "tree",
+"pos": [
+-87.5,
+-17.2
+],
+"rot": 95,
+"dress": true
+},
+{
+"type": "tree",
+"pos": [
+-97.8,
+-7.5
+],
+"rot": 333,
+"dress": true
+},
+{
+"type": "tree",
+"pos": [
+52.1,
+67.0
+],
+"rot": 224,
+"dress": true
+},
+{
+"type": "tree",
+"pos": [
+88.4,
+-68.5
+],
+"rot": 215,
+"dress": true
+},
+{
+"type": "tree",
+"pos": [
+-29.0,
+10.1
+],
+"rot": 358,
+"dress": true
+},
+{
+"type": "tree",
+"pos": [
+-51.4,
+-86.3
+],
+"rot": 1,
+"dress": true
+},
+{
+"type": "tree",
+"pos": [
+83.0,
+40.4
+],
+"rot": 131,
+"dress": true
+},
+{
+"type": "tree",
+"pos": [
+-77.8,
+80.9
+],
+"rot": 191,
+"dress": true
+},
+{
+"type": "bush",
+"pos": [
+-39.1,
+-91.9
+],
+"rot": 177,
+"dress": true
+},
+{
+"type": "bush",
+"pos": [
+55.2,
+66.8
+],
+"rot": 88,
+"dress": true
+},
+{
+"type": "bush",
+"pos": [
+88.2,
+-88.9
+],
+"rot": 156,
+"dress": true
+},
+{
+"type": "bush",
+"pos": [
+90.1,
+42.6
+],
+"rot": 355,
+"dress": true
+},
+{
+"type": "bush",
+"pos": [
+-89.9,
+14.8
+],
+"rot": 276,
+"dress": true
+},
+{
+"type": "bush",
+"pos": [
+-63.0,
+105.1
+],
+"rot": 347,
+"dress": true
+},
+{
+"type": "bush",
+"pos": [
+-24.2,
+6.2
+],
+"rot": 288,
+"dress": true
+},
+{
+"type": "bush",
+"pos": [
+31.7,
+-19.4
+],
+"rot": 213,
+"dress": true
+},
+{
+"type": "bush",
+"pos": [
+17.2,
+47.5
+],
+"rot": 89,
+"dress": true
+},
+{
+"type": "bush",
+"pos": [
+31.1,
+-8.1
+],
+"rot": 339,
+"dress": true
+},
+{
+"type": "bush",
+"pos": [
+31.0,
+26.3
+],
+"rot": 174,
+"dress": true
+},
+{
+"type": "bush",
+"pos": [
+-101.3,
+-86.8
+],
+"rot": 132,
+"dress": true
+},
+{
+"type": "bush",
+"pos": [
+-68.0,
+-58.4
+],
+"rot": 46,
+"dress": true
+},
+{
+"type": "bush",
+"pos": [
+-70.5,
+11.4
+],
+"rot": 169,
+"dress": true
+},
+{
+"type": "bush",
+"pos": [
+42.7,
+56.8
+],
+"rot": 322,
+"dress": true
+},
+{
+"type": "bush",
+"pos": [
+80.1,
+69.5
+],
+"rot": 331,
+"dress": true
+},
+{
+"type": "bush",
+"pos": [
+-84.0,
+-74.8
+],
+"rot": 169,
+"dress": true
+},
+{
+"type": "bush",
+"pos": [
+-53.2,
+11.7
+],
+"rot": 266,
+"dress": true
+},
+{
+"type": "bush",
+"pos": [
+66.3,
+55.7
+],
+"rot": 231,
+"dress": true
+},
+{
+"type": "bush",
+"pos": [
+-101.0,
+34.5
+],
+"rot": 315,
+"dress": true
+},
+{
+"type": "bush",
+"pos": [
+80.6,
+53.5
+],
+"rot": 268,
+"dress": true
+},
+{
+"type": "bush",
+"pos": [
+36.0,
+-19.4
+],
+"rot": 218,
+"dress": true
+},
+{
+"type": "bush",
+"pos": [
+70.2,
+79.0
+],
+"rot": 265,
+"dress": true
+},
+{
+"type": "bush",
+"pos": [
+-12.4,
+-42.7
+],
+"rot": 152,
+"dress": true
+},
+{
+"type": "bush",
+"pos": [
+-61.6,
+36.9
+],
+"rot": 48,
+"dress": true
+},
+{
+"type": "bush",
+"pos": [
+-53.3,
+35.1
+],
+"rot": 180,
+"dress": true
+},
+{
+"type": "bush",
+"pos": [
+9.1,
+56.8
+],
+"rot": 254,
+"dress": true
+},
+{
+"type": "bush",
+"pos": [
+-30.4,
+2.8
+],
+"rot": 280,
+"dress": true
+},
+{
+"type": "bush",
+"pos": [
+-105.1,
+29.7
+],
+"rot": 56,
+"dress": true
+},
+{
+"type": "bush",
+"pos": [
+-76.7,
+-78.5
+],
+"rot": 250,
+"dress": true
+},
+{
+"type": "bush",
+"pos": [
+-79.1,
+-17.8
+],
+"rot": 340,
+"dress": true
+},
+{
+"type": "bush",
+"pos": [
+77.7,
+98.2
+],
+"rot": 103,
+"dress": true
+},
+{
+"type": "bush",
+"pos": [
+65.0,
+-101.1
+],
+"rot": 306,
+"dress": true
+},
+{
+"type": "bush",
+"pos": [
+-95.3,
+-94.5
+],
+"rot": 87,
+"dress": true
+},
+{
+"type": "bush",
+"pos": [
+89.5,
+-60.0
+],
+"rot": 59,
+"dress": true
+},
+{
+"type": "bush",
+"pos": [
+44.7,
+-84.3
+],
+"rot": 300,
+"dress": true
+},
+{
+"type": "bush",
+"pos": [
+-31.6,
+89.4
+],
+"rot": 317,
+"dress": true
+},
+{
+"type": "bush",
+"pos": [
+61.2,
+-47.9
+],
+"rot": 121,
+"dress": true
+},
+{
+"type": "bush",
+"pos": [
+-43.0,
+47.2
+],
+"rot": 125,
+"dress": true
+},
+{
+"type": "bush",
+"pos": [
+20.3,
+-84.3
+],
+"rot": 113,
+"dress": true
+},
+{
+"type": "bush",
+"pos": [
+-105.3,
+-26.5
+],
+"rot": 33,
+"dress": true
+},
+{
+"type": "bush",
+"pos": [
+20.5,
+65.9
+],
+"rot": 11,
+"dress": true
+},
+{
+"type": "bush",
+"pos": [
+49.3,
+-26.3
+],
+"rot": 221,
+"dress": true
+},
+{
+"type": "bush",
+"pos": [
+-10.4,
+-27.2
+],
+"rot": 9,
+"dress": true
+},
+{
+"type": "bush",
+"pos": [
+17.1,
+-43.7
+],
+"rot": 283,
+"dress": true
+},
+{
+"type": "bush",
+"pos": [
+53.1,
+62.4
+],
+"rot": 206,
+"dress": true
+},
+{
+"type": "bush",
+"pos": [
+-73.0,
+-52.8
+],
+"rot": 280,
+"dress": true
+},
+{
+"type": "bush",
+"pos": [
+-100.1,
+-96.9
+],
+"rot": 351,
+"dress": true
+},
+{
+"type": "bush",
+"pos": [
+-63.4,
+53.4
+],
+"rot": 79,
+"dress": true
+},
+{
+"type": "bush",
+"pos": [
+-101.3,
+61.0
+],
+"rot": 50,
+"dress": true
+},
+{
+"type": "bush",
+"pos": [
+102.4,
+32.5
+],
+"rot": 194,
+"dress": true
+},
+{
+"type": "bush",
+"pos": [
+12.4,
+-105.9
+],
+"rot": 224,
+"dress": true
+},
+{
+"type": "bush",
+"pos": [
+39.7,
+-101.4
+],
+"rot": 353,
+"dress": true
+},
+{
+"type": "bush",
+"pos": [
+78.3,
+-27.3
+],
+"rot": 114,
+"dress": true
+},
+{
+"type": "bush",
+"pos": [
+-40.5,
+-51.1
+],
+"rot": 176,
+"dress": true
+},
+{
+"type": "bush",
+"pos": [
+-16.0,
+-39.9
+],
+"rot": 122,
+"dress": true
+},
+{
+"type": "bush",
+"pos": [
+-31.4,
+-58.5
+],
+"rot": 171,
+"dress": true
+},
+{
+"type": "bush",
+"pos": [
+-34.7,
+-55.2
+],
+"rot": 175,
+"dress": true
+},
+{
+"type": "bush",
+"pos": [
+-46.2,
+-43.1
+],
+"rot": 127,
+"dress": true
+},
+{
+"type": "bush",
+"pos": [
+64.0,
+77.9
+],
+"rot": 130,
+"dress": true
+},
+{
+"type": "bush",
+"pos": [
+94.0,
+-83.7
+],
+"rot": 246,
+"dress": true
+},
+{
+"type": "bush",
+"pos": [
+-15.6,
+-28.9
+],
+"rot": 224,
+"dress": true
+},
+{
+"type": "bush",
+"pos": [
+-25.1,
+-33.1
+],
+"rot": 268,
+"dress": true
+},
+{
+"type": "bush",
+"pos": [
+-104.2,
+100.0
+],
+"rot": 134,
+"dress": true
+},
+{
+"type": "bush",
+"pos": [
+-19.7,
+4.2
+],
+"rot": 191,
+"dress": true
+},
+{
+"type": "bush",
+"pos": [
+-11.4,
+-63.6
+],
+"rot": 354,
+"dress": true
+},
+{
+"type": "bush",
+"pos": [
+-89.3,
+-61.3
+],
+"rot": 152,
+"dress": true
+},
+{
+"type": "bush",
+"pos": [
+92.2,
+37.8
+],
+"rot": 131,
+"dress": true
+},
+{
+"type": "bush",
+"pos": [
+-102.0,
+-27.3
+],
+"rot": 187,
+"dress": true
+},
+{
+"type": "bush",
+"pos": [
+-69.0,
+44.5
+],
+"rot": 354,
+"dress": true
+},
+{
+"type": "bush",
+"pos": [
+-15.5,
+48.2
+],
+"rot": 25,
+"dress": true
+},
+{
+"type": "bush",
+"pos": [
+54.9,
+-14.2
+],
+"rot": 134,
+"dress": true
+},
+{
+"type": "bush",
+"pos": [
+-42.7,
+50.7
+],
+"rot": 298,
+"dress": true
+},
+{
+"type": "bush",
+"pos": [
+101.1,
+93.8
+],
+"rot": 250,
+"dress": true
+},
+{
+"type": "bush",
+"pos": [
+89.5,
+-79.9
+],
+"rot": 126,
+"dress": true
+},
+{
+"type": "bush",
+"pos": [
+82.3,
+14.1
+],
+"rot": 342,
+"dress": true
+},
+{
+"type": "bush",
+"pos": [
+-48.9,
+100.1
+],
+"rot": 73,
+"dress": true
+},
+{
+"type": "bush",
+"pos": [
+-104.7,
+-94.3
+],
+"rot": 238,
+"dress": true
+},
+{
+"type": "bush",
+"pos": [
+-104.9,
+-62.0
+],
+"rot": 274,
+"dress": true
+},
+{
+"type": "bush",
+"pos": [
+-99.4,
+-44.3
+],
+"rot": 220,
+"dress": true
+},
+{
+"type": "bush",
+"pos": [
+-93.9,
+-33.5
+],
+"rot": 305,
+"dress": true
+},
+{
+"type": "bush",
+"pos": [
+11.4,
+31.6
+],
+"rot": 222,
+"dress": true
+},
+{
+"type": "bush",
+"pos": [
+84.4,
+-104.5
+],
+"rot": 300,
+"dress": true
+},
+{
+"type": "bush",
+"pos": [
+-67.5,
+25.1
+],
+"rot": 35,
+"dress": true
+},
+{
+"type": "bush",
+"pos": [
+77.3,
+9.0
+],
+"rot": 117,
+"dress": true
+},
+{
+"type": "bush",
+"pos": [
+42.2,
+81.3
+],
+"rot": 130,
+"dress": true
+},
+{
+"type": "bush",
+"pos": [
+24.8,
+69.3
+],
+"rot": 295,
+"dress": true
+},
+{
+"type": "bush",
+"pos": [
+71.2,
+55.6
+],
+"rot": 294,
+"dress": true
+},
+{
+"type": "bush",
+"pos": [
+92.6,
+-15.4
+],
+"rot": 6,
+"dress": true
+},
+{
+"type": "bush",
+"pos": [
+55.1,
+98.9
+],
+"rot": 215,
+"dress": true
+},
+{
+"type": "pole",
+"pos": [
+10.5,
+-50
+],
+"rot": 0,
+"dress": true
+},
+{
+"type": "pole",
+"pos": [
+10.5,
+-30
+],
+"rot": 0,
+"dress": true,
+"wire_to": [
+10.5,
+-50
+]
+},
+{
+"type": "pole",
+"pos": [
+10.5,
+-10
+],
+"rot": 0,
+"dress": true,
+"wire_to": [
+10.5,
+-30
+]
+},
+{
+"type": "pole",
+"pos": [
+10.5,
+10
+],
+"rot": 0,
+"dress": true,
+"wire_to": [
+10.5,
+-10
+]
+},
+{
+"type": "pole",
+"pos": [
+10.5,
+30
+],
+"rot": 0,
+"dress": true,
+"wire_to": [
+10.5,
+10
+]
+},
+{
+"type": "pole",
+"pos": [
+10.5,
+50
+],
+"rot": 0,
+"dress": true,
+"wire_to": [
+10.5,
+30
+]
 }
 ]
 }

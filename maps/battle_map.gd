@@ -8,7 +8,9 @@ var nav := NavGrid.new()
 var vehicle_nav := NavGrid.new()
 var blockers: Array = []
 var _spinners: Array[Node3D] = []
-var _statics := Geo.new()
+var _statics: Geo
+## Static geometry is split into squares so that unseen parts are culled.
+var _chunks := {}
 var _surface := "default"
 var theme: Dictionary = {}
 var _train: Node3D
@@ -31,8 +33,11 @@ func build(d: Dictionary) -> void:
 		var z: float = p.pos[1]
 		_collider(Vector3(x, 0.25, z), Vector3(1.8, 0.5, 1.8), 0.0, false)
 		_collider(Vector3(x, 2.4, z), Vector3(0.5, 4.8, 0.5), 0.0, false)
-	Meshes.instance(_statics.commit(), self)
+	for chunk in _chunks.values():
+		Meshes.instance(chunk.commit(), self)
+	_chunks = {}
 	_statics = null
+	_horizon()
 	if theme.get("snow", false) and DisplayServer.get_name() != "headless":
 		_snowfall()
 	nav.build(size, blockers, 0.6)
@@ -197,7 +202,7 @@ func _terrain() -> void:
 	_body.add_child(cs)
 	# Distant plain so the world does not end at the border hills.
 	var plain := PlaneMesh.new()
-	plain.size = Vector2(1600, 1600)
+	plain.size = Vector2(760, 760)
 	plain.material = Meshes.flat_material(_tone("plain", "#4c5028"))
 	Meshes.instance(plain, self, Vector3(0, -0.6, 0))
 
@@ -353,13 +358,17 @@ func _object(o: Dictionary) -> void:
 	var z: float = o.pos[1]
 	var rot: float = o.get("rot", 0)
 	var at := Vector3(x, height_at(x, z), z)
+	var cell := Vector2i(floori(x / 60.0), floori(z / 60.0))
+	if not _chunks.has(cell):
+		_chunks[cell] = Geo.new()
+	_statics = _chunks[cell]
 	var stone := Color("#8a8478")
 	var wood := Color("#7c2c22")
 	var paper := Color("#d8ccaa")
 	var jade := Color("#2c7c64")
 	_surface = {"hanok": "wood", "gate": "stone", "wall": "stone", "shrine": "stone", "sanctuary": "stone", "obelisk": "metal",
 		"lab": "metal", "radar": "metal", "poster": "wood", "banner": "cloth", "cover": "cloth", "pine": "foliage", "rock": "rock",
-		"temple": "metal", "emerald": "stone", "block": "plaster", "monument": "stone", "pad": "metal", "rail": "metal"}.get(o.type, "default")
+		"temple": "metal", "tree": "foliage", "bush": "foliage", "truck": "paint", "barrels": "metal", "crates": "wood", "pole": "wood", "emerald": "stone", "block": "plaster", "monument": "stone", "pad": "metal", "rail": "metal"}.get(o.type, "default")
 	match o.type:
 		"hanok":
 			_solid(at, rot, Vector3(0, 0.3, 0), Vector3(10, 0.6, 7), stone)
@@ -473,6 +482,71 @@ func _object(o: Dictionary) -> void:
 			for i in 4:
 				_part(at, rot, "ball", Vector3(-1.35 + i * 0.9, 1.15, 0), Vector3(0.5, 0.2, 0), bag.lightened(0.1))
 			_solid(at, rot, Vector3(2.5, 0.6, 0.2), Vector3(1.2, 1.2, 1.2), Color("#5c6038"))
+		"tree":
+			var bark := Color("#4c3828")
+			var h := 0.85 + 0.4 * absf(sin(x * 1.3 + z))
+			var leaf := Color("#4c6428").lerp(Color("#8c7c28"), absf(sin(x * 0.17 - z * 0.23)))
+			var crown := at + Vector3(0, 4.0 * h, 0)
+			_statics.tube("wood", [[at, 0.36 * h, 0.36 * h, bark], [at + Vector3(0.1, 1.6 * h, 0), 0.22 * h, 0.22 * h, bark], [crown, 0.1, 0.1, bark]], 8)
+			for k in 5:
+				var ang := TAU * k / 5.0 + x
+				var reach := Vector3(cos(ang) * 1.5, 0.3 + 0.5 * sin(k * 2.3), sin(ang) * 1.5) * h
+				_statics.tube("wood", [[at + Vector3(0, 2.3 * h, 0), 0.12, 0.12, bark], [crown + reach * 0.8, 0.04, 0.04, bark]], 5)
+				_statics.ellipsoid("foliage", crown + reach, Vector3(1.25, 0.9, 1.25) * h, leaf.darkened(0.12 * (k % 3)), [0, 0, 0.0], 6, 10, 0.28)
+			_statics.ellipsoid("foliage", crown + Vector3(0, 1.0 * h, 0), Vector3(1.5, 1.05, 1.5) * h, leaf.lightened(0.08), [0, 0, 0.0], 6, 11, 0.28)
+			_collider(at + Vector3(0, 1.4, 0), Vector3(0.6, 2.8, 0.6))
+		"bush":
+			var leaf := Color("#46592a").lerp(Color("#76682c"), absf(sin(x + z * 0.7)))
+			if theme.get("snow", false):
+				leaf = Color("#5c6660")
+			for k in 3:
+				_statics.ellipsoid("foliage", at + Vector3(cos(k * 2.4) * 0.5, 0.28, sin(k * 2.4) * 0.5), Vector3(0.65, 0.5, 0.65) * (1.0 - k * 0.15), leaf.darkened(k * 0.08), [0, 0, 0.0], 4, 8, 0.35)
+		"truck":
+			var paint := Color("#56603a")
+			var dark := Color("#24221e")
+			_part(at, rot, "box", Vector3(0, 0.85, 0.2), Vector3(1.6, 0.25, 5.4), dark)
+			_part(at, rot, "box", Vector3(0, 1.55, -1.7), Vector3(2.2, 1.25, 1.6), paint)
+			_part(at, rot, "box", Vector3(0, 1.3, -2.95), Vector3(1.6, 0.8, 0.9), paint.darkened(0.08))
+			_with("metal", at, rot, "box", Vector3(0, 1.85, -2.52), Vector3(1.9, 0.5, 0.05), Color("#7c98a8"))
+			for wx in [-1.05, 1.05]:
+				for wz in [-2.6, 0.7, 2.2]:
+					_part(at, rot, "cyl", Vector3(wx, 0.55, wz), Vector3(0.55, 0.42, 10), dark, Vector3(0, 0, 90))
+					_part(at, rot, "cyl", Vector3(wx * 1.2, 0.55, wz), Vector3(0.22, 0.1, 8), paint.darkened(0.2), Vector3(0, 0, 90))
+				_part(at, rot, "box", Vector3(wx, 1.45, 1.1), Vector3(0.12, 0.75, 3.4), paint.darkened(0.12))
+			_with("cloth", at, rot, "cyl", Vector3(0, 1.75, 1.1), Vector3(1.05, 3.3, 10), Color("#8c7c56"), Vector3(90, 0, 0))
+			for hx in [-0.55, 0.55]:
+				_with("glow", at, rot, "ball", Vector3(hx, 1.35, -3.42), Vector3(0.13, 0.13, 0), Color("#f0e4b0"))
+			_collider(at + Vector3(0, 1.4, 0) + Basis(Vector3.UP, deg_to_rad(rot)) * Vector3(0, 0, -0.2), Vector3(2.4, 2.6, 6.2), rot)
+		"barrels":
+			var steel := Color("#5c6048")
+			for spot in [Vector3(0, 0.6, 0), Vector3(0.82, 0.6, 0.15), Vector3(0.35, 0.6, -0.72)]:
+				_part(at, rot, "cyl", spot, Vector3(0.39, 1.2, 8), steel.lerp(Color("#8c4428"), absf(sin(spot.x * 7.0 + x))))
+				for band in [-0.35, 0.35]:
+					_part(at, rot, "cyl", spot + Vector3(0, band, 0), Vector3(0.42, 0.07, 8), steel.darkened(0.3))
+			_collider(at + Vector3(0.35, 0.6, -0.15), Vector3(1.7, 1.2, 1.5), rot)
+		"crates":
+			var pine := Color("#94764a")
+			for spot in [[Vector3(0, 0.55, 0), 1.1, 0.0], [Vector3(1.2, 0.45, 0.1), 0.9, 14.0], [Vector3(0.25, 1.45, 0.05), 0.7, 32.0]]:
+				_part(at, rot, "box", spot[0], Vector3.ONE * spot[1], pine, Vector3(0, spot[2], 0))
+				for band in [-0.42, 0.42]:
+					_part(at, rot, "box", spot[0] + Vector3(0, band * spot[1], 0), Vector3(spot[1] * 1.04, 0.09, spot[1] * 1.04), pine.darkened(0.35), Vector3(0, spot[2], 0))
+			_collider(at + Vector3(0.5, 0.7, 0), Vector3(2.2, 1.4, 1.3), rot)
+		"pole":
+			var timber := Color("#4a3828")
+			_statics.tube("wood", [[at, 0.18, 0.18, timber], [at + Vector3(0, 7.2, 0), 0.12, 0.12, timber]], 7)
+			_part(at, rot, "box", Vector3(0, 6.7, 0), Vector3(1.7, 0.14, 0.14), timber)
+			for px in [-0.7, 0.7]:
+				_with("metal", at, rot, "cyl", Vector3(px, 6.88, 0), Vector3(0.07, 0.2, 6), Color("#7ca4b0"))
+			if o.has("wire_to"):
+				var to := Vector3(o.wire_to[0], height_at(o.wire_to[0], o.wire_to[1]), o.wire_to[1])
+				for px in [-0.7, 0.7]:
+					var run: Array = []
+					for k in 9:
+						var f := k / 8.0
+						var p := (at + Vector3(px, 6.95, 0)).lerp(to + Vector3(px, 6.95, 0), f) - Vector3(0, sin(f * PI) * 0.45, 0)
+						run.append([p, 0.014, 0.014, Color("#1c1a18")])
+					_statics.tube("metal", run, 4)
+			_collider(at + Vector3(0, 1.5, 0), Vector3(0.4, 3.0, 0.4))
 		"rock":
 			var grey := Color("#7a7a7e")
 			_statics.ellipsoid("rock", at + Vector3(0, 0.45, 0), Vector3(1.5, 1.1, 1.3), grey, [0, 0, 0.0], 9, 13, 0.22)
@@ -583,6 +657,53 @@ func _object(o: Dictionary) -> void:
 				if snow and i % 2 == 1:
 					_statics.tube("plaster", [[at + Vector3(0, y + 0.28 * h, 0), r * 0.76, r * 0.76, Color("#e8eef8")], [at + Vector3(0, y + 1.0 * h, 0), 0.08, 0.08, Color("#f4f8ff")]], 13, 0.22)
 			_collider(at + Vector3(0, 1.3, 0), Vector3(0.6, 2.6, 0.6))
+
+## Painted mountain ranges standing beyond the play area, hazed with distance.
+func _horizon() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	var haze := _tone("sky_horizon", "#f0b060")
+	var snow: bool = theme.get("snow", false)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = str(data.get("id", "")).hash()
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.vertex_color_use_as_albedo = true
+	mat.vertex_color_is_srgb = true
+	mat.disable_fog = true
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	# radius, base height, relief, how far it has faded into the sky
+	for layer in [[390.0, 34.0, 34.0, 0.45], [300.0, 15.0, 22.0, 0.22]]:
+		# distance turns ranges blue-grey before they fade into the sky
+		var rock := Color("#3c4c68" if snow else "#2c3a44").lerp(_tone("sky_top", "#3c5c96"), 0.2).lerp(haze, layer[3])
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var n := 240
+		var phase := [rng.randf() * TAU, rng.randf() * TAU, rng.randf() * TAU]
+		var ridge: Array = []
+		for i in n:
+			var a := TAU * i / n
+			var h: float = layer[1] + layer[2] * (0.5 * sin(a * 4 + phase[0]) + 0.32 * sin(a * 9 + phase[1]) + 0.18 * sin(a * 19 + phase[2]))
+			ridge.append(maxf(h + rng.randf_range(-1.3, 1.3), 6.0))
+		for i in n:
+			var j := (i + 1) % n
+			var at := func(k: int, y: float) -> Vector3:
+				var a := TAU * k / n
+				return Vector3(cos(a) * layer[0], y, sin(a) * layer[0])
+			var light := 1.0 + clampf((ridge[j] - ridge[i]) * 0.025, -0.07, 0.07)
+			var face := Color(rock.r * light, rock.g * light, rock.b * light)
+			var cap := Color("#eef2fa").lerp(haze, layer[3] * 0.7) if snow else face.lightened(0.07)
+			var mid_i: float = ridge[i] * 0.62
+			var mid_j: float = ridge[j] * 0.62
+			var foot := rock.lerp(haze, 0.35)
+			for quad in [[at.call(i, -8.0), foot, at.call(j, -8.0), foot, at.call(j, mid_j), face, at.call(i, mid_i), face],
+					[at.call(i, mid_i), face, at.call(j, mid_j), face, at.call(j, ridge[j]), cap, at.call(i, ridge[i]), cap]]:
+				for k in [0, 1, 2, 0, 2, 3]:
+					st.set_color(quad[k * 2 + 1])
+					st.add_vertex(quad[k * 2])
+		var mesh := st.commit()
+		mesh.surface_set_material(0, mat)
+		Meshes.instance(mesh, self).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 func _process(delta: float) -> void:
 	for s in _spinners:
