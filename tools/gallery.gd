@@ -116,6 +116,37 @@ func _lineup() -> void:
 	cam.fov = 45.0
 	await wait(3)
 	await shot("lineup_tanks")
+	cam.look_at_from_position(Vector3(10.5, 4.0, -30), Vector3(1, 1.0, -40))
+	await wait(3)
+	await shot("tanks_close")
+	# fallen soldiers and wrecks
+	for c in get_children():
+		if c is Vehicle:
+			var wreck := Wreck.new()
+			wreck.game = g
+			g.add_child(wreck)
+			wreck.take(c)
+			c.queue_free()
+	# photographed at once: wrecks only last ten seconds
+	cam.fov = 45.0
+	cam.look_at_from_position(Vector3(10.5, 4.0, -30), Vector3(1, 1.0, -40))
+	await wait(4)
+	await shot("wrecks")
+	var bodies: Array = []
+	for n in 5:
+		var u: Soldier = place.call("kpa", DB.factions.kpa.classes[n], false, Vector3(-4.0 + n * 2.0, 0, -31))
+		bodies.append(u)
+	await wait(2)
+	for u in bodies:
+		u.model.start_ragdoll(Vector3(randf_range(-4, 4), 4.0, randf_range(-5, 3)))
+	for k in 150:
+		for u in bodies:
+			u.model.tick_ragdoll(1.0 / 60.0, func(_p): return 0.0)
+		await get_tree().process_frame
+	cam.fov = 55.0
+	cam.look_at_from_position(Vector3(0, 11, -12), Vector3(0, 0.0, -36))
+	await wait(3)
+	await shot("ragdoll")
 	for c in get_children():
 		c.queue_free()
 	await wait(3)

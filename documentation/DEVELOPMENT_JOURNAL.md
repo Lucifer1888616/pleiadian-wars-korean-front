@@ -169,3 +169,24 @@ Direction from the author: improve graphics and models and give the game a PS2 v
 | Enhanced | 870–980 | 0.55 M | 276–284 |
 
 No real GPU has been measured.
+
+## Entry 6 — 2026-12-25: ragdolls, roofs, tanks and wrecks
+
+The author approved the PS2 look and asked to continue.
+
+### Added
+- Verlet ragdoll on the soldier skeleton; blasts throw bodies away from the explosion.
+- Curved hip-and-gable tile roofs with upswept corners, ribs and ridge; ledges, mullions and porticoes on
+  Pyongyang blocks.
+- A tank design per faction: Chollima (cast turret, atomic drum), Republic (long boxy turret), Radiant
+  (trackless hover hull), Obsidian (sloped, spined, twin guns), Emerald Sphinx (paws and headdress turret).
+  Statistics and collision are unchanged.
+- Destroyed vehicles leave a smoking wreck for ten seconds. Wrecks do not block movement or shots.
+
+### Verification
+352 headless checks, 0 failures. New checks: ragdoll stays finite, above ground, keeps limb lengths and lies
+down; respawn restores the standing pose; wrecks appear and clear.
+Kaesong with 64 combatants in PS2 mode (software OpenGL): 222k → 280k triangles, 110 → 131 ms per frame.
+
+### Still shared or simple
+Walkers, saucers and hover transports share a chassis between factions; faces do not move; ragdolls ignore walls.

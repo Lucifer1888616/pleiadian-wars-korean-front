@@ -46,6 +46,8 @@ var rally_time := 0.0
 var shield := 0.0
 var hero_time := 0.0
 var thin_time := 0.0
+## Extra velocity from a blast, applied to the body if this blow kills.
+var knock := Vector3.ZERO
 var _field_time := 0.0
 var _field_pos := Vector3.ZERO
 var _field_tick := 0.0
@@ -140,6 +142,8 @@ func spawn_at(pos: Vector3) -> void:
 	_body.rotation = Vector3.ZERO
 	_body.position = Vector3.ZERO
 	_corpse_time = 0.0
+	knock = Vector3.ZERO
+	model.stop_ragdoll()
 	set_model_visible(true)
 
 func _physics_process(delta: float) -> void:
@@ -377,23 +381,29 @@ func die(attacker: Soldier) -> void:
 		vehicle.remove(self)
 	_shape.set_deferred("disabled", true)
 	_corpse_time = 0.0
-	velocity = Vector3(randf_range(-2, 2), 3.0, randf_range(-2, 2))
-	if attacker:
-		velocity += (global_position - attacker.global_position).normalized() * 3.0
+	var blow := velocity + knock + Vector3(0, 1.5, 0)
+	if attacker and attacker != self:
+		blow += (global_position - attacker.global_position).normalized() * 3.5
+	velocity = Vector3.ZERO
+	_body.rotation = Vector3.ZERO
+	_body.position = Vector3.ZERO
+	if model and _body.visible:
+		model.start_ragdoll(blow)
 	game.on_death(self, attacker)
 
-## Arcade-style tumble rather than a simulated ragdoll.
+## The body falls as a ragdoll, lies a while, then is removed.
 func _tick_corpse(delta: float) -> void:
 	if not visible or _body == null:
 		return
 	_corpse_time += delta
-	if _corpse_time < 0.9:
-		_body.rotation.x = move_toward(_body.rotation.x, PI * 0.5, delta * 5.0)
-		_body.position.y = move_toward(_body.position.y, 0.2, delta)
-		global_position += Vector3(velocity.x, 0, velocity.z) * delta
-		velocity *= 0.92
-	elif _corpse_time > 4.0:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null or cam.global_position.distance_squared_to(global_position) < 6400.0:
+		model.tick_ragdoll(delta, _floor_at)
+	if _corpse_time > 5.0:
 		visible = false
+
+func _floor_at(p: Vector3) -> float:
+	return game.map.height_at(p.x, p.z)
 
 ## Posing runs per rendered frame, less often for soldiers far from the camera.
 func _process(delta: float) -> void:

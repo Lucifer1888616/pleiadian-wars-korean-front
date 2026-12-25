@@ -43,6 +43,7 @@ func _ready() -> void:
 		await test_heroes()
 		await test_campaign()
 		await test_campaign_ui()
+		await test_ragdoll_and_wrecks()
 		await test_mods()
 		await test_player_input()
 		await test_gamepad_menu()
@@ -469,6 +470,48 @@ func test_campaign_ui() -> void:
 	app.queue_free()
 	await frames(2)
 	DirAccess.remove_absolute(Campaign.save_path)
+
+func test_ragdoll_and_wrecks() -> void:
+	await new_game({"bots": 2, "spectate": true, "keep_wrecks": true})
+	var u := game.units[0]
+	u.brain = null
+	game.units[1].brain = null
+	game.deploy(u, game.posts[0], DB.factions.kpa.classes[0])
+	await frames(10)
+	var from := u.global_position
+	game.explode(from + Vector3(1.5, 0.3, 0), 6.0, 500.0, null, 1)
+	check(not u.alive and u.model.ragdoll != null, "a killed soldier goes ragdoll")
+	await frames(180)
+	var r := u.model.ragdoll
+	var floor_y := game.map.height_at(from.x, from.z)
+	check(Array(r.pos).all(func(p): return p.is_finite() and p.y >= floor_y - 0.2 and p.distance_to(from) < 15.0), "ragdoll stays finite, above ground and near")
+	check(r.pos[Ragdoll.P.HEAD].y < floor_y + 0.8 and r.pos[Ragdoll.P.CHEST].y < floor_y + 0.8, "body comes to rest lying down")
+	check(r.pos[Ragdoll.P.CHEST].x < from.x - 0.5, "the blast throws the body away from it")
+	var worst := 0.0
+	for i in Ragdoll.LINKS.size():
+		worst = maxf(worst, absf(r.pos[Ragdoll.LINKS[i][0]].distance_to(r.pos[Ragdoll.LINKS[i][1]]) - r.rest[i]))
+	check(worst < 0.12, "limbs keep their length (worst %.2f m)" % worst)
+	game.deploy(u, game.posts[0], DB.factions.kpa.classes[0])
+	await frames(5)
+	check(u.model.ragdoll == null and u.model.skeleton.get_bone_global_pose(SoldierModel.B.HEAD).origin.y > 1.3, "respawned soldier stands again")
+	for fid in DB.factions:
+		var v := game.spawn_target("tank", Vector3(30, 0.0, -60))
+		v.faction_id = fid
+		var built := Vehicle.new()
+		built.game = game
+		game.add_child(built)
+		built.setup("tank", fid, 0)
+		var box := AABB()
+		for n in built.find_children("*", "MeshInstance3D", true, false):
+			if n != built._shadow:
+				box = box.merge((n as MeshInstance3D).mesh.get_aabb())
+		check(box.size.z > 4.5 and box.size.x > 2.5, fid + " tank has a model")
+		built.queue_free()
+		v.destroy(null)
+	var wrecks := game.get_children().filter(func(n): return n is Wreck)
+	check(wrecks.size() >= 5 and wrecks[0].get_child_count() > 0, "destroyed vehicles leave wrecks")
+	await frames(int(Wreck.LIFE * 60) + 60)
+	check(game.get_children().filter(func(n): return n is Wreck).is_empty(), "wrecks are cleared away")
 
 ## Drives the real application through menu, deployment, controls, pause and quit.
 func test_player_input() -> void:

@@ -285,30 +285,68 @@ func _solid(origin: Vector3, rot: float, pos: Vector3, s: Vector3, color: Color,
 	_part(origin, rot, "box", pos, s, color)
 	_collider(origin + Basis(Vector3.UP, deg_to_rad(rot)) * pos, s, rot, block)
 
+## A Korean hip-and-gable roof: concave slopes with corners that sweep upward.
 func _roof(origin: Vector3, rot: float, y: float, w: float, d: float) -> void:
-	var tex: Texture2D = load("res://assets/textures/roof.png")
-	var mat := StandardMaterial3D.new()
-	mat.albedo_texture = tex
-	mat.albedo_color = Color("#56606c")
-	mat.normal_enabled = true
-	mat.normal_texture = load("res://assets/textures/roof_n.png")
-	mat.roughness = 0.55
-	mat.metallic = 0.0
-	mat.uv1_scale = Vector3(6, 2, 1)
-	var holder := Node3D.new()
-	holder.position = origin + Vector3(0, y, 0)
-	holder.rotation_degrees.y = rot
-	add_child(holder)
+	var turn := Basis(Vector3.UP, deg_to_rad(rot))
+	var rise := d * 0.24
+	var ridge := w * 0.5
+	var half_w := w * 0.5
+	var half_d := d * 0.55
+	var clay := Color("#5c6672")
+	# (u along the eave, v from ridge to eave) -> point on one of the four slopes
+	var long_side := func(u: float, v: float, side: float) -> Vector3:
+		var x := u * lerpf(ridge * 0.5, half_w, v)
+		var lift := pow(absf(u), 4.0) * v * v * 0.95
+		return Vector3(x, y + rise * pow(1.0 - v, 1.7) + lift, side * half_d * v)
+	var end_side := func(u: float, v: float, side: float) -> Vector3:
+		var z := u * half_d * v
+		var lift := pow(absf(u), 4.0) * v * v * 0.95
+		return Vector3(side * lerpf(ridge * 0.5, half_w, v), y + rise * pow(1.0 - v, 1.7) + lift, z)
 	for side in [-1.0, 1.0]:
-		var slope := BoxMesh.new()
-		slope.size = Vector3(w, 0.22, d * 0.62)
-		slope.material = mat
-		var mi := Meshes.instance(slope, holder, Vector3(0, 0.75, side * d * 0.26))
-		mi.rotation.x = side * 0.5
-		# upturned eave tips
+		for f in [long_side, end_side]:
+			var rows: Array = []
+			for j in 7:
+				var row: Array = []
+				var across := 16 if f == long_side else 8
+				for k in across + 1:
+					var u: float = -1.0 + 2.0 * k / across
+					var v := j / 6.0
+					var at: Vector3 = f.call(u, v, side)
+					var along: Vector3 = f.call(minf(u + 0.05, 1.0), v, side) - f.call(maxf(u - 0.05, -1.0), v, side)
+					var down: Vector3 = f.call(u, minf(v + 0.05, 1.0), side) - f.call(u, maxf(v - 0.05, 0.0), side)
+					var normal: Vector3 = along.cross(down).normalized() if along.length() > 0.001 else Vector3.UP
+					if normal.y < 0.0:
+						normal = -normal
+					row.append([origin + turn * at, turn * normal, clay, [0, 0, 0.0]])
+				rows.append(row)
+			_statics._grid("tile", rows)
+			# the shaded underside
+			var under: Array = []
+			for row in rows:
+				under.append(row.map(func(q): return [q[0] - Vector3(0, 0.14, 0), -q[1], Color("#3a2c24"), q[3]]))
+			_statics._grid("wood", under)
+		# rounded tile ends along the eaves, and ribs running down the slopes
+		for k in 17:
+			var u := -1.0 + k / 8.0
+			var rib: Array = []
+			for j in 5:
+				var at: Vector3 = long_side.call(u, j / 4.0, side)
+				rib.append([origin + turn * (at + Vector3(0, 0.05, 0)), 0.07, 0.07, Color("#3c444e")])
+			_statics.tube("tile", rib, 6)
+			_statics.ellipsoid("metal", origin + turn * (long_side.call(u, 1.0, side) as Vector3), Vector3.ONE * 0.11, Color("#2a3038"), [0, 0, 0.0], 4, 6)
 		for end in [-1.0, 1.0]:
-			_part(origin, rot, "box", Vector3(end * (w * 0.5 - 0.2), y + 0.15, side * d * 0.54), Vector3(0.9, 0.16, 0.5), Color("#2c3038"), Vector3(0, 0, end * 24))
-	_part(origin, rot, "box", Vector3(0, y + 1.55, 0), Vector3(w * 0.96, 0.3, 0.35), Color("#24282e"))
+			var hip: Array = []
+			for j in 6:
+				var at: Vector3 = long_side.call(end, j / 5.0, side)
+				hip.append([origin + turn * (at + Vector3(0, 0.12, 0)), 0.16, 0.16, Color("#262c34")])
+			_statics.tube("tile", hip, 8)
+	# the ridge beam with its raised ends
+	var top: Array = []
+	for k in 9:
+		var u := -1.0 + k / 4.0
+		var at := Vector3(u * ridge * 0.52, y + rise + 0.16 + pow(absf(u), 6.0) * 0.45, 0)
+		top.append([origin + turn * at, 0.17, 0.21, Color("#d8d0c0") if k % 8 == 0 else Color("#2a3038")])
+	_statics.tube("tile", top, 8)
 
 func _object(o: Dictionary) -> void:
 	var x: float = o.pos[0]
@@ -477,6 +515,15 @@ func _object(o: Dictionary) -> void:
 			for floor_i in int((bh - 3.0) / 3.0):
 				for face in [-1.0, 1.0]:
 					_part(at, rot, "box", Vector3(0, 3.6 + floor_i * 3.0, face * (bd * 0.5 + 0.03)), Vector3(bw - 2.0, 1.4, 0.05), Color("#3c4c68"))
+			for floor_i in int((bh - 3.0) / 3.0) + 1:
+				_part(at, rot, "box", Vector3(0, 2.6 + floor_i * 3.0, 0), Vector3(bw + 0.45, 0.18, bd + 0.45), sand.lightened(0.14))
+			for m in int(bw - 2.0):
+				for face in [-1.0, 1.0]:
+					_part(at, rot, "box", Vector3(-bw * 0.5 + 1.5 + m, bh * 0.5 + 0.8, face * (bd * 0.5 + 0.08)), Vector3(0.07, bh - 4.0, 0.05), sand.darkened(0.15))
+			for k in 6:
+				_part(at, rot, "cyl", Vector3(-bw * 0.4 + k * bw * 0.16, 1.5, bd * 0.5 + 1.3), Vector3(0.32, 3.0, 8), sand.lightened(0.18))
+			_part(at, rot, "box", Vector3(0, 3.2, bd * 0.5 + 0.8), Vector3(bw * 0.92, 0.45, 1.8), sand.lightened(0.05))
+			_part(at, rot, "box", Vector3(0, 1.3, bd * 0.5 + 0.06), Vector3(2.6, 2.6, 0.1), Color("#4a2c18"))
 			for k in 7:
 				_part(at, rot, "box", Vector3(-bw * 0.5 + 0.6 + k * (bw - 1.2) / 6.0, bh * 0.5, bd * 0.5 + 0.2), Vector3(0.5, bh, 0.4), sand.lightened(0.1))
 			_part(at, rot, "box", Vector3(bw * 0.25, bh * 0.55, bd * 0.5 + 0.45), Vector3(2.4, bh * 0.6, 0.1), Color("#b01818"))

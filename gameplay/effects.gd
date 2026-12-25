@@ -60,6 +60,11 @@ func explosion(pos: Vector3, size: float) -> void:
 		var at := pos + Vector3(randf_range(-0.6, 0.6), randf_range(0.0, 0.6), randf_range(-0.6, 0.6)) * size * 0.5
 		_sprite("fx_smoke", false, at, Color(0.3, 0.27, 0.25, 0.75), size * 0.5, size * 1.8, randf_range(1.0, 1.8), 1.6)
 
+func smoke(pos: Vector3) -> void:
+	_sprite("fx_smoke", false, pos, Color(0.16, 0.14, 0.13, 0.7), 0.9, 3.2, 2.0, 1.8)
+	if randf() < 0.5:
+		_sprite("fx_fire", true, pos - Vector3(0, 0.6, 0), Color(1, 1, 1, 0.8), 0.6, 1.2, 0.4, 0.8)
+
 func _process(delta: float) -> void:
 	for s in _sprites:
 		if not s.node.visible:

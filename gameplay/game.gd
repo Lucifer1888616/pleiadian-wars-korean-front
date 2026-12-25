@@ -223,6 +223,11 @@ func on_vehicle_destroyed(v: Vehicle) -> void:
 		if slot.vehicle == v:
 			slot.vehicle = null
 			slot.timer = float(v.def.respawn)
+	if v.kind != "relay" and DisplayServer.get_name() != "headless" or config.get("keep_wrecks", false):
+		var wreck := Wreck.new()
+		wreck.game = self
+		add_child(wreck)
+		wreck.take(v)
 	v.queue_free()
 
 ## Vehicles belong to whoever holds their command post.
@@ -262,7 +267,10 @@ func explode(pos: Vector3, radius: float, damage: float, attacker: Soldier, team
 		if u.alive and u.vehicle == null and (friendly_fire or u.team != team or u == attacker):
 			var d := pos.distance_to(u.global_position + Vector3.UP)
 			if d < radius:
+				var away := (u.global_position + Vector3.UP - pos).normalized()
+				u.knock = away * (11.0 * (1.0 - d / radius * 0.6)) + Vector3(0, 4.0, 0)
 				u.take_damage(damage * (1.0 - d / radius * 0.6), attacker)
+				u.knock = Vector3.ZERO
 	for v in vehicles.duplicate():
 		if v.alive and (friendly_fire or v.team != team):
 			var d: float = pos.distance_to(v.global_position + Vector3.UP)

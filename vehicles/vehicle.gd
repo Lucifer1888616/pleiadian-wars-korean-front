@@ -60,34 +60,7 @@ func _build(s: Vector3) -> void:
 	var turret_y := 1.6
 	match kind:
 		"tank":
-			var track := Color("#262422")
-			for x in [-1.75, 1.75]:
-				# track loop: links along the bottom, top and both ends
-				for i in 17:
-					var tz := -2.7 + i * 0.3375
-					hull.append(["box", Vector3(x, 0.1, tz), Vector3(0.82, 0.12, 0.3), track, Vector3.ZERO, "metal"])
-					hull.append(["box", Vector3(x, 1.0, tz), Vector3(0.82, 0.1, 0.3), track, Vector3.ZERO, "metal"])
-				for end in [-1.0, 1.0]:
-					for k in 5:
-						var ang := deg_to_rad(-72.0 + k * 36.0)
-						hull.append(["box", Vector3(x, 0.55 + sin(ang) * 0.45, end * (2.72 + cos(ang) * 0.42)), Vector3(0.82, 0.3, 0.12), track, Vector3(-end * rad_to_deg(ang), 0, 0), "metal"])
-					hull.append(["cyl", Vector3(x, 0.55, end * 2.72), Vector3(0.4, 0.7, 10), d.lightened(0.05), Vector3(0, 0, 90), "metal"])
-				for i in 5:
-					hull.append(["cyl", Vector3(x, 0.45, -2.0 + i * 1.0), Vector3(0.36, 0.72, 10), d, Vector3(0, 0, 90), "metal"])
-					hull.append(["cyl", Vector3(x * 1.215, 0.45, -2.0 + i * 1.0), Vector3(0.12, 0.08, 8), v.darkened(0.2), Vector3(0, 0, 90), "metal"])
-				hull.append(["box", Vector3(x, 1.14, 0), Vector3(0.92, 0.09, 6.3), v.darkened(0.12)])
-				hull.append(["box", Vector3(x, 1.3, 1.4), Vector3(0.6, 0.24, 1.6), v.darkened(0.2)])
-				hull.append(["ball", Vector3(x * 0.72, 1.28, -2.72), Vector3(0.14, 0.14, 0), Color("#fff0c0"), Vector3.ZERO, "glow"])
-			for i in 6:
-				hull.append(["box", Vector3(0, 1.47, 1.5 + i * 0.18), Vector3(1.8, 0.05, 0.08), d, Vector3.ZERO, "metal"])
-			hull.append(["box", Vector3(0, 1.05, 0.1), Vector3(3.0, 0.8, 5.4), v])
-			hull.append(["box", Vector3(0, 1.0, -2.8), Vector3(2.8, 0.5, 0.8), v.darkened(0.15), Vector3(25, 0, 0)])
-			hull.append(["ball", Vector3(0, 1.6, 2.1), Vector3(0.55, 0.45, 0), g])
-			top = [["cyl", Vector3(0, 0.35, 0), Vector3(1.35, 0.75, 8), v.lightened(0.08)],
-				["cyl", Vector3(-0.45, 0.8, 0.3), Vector3(0.38, 0.14, 12), v.darkened(0.12)], ["cyl", Vector3(-0.45, 0.9, 0.3), Vector3(0.28, 0.08, 12), v],
-				["box", Vector3(0, 0.34, -1.3), Vector3(0.8, 0.55, 0.3), v.darkened(0.1)], ["box", Vector3(0.45, 0.82, -0.6), Vector3(0.25, 0.18, 0.3), d, Vector3.ZERO, "metal"],
-				["box", Vector3(0, 0.3, 1.45), Vector3(1.6, 0.45, 0.5), v.darkened(0.18)], ["box", Vector3(0.9, 1.3, 0.4), Vector3(0.04, 1.6, 0.04), d, Vector3.ZERO, "metal"]]
-			barrel.append(["cyl", Vector3(0, 0, -2.9), Vector3(0.23, 0.35, 8), d, Vector3(90, 0, 0), "metal"])
+			turret_y = _build_tank(str(DB.factions[faction_id].get("look", "")), c, hull, top, barrel)
 		"walker":
 			turret_y = 2.9
 			top = [["ball", Vector3(0, 0.3, 0), Vector3(1.35, 0.85, 0), v], ["cyl", Vector3(0, -0.35, 0), Vector3(0.9, 0.5, 10), d, Vector3.ZERO, "metal"],
@@ -154,7 +127,8 @@ func _build(s: Vector3) -> void:
 			turret_y = 1.2
 			hull = [["cyl", Vector3(0, 0.35, 0), Vector3(1.0, 0.7, 8), d], ["cyl", Vector3(0, 0.9, 0), Vector3(0.45, 0.5, 8), v]]
 			top = [["box", Vector3(0, 0.25, 0.2), Vector3(1.3, 0.7, 1.0), v], ["box", Vector3(0, 0.55, -0.32), Vector3(0.5, 0.15, 0.1), g]]
-	_livery(str(DB.factions[faction_id].get("look", "")), hull, top, c)
+	if kind != "tank":
+		_livery(str(DB.factions[faction_id].get("look", "")), hull, top, c)
 	if hull:
 		Meshes.instance(Meshes.build(hull, "paint"), self)
 	_turret = Node3D.new()
@@ -167,6 +141,129 @@ func _build(s: Vector3) -> void:
 	_turret.add_child(_barrel)
 	if barrel:
 		Meshes.instance(Meshes.build(barrel, "metal"), _barrel)
+
+## Running gear shared by the tracked designs.
+func _tracks(hull: Array, v: Color, half_width: float, skirt: bool) -> void:
+	var d := v.darkened(0.45)
+	var track := Color("#262422")
+	for x in [-half_width, half_width]:
+		for i in 17:
+			var tz := -2.7 + i * 0.3375
+			hull.append(["box", Vector3(x, 0.1, tz), Vector3(0.82, 0.12, 0.3), track, Vector3.ZERO, "metal"])
+			hull.append(["box", Vector3(x, 1.0, tz), Vector3(0.82, 0.1, 0.3), track, Vector3.ZERO, "metal"])
+		for end in [-1.0, 1.0]:
+			for k in 5:
+				var ang := deg_to_rad(-72.0 + k * 36.0)
+				hull.append(["box", Vector3(x, 0.55 + sin(ang) * 0.45, end * (2.72 + cos(ang) * 0.42)), Vector3(0.82, 0.3, 0.12), track, Vector3(-end * rad_to_deg(ang), 0, 0), "metal"])
+			hull.append(["cyl", Vector3(x, 0.55, end * 2.72), Vector3(0.4, 0.7, 10), d.lightened(0.05), Vector3(0, 0, 90), "metal"])
+		for i in 5:
+			hull.append(["cyl", Vector3(x, 0.45, -2.0 + i), Vector3(0.36, 0.72, 10), d, Vector3(0, 0, 90), "metal"])
+			hull.append(["cyl", Vector3(x * 1.215, 0.45, -2.0 + i), Vector3(0.12, 0.08, 8), v.darkened(0.2), Vector3(0, 0, 90), "metal"])
+		if skirt:
+			for i in 4:
+				hull.append(["box", Vector3(x * 1.25, 0.82, -2.1 + i * 1.4), Vector3(0.08, 0.6, 1.3), v.darkened(0.08)])
+
+func _prism(list: Array, at: Vector3, width: float, color: Color, profile: Array, surface := "paint") -> void:
+	list.append(["prism", at, Vector3(width, 0, 0), color, Vector3.ZERO, surface, profile])
+
+## Fills the tank's hull, turret and gun for one faction; returns the turret height.
+func _build_tank(look: String, c: Dictionary, hull: Array, top: Array, barrel: Array) -> float:
+	var v := Color(c.vehicle)
+	var d := v.darkened(0.45)
+	var a := Color(c.accent)
+	var g := Color(c.glow)
+	var lamp := Color("#fff0c0")
+	barrel.clear()
+	var gun := func(r: float, length: float, color: Color, x := 0.0) -> void:
+		barrel.append(["cyl", Vector3(x, 0, -length * 0.5), Vector3(r, length, 8), color, Vector3(90, 0, 0), "metal"])
+	match look:
+		"pleiadian":
+			# no tracks: a crystalline hull riding on four light pods
+			_prism(hull, Vector3.ZERO, 2.6, v, [Vector2(-3.3, 0.85), Vector2(-1.8, 1.45), Vector2(2.2, 1.45), Vector2(2.9, 0.95), Vector2(1.8, 0.5), Vector2(-2.0, 0.5)])
+			for x in [-1.7, 1.7]:
+				for z in [-1.9, 1.9]:
+					hull.append(["ball", Vector3(x, 0.75, z), Vector3(0.62, 0.42, 0), v.lightened(0.1)])
+					hull.append(["cyl", Vector3(x, 0.32, z), Vector3(0.42, 0.14, 12), g, Vector3.ZERO, "glow"])
+					hull.append(["box", Vector3(x * 0.75, 0.85, z), Vector3(0.9, 0.18, 0.4), d])
+				hull.append(["box", Vector3(x * 0.78, 1.25, 0), Vector3(0.1, 0.1, 3.6), a])
+				hull.append(["cone", Vector3(x * 0.6, 2.0, 2.0), Vector3(0.18, 1.2, 5), g.lightened(0.45), Vector3(-20, 0, 0)])
+			top.append(["ball", Vector3(0, 0.25, 0.1), Vector3(1.15, 0.55, 0), v.lightened(0.08)])
+			top.append(["ball", Vector3(0, 0.7, 0.35), Vector3(0.5, 0.42, 0), g.lightened(0.3), Vector3.ZERO, "glow"])
+			for x in [-0.22, 0.22]:
+				gun.call(0.09, 3.2, a, x)
+			barrel.append(["ball", Vector3(0, 0, -3.2), Vector3(0.16, 0.16, 0), g, Vector3.ZERO, "glow"])
+			return 1.6
+		"kharzathi":
+			# low, sloped and spined, with a Black Cube riding astern
+			_tracks(hull, v, 1.75, true)
+			_prism(hull, Vector3.ZERO, 2.9, v, [Vector2(-3.5, 0.8), Vector2(-1.2, 1.55), Vector2(2.6, 1.55), Vector2(3.0, 0.8), Vector2(2.0, 0.5), Vector2(-2.4, 0.5)])
+			_prism(top, Vector3.ZERO, 1.9, v.lightened(0.07), [Vector2(-1.7, 0.1), Vector2(-0.3, 0.8), Vector2(1.3, 0.65), Vector2(1.5, 0.05)])
+			for i in 4:
+				for x in [-1.3, 1.3]:
+					hull.append(["cone", Vector3(x, 1.85, -0.6 + i * 0.9), Vector3(0.16, 0.85, 4), a, Vector3(25, 0, -x * 22), "metal"])
+			hull.append(["box", Vector3(0, 2.15, 2.35), Vector3(0.75, 0.75, 0.75), Color("#08060c"), Vector3(45, 45, 0), "metal"])
+			hull.append(["box", Vector3(0, 1.62, 2.35), Vector3(1.2, 0.06, 1.2), g, Vector3.ZERO, "glow"])
+			top.append(["box", Vector3(0, 0.55, -0.9), Vector3(0.7, 0.12, 0.1), g, Vector3(-28, 0, 0), "glow"])
+			for x in [-0.28, 0.28]:
+				gun.call(0.13, 2.6, d, x)
+				barrel.append(["cone", Vector3(x, 0, -2.85), Vector3(0.18, 0.5, 6), a, Vector3(-90, 0, 0), "metal"])
+			return 1.65
+		"minhapi":
+			# the Emerald Sphinx: paws forward, a headdressed turret
+			var gold := a
+			_tracks(hull, v, 1.75, true)
+			_prism(hull, Vector3.ZERO, 2.7, v, [Vector2(-2.7, 0.6), Vector2(-2.2, 1.35), Vector2(2.5, 1.5), Vector2(3.0, 0.9), Vector2(2.4, 0.5)])
+			for x in [-0.8, 0.8]:
+				hull.append(["box", Vector3(x, 0.95, -3.1), Vector3(0.6, 0.42, 1.5), v.lightened(0.1)])
+				for k in 3:
+					hull.append(["ball", Vector3(x - 0.18 + k * 0.18, 0.92, -3.85), Vector3(0.11, 0.13, 0), gold])
+			for i in 5:
+				hull.append(["box", Vector3(0, 1.5, -1.4 + i * 0.85), Vector3(2.8, 0.07, 0.16), gold, Vector3.ZERO, "metal"])
+			top.append(["cyl", Vector3(0, 0.3, 0.2), Vector3(1.15, 0.65, 10), v.lightened(0.06)])
+			top.append(["ball", Vector3(0, 1.05, -0.45), Vector3(0.48, 0.55, 0), gold, Vector3.ZERO, "metal"])
+			_prism(top, Vector3.ZERO, 1.9, v.darkened(0.2), [Vector2(-0.45, 0.5), Vector2(-0.3, 1.65), Vector2(0.15, 1.6), Vector2(0.4, 0.4)])
+			for x in [-0.18, 0.18]:
+				top.append(["ball", Vector3(x, 1.12, -0.9), Vector3(0.08, 0.06, 0), g, Vector3.ZERO, "glow"])
+			top.append(["cyl", Vector3(0, 1.2, 0.75), Vector3(0.7, 0.08, 14), gold, Vector3(90, 0, 0), "metal"])
+			gun.call(0.17, 3.1, gold)
+			barrel.append(["ball", Vector3(0, 0, -3.15), Vector3(0.24, 0.24, 0), g, Vector3.ZERO, "glow"])
+			return 1.55
+		"rok":
+			# boxy, long-turreted and skirted
+			_tracks(hull, v, 1.75, true)
+			_prism(hull, Vector3.ZERO, 3.0, v, [Vector2(-3.2, 0.95), Vector2(-2.3, 1.5), Vector2(2.8, 1.5), Vector2(2.8, 0.6), Vector2(-2.6, 0.55)])
+			_prism(top, Vector3.ZERO, 2.0, v.lightened(0.08), [Vector2(-1.35, 0.05), Vector2(-0.9, 0.85), Vector2(2.0, 0.85), Vector2(2.1, 0.2), Vector2(1.0, 0.0)])
+			top.append(["box", Vector3(0, 0.45, -1.4), Vector3(0.9, 0.55, 0.4), v.darkened(0.12)])
+			top.append(["cyl", Vector3(-0.5, 0.95, 0.5), Vector3(0.4, 0.2, 12), v.darkened(0.15)])
+			top.append(["box", Vector3(0.6, 0.98, 0.0), Vector3(0.3, 0.22, 0.5), d, Vector3.ZERO, "metal"])
+			top.append(["box", Vector3(0, 0.5, 2.3), Vector3(1.7, 0.4, 0.5), v.darkened(0.2)])
+			top.append(["box", Vector3(-0.85, 1.7, 1.8), Vector3(0.04, 1.7, 0.04), d, Vector3.ZERO, "metal"])
+			for x in [-1.0, 1.0]:
+				hull.append(["box", Vector3(x * 1.15, 1.65, 2.2), Vector3(0.5, 0.3, 0.9), v.darkened(0.2)])
+				hull.append(["cyl", Vector3(x * 0.8, 1.2, 3.0), Vector3(0.14, 0.6, 8), d, Vector3(90, 0, 0), "metal"])
+			top.append(["cyl", Vector3(1.02, 0.45, 0.6), Vector3(0.34, 0.05, 5), Color("#e8e4d8"), Vector3(0, 0, 90)])
+			gun.call(0.15, 3.6, d)
+			barrel.append(["box", Vector3(0, 0, -3.6), Vector3(0.45, 0.34, 0.4), d, Vector3.ZERO, "metal"])
+		_:
+			# Chollima: sloped glacis, round cast turret, atomic drum astern
+			_tracks(hull, v, 1.75, false)
+			_prism(hull, Vector3.ZERO, 2.9, v, [Vector2(-3.3, 0.75), Vector2(-1.9, 1.5), Vector2(2.4, 1.5), Vector2(3.0, 0.9), Vector2(2.4, 0.5), Vector2(-2.5, 0.5)])
+			top.append(["ball", Vector3(0, 0.15, 0.1), Vector3(1.4, 0.8, 0), v.lightened(0.08)])
+			top.append(["cyl", Vector3(0, 0.1, 0.1), Vector3(1.4, 0.25, 14), v.darkened(0.1)])
+			top.append(["cyl", Vector3(-0.45, 0.95, 0.35), Vector3(0.38, 0.2, 12), v.darkened(0.12)])
+			top.append(["box", Vector3(0, 0.32, -1.25), Vector3(0.75, 0.55, 0.45), v.darkened(0.1)])
+			for x in [-1.0, 1.0]:
+				top.append(["cyl", Vector3(x * 1.36, 0.35, 0.2), Vector3(0.36, 0.05, 5), Color("#d81818"), Vector3(0, 0, 90)])
+			hull.append(["cyl", Vector3(0, 1.85, 2.3), Vector3(0.5, 2.0, 12), d, Vector3(0, 0, 90), "metal"])
+			for x in [-0.6, 0.0, 0.6]:
+				hull.append(["cyl", Vector3(x, 1.85, 2.3), Vector3(0.53, 0.14, 12), g, Vector3(0, 0, 90), "glow"])
+			top.append(["box", Vector3(0.7, 1.4, 0.9), Vector3(0.04, 1.4, 0.04), d, Vector3.ZERO, "metal"])
+			top.append(["box", Vector3(1.0, 1.95, 0.9), Vector3(0.6, 0.36, 0.03), Color("#d01818")])
+			gun.call(0.18, 3.2, d)
+			barrel.append(["cyl", Vector3(0, 0, -3.1), Vector3(0.27, 0.4, 8), d, Vector3(90, 0, 0), "metal"])
+	for x in [-1.25, 1.25]:
+		hull.append(["ball", Vector3(x, 1.3, -2.75), Vector3(0.14, 0.14, 0), lamp, Vector3.ZERO, "glow"])
+	return 1.6
 
 ## Per-faction ornament, so hulls sharing a chassis still read apart.
 func _livery(look: String, hull: Array, top: Array, c: Dictionary) -> void:

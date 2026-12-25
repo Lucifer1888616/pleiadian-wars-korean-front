@@ -88,6 +88,9 @@ static func add_part(g: Geo, p: Array, surface: String) -> void:
 	var mat: String = p[5] if p.size() > 5 else surface
 	var b := Basis.from_euler(rot * PI / 180.0)
 	match p[0]:
+		"prism":
+			# size.x is the width; p[6] is the side profile
+			g.prism(mat, c, size.x, p[6], col, b)
 		"box":
 			var least := minf(size.x, minf(size.y, size.z))
 			g.box(mat, c, size, col, b, minf(least * 0.22, 0.09) if least > 0.12 else 0.0)

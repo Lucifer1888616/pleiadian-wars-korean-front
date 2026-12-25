@@ -22,6 +22,8 @@ var skeleton := Skeleton3D.new()
 var gun := MeshInstance3D.new()
 var _phase := 0.0
 var _crouch := 0.0
+var ragdoll: Ragdoll = null
+var _blob: MeshInstance3D
 
 func setup(key: String, colors: Dictionary, helmet: String, class_id: String, look: String) -> void:
 	add_child(skeleton)
@@ -45,7 +47,8 @@ func setup(key: String, colors: Dictionary, helmet: String, class_id: String, lo
 	far.visibility_range_begin = LOD_DISTANCE
 	far.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if DB.ps2():
-		add_child(Effects.blob(1.0))
+		_blob = Effects.blob(1.0)
+		add_child(_blob)
 	else:
 		_attach(_cache[id][1], skin).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	gun.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -138,6 +141,61 @@ func _ik(root: Vector3, target: Vector3, a: float, b: float, pole: Vector3, rest
 	var mid := root + n * a * cos_a + perp * a * sqrt(1.0 - cos_a * cos_a)
 	var end := root + n * d
 	return [Quaternion(rest, (mid - root).normalized()), Quaternion(rest, (end - mid).normalized())]
+
+# ------------------------------------------------------------------- ragdoll
+
+## Start falling from the current pose with a world-space velocity.
+func start_ragdoll(velocity: Vector3) -> void:
+	var xf := global_transform
+	var at := func(bone: int, offset := Vector3.ZERO) -> Vector3:
+		return xf * (skeleton.get_bone_global_pose(bone) * offset)
+	var points := PackedVector3Array([at.call(B.HIPS), at.call(B.CHEST, Vector3(0, 0.08, 0)), at.call(B.HEAD, Vector3(0, 0.15, 0)),
+		at.call(B.UARM_L), at.call(B.FARM_L), at.call(B.FARM_L, Vector3(0, -FORE, 0)),
+		at.call(B.UARM_R), at.call(B.FARM_R), at.call(B.FARM_R, Vector3(0, -FORE, 0)),
+		at.call(B.THIGH_L), at.call(B.SHIN_L), at.call(B.FOOT_L), at.call(B.THIGH_R), at.call(B.SHIN_R), at.call(B.FOOT_R)])
+	ragdoll = Ragdoll.new(points, velocity)
+
+func stop_ragdoll() -> void:
+	ragdoll = null
+	if _blob:
+		_blob.position = Vector3(0, _blob.position.y, 0)
+
+func tick_ragdoll(delta: float, ground: Callable) -> void:
+	if ragdoll and ragdoll.step(delta, ground):
+		_pose_from_ragdoll()
+
+## Turns the fifteen points back into bone rotations.
+func _pose_from_ragdoll() -> void:
+	var inv := global_transform.affine_inverse()
+	var p: Array = []
+	for w in ragdoll.pos:
+		p.append(inv * w)
+	var hips: Vector3 = p[Ragdoll.P.HIPS]
+	var spine: Vector3 = (p[Ragdoll.P.CHEST] - hips).normalized()
+	var q_hips := _frame(p[Ragdoll.P.HIP_R] - p[Ragdoll.P.HIP_L], spine)
+	var q_chest := _frame(p[Ragdoll.P.SH_R] - p[Ragdoll.P.SH_L], spine)
+	skeleton.set_bone_pose_position(B.HIPS, hips)
+	_set_rot(B.HIPS, q_hips)
+	_set_rot(B.SPINE, q_hips.inverse() * q_chest)
+	_set_rot(B.CHEST, Quaternion.IDENTITY)
+	_set_rot(B.HEAD, q_chest.inverse() * Quaternion(Vector3.UP, (p[Ragdoll.P.HEAD] - p[Ragdoll.P.CHEST]).normalized()))
+	for limb in [[B.UARM_L, Ragdoll.P.SH_L, q_chest], [B.UARM_R, Ragdoll.P.SH_R, q_chest], [B.THIGH_L, Ragdoll.P.HIP_L, q_hips], [B.THIGH_R, Ragdoll.P.HIP_R, q_hips]]:
+		var bone: int = limb[0]
+		var i: int = limb[1]
+		var q_up := Quaternion(Vector3.DOWN, (p[i + 1] - p[i]).normalized())
+		var q_low := Quaternion(Vector3.DOWN, (p[i + 2] - p[i + 1]).normalized())
+		_set_rot(bone, (limb[2] as Quaternion).inverse() * q_up)
+		_set_rot(bone + 1, q_up.inverse() * q_low)
+	_set_rot(B.FOOT_L, Quaternion.IDENTITY)
+	_set_rot(B.FOOT_R, Quaternion.IDENTITY)
+	gun.transform = Transform3D(gun.basis, p[Ragdoll.P.HA_R])
+	if _blob:
+		_blob.position = Vector3(hips.x, _blob.position.y, hips.z)
+
+## Orientation whose +X follows `right` and +Y follows `up`.
+func _frame(right: Vector3, up: Vector3) -> Quaternion:
+	var x := (right - up * right.dot(up)).normalized()
+	return Basis(x, up, x.cross(up)).get_rotation_quaternion()
 
 # ------------------------------------------------------------------ geometry
 

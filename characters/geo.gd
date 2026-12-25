@@ -163,6 +163,29 @@ func box(mat: String, c: Vector3, size: Vector3, color: Color, rot := Basis.IDEN
 				rows.append(row)
 			_grid(mat, rows)
 
+## Extrudes a convex side profile of (z, y) points across `width`.
+func prism(mat: String, c: Vector3, width: float, profile: Array, color: Color, rot := Basis.IDENTITY) -> void:
+	var mid := Vector2.ZERO
+	for q in profile:
+		mid += q
+	mid /= profile.size()
+	var at := func(x: float, q: Vector2) -> Vector3:
+		return c + rot * Vector3(x, q.y, q.x)
+	for i in profile.size():
+		var a: Vector2 = profile[i]
+		var b: Vector2 = profile[(i + 1) % profile.size()]
+		var out := Vector2(b.y - a.y, a.x - b.x).normalized()
+		if out.dot((a + b) * 0.5 - mid) < 0.0:
+			out = -out
+		var n: Vector3 = rot * Vector3(0, out.y, out.x)
+		var h := width * 0.5
+		_grid(mat, [[[at.call(-h, a), n, color, [0, 0, 0.0]], [at.call(h, a), n, color, [0, 0, 0.0]]],
+			[[at.call(-h, b), n, color, [0, 0, 0.0]], [at.call(h, b), n, color, [0, 0, 0.0]]]])
+		for side in [-1.0, 1.0]:
+			var face: Vector3 = rot * Vector3(side, 0, 0)
+			_grid(mat, [[[at.call(side * h, mid), face, color, [0, 0, 0.0]], [at.call(side * h, mid), face, color, [0, 0, 0.0]]],
+				[[at.call(side * h, a), face, color, [0, 0, 0.0]], [at.call(side * h, b), face, color, [0, 0, 0.0]]]])
+
 ## One surface with the given material (used for atlas-textured models).
 func commit_with(material: Material) -> ArrayMesh:
 	var mesh := ArrayMesh.new()
