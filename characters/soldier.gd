@@ -1,0 +1,360 @@
+class_name Soldier
+extends CharacterBody3D
+## One infantry combatant. Players and AI drive it through the same `cmd` fields,
+## which is the seam a networked server would feed.
+
+const GRAVITY := 20.0
+
+var game: Game
+var team := 0
+var faction_id := "kpa"
+var class_data: Dictionary = {}
+var is_hero := false
+var is_player := false
+var display_name := ""
+var alive := true
+var health := 100.0
+var max_health := 100.0
+var stamina := 1.0
+var weapons: Array = []
+var weapon_index := 0
+var grenades := 0
+var kills := 0
+var deaths := 0
+var captures := 0
+var score := 0
+var vehicle: Vehicle = null
+var seat := -1
+var brain: RefCounted = null
+
+# command inputs
+var move := Vector3.ZERO
+var aim := Vector3.FORWARD
+var fire := false
+var want_jump := false
+var sprint := false
+var crouch := false
+var want_roll := false
+var want_reload := false
+var want_grenade := false
+var want_ability := false
+
+var _roll_time := 0.0
+var _ability_cd := 0.0
+var _grenade_cd := 0.0
+var rally_time := 0.0
+var shield := 0.0
+var hero_time := 0.0
+var _anim := 0.0
+var _body: Node3D
+var _legs: Array[Node3D] = []
+var _arms: Array[Node3D] = []
+var _gun: MeshInstance3D
+var _meshes: Dictionary
+var _shape: CollisionShape3D
+var _corpse_time := 0.0
+
+func _init() -> void:
+	collision_layer = 2
+	collision_mask = 1 | 4
+	floor_max_angle = deg_to_rad(50)
+	floor_snap_length = 0.4
+	_shape = CollisionShape3D.new()
+	var cap := CapsuleShape3D.new()
+	cap.radius = 0.36
+	cap.height = 1.9
+	_shape.shape = cap
+	_shape.position.y = 0.95
+	add_child(_shape)
+
+## Dress and arm the soldier. `data` is a class or hero dictionary.
+func equip(data: Dictionary, hero := false) -> void:
+	class_data = data
+	is_hero = hero
+	var f: Dictionary = DB.factions[faction_id]
+	max_health = data.health
+	health = max_health
+	weapons = []
+	for id in data.weapons:
+		var w: Dictionary = DB.weapons[id]
+		weapons.append({"id": id, "def": w, "mag": int(w.get("mag", 0)), "reserve": int(w.get("reserve", 0)),
+			"heat": 0.0, "overheated": false, "cd": 0.0, "reload": 0.0})
+	weapon_index = 0
+	grenades = int(data.grenades)
+	hero_time = float(data.get("duration", 0.0))
+	_ability_cd = 0.0
+	shield = 0.0
+	if _body:
+		_body.free()
+	_legs.clear()
+	_arms.clear()
+	_body = Node3D.new()
+	add_child(_body)
+	var colors: Dictionary = data.get("colors", f.colors)
+	var key: String = data.name if hero else faction_id
+	_meshes = Meshes.soldier(key, colors, data.get("helmet", f.helmet), "hero" if hero else data.id)
+	Meshes.instance(_meshes.torso, _body)
+	for side in [-1, 1]:
+		var leg := Node3D.new()
+		leg.position = Vector3(0.14 * side, 0.85, 0)
+		_body.add_child(leg)
+		Meshes.instance(_meshes.leg, leg)
+		_legs.append(leg)
+		var arm := Node3D.new()
+		arm.position = Vector3(0.33 * side, 1.42, 0)
+		_body.add_child(arm)
+		Meshes.instance(_meshes.arm, arm)
+		_arms.append(arm)
+	_gun = Meshes.instance(_meshes.gun, _body, Vector3(0.24, 1.2, -0.3))
+	if is_hero:
+		_body.scale = Vector3.ONE * 1.12
+	_refresh_gun()
+
+func _refresh_gun() -> void:
+	if _gun and not weapons.is_empty():
+		_gun.mesh = _meshes.blade if weapon().def.type == "melee" else _meshes.gun
+
+func weapon() -> Dictionary:
+	return weapons[weapon_index]
+
+func set_weapon(i: int) -> void:
+	if i != weapon_index and i >= 0 and i < weapons.size():
+		weapon().reload = 0.0
+		weapon_index = i
+		_refresh_gun()
+
+func eye() -> Vector3:
+	return global_position + Vector3(0, 1.15 if crouch else 1.6, 0)
+
+func muzzle() -> Vector3:
+	var right := aim.cross(Vector3.UP).normalized()
+	return eye() + right * 0.22 + aim * 0.7 - Vector3(0, 0.22, 0)
+
+func set_model_visible(v: bool) -> void:
+	if _body:
+		_body.visible = v
+
+func spawn_at(pos: Vector3) -> void:
+	alive = true
+	visible = true
+	vehicle = null
+	seat = -1
+	velocity = Vector3.ZERO
+	global_position = pos
+	_shape.disabled = false
+	_body.rotation = Vector3.ZERO
+	_body.position = Vector3.ZERO
+	_corpse_time = 0.0
+	set_model_visible(true)
+
+func _physics_process(delta: float) -> void:
+	if not alive:
+		_tick_corpse(delta)
+		return
+	_tick_timers(delta)
+	if is_hero:
+		hero_time -= delta
+		if hero_time <= 0.0:
+			game.say_to(self, "The hero's manifestation has ended.")
+			take_damage(1e9, null)
+			return
+	if vehicle:
+		return
+	if brain == null and not is_player:
+		return
+	var speed: float = class_data.speed
+	var moving := move.length() > 0.1
+	if crouch:
+		speed *= 0.45
+	elif sprint and moving and stamina > 0.05:
+		speed *= 1.55
+		stamina = maxf(stamina - delta * 0.22, 0.0)
+	if not sprint:
+		stamina = minf(stamina + delta * 0.18, 1.0)
+	if want_roll and _roll_time <= 0.0 and is_on_floor() and stamina > 0.25 and moving:
+		_roll_time = 0.45
+		stamina -= 0.25
+	want_roll = false
+	if _roll_time > 0.0:
+		_roll_time -= delta
+		speed *= 1.9
+	var target := move.limit_length(1.0) * speed
+	var accel := 60.0 if is_on_floor() else 14.0
+	velocity.x = move_toward(velocity.x, target.x, accel * delta)
+	velocity.z = move_toward(velocity.z, target.z, accel * delta)
+	if is_on_floor():
+		if want_jump:
+			velocity.y = 9.5 if is_hero else 7.0
+	else:
+		velocity.y -= GRAVITY * delta
+	want_jump = false
+	move_and_slide()
+	if global_position.y < -10.0:
+		take_damage(1e9, null)
+		return
+	rotation.y = atan2(-aim.x, -aim.z)
+	_handle_weapon(delta)
+	_animate(delta)
+
+func _tick_timers(delta: float) -> void:
+	_ability_cd = maxf(_ability_cd - delta, 0.0)
+	_grenade_cd = maxf(_grenade_cd - delta, 0.0)
+	rally_time = maxf(rally_time - delta, 0.0)
+	shield = maxf(shield - delta * 6.0, 0.0)
+	for w in weapons:
+		w.cd = maxf(w.cd - delta, 0.0)
+		if w.def.type == "heat":
+			w.heat = maxf(w.heat - delta * float(w.def.cool) * (1.0 if w.cd <= 0.0 else 0.25), 0.0)
+			if w.overheated and w.heat <= 0.25:
+				w.overheated = false
+		if w.reload > 0.0:
+			w.reload -= delta
+			if w.reload <= 0.0:
+				var n: int = mini(int(w.def.mag) - w.mag, w.reserve)
+				w.mag += n
+				w.reserve -= n
+
+func start_reload() -> void:
+	var w := weapon()
+	if w.def.type == "ammo" and w.reload <= 0.0 and w.mag < int(w.def.mag) and w.reserve > 0:
+		w.reload = w.def.reload
+
+func _handle_weapon(_delta: float) -> void:
+	if want_reload:
+		start_reload()
+		want_reload = false
+	if want_grenade:
+		want_grenade = false
+		if grenades > 0 and _grenade_cd <= 0.0:
+			grenades -= 1
+			_grenade_cd = 1.0
+			game.projectiles.grenade(self, muzzle(), aim * 20.0 + Vector3(0, 5, 0))
+	if want_ability:
+		want_ability = false
+		use_ability()
+	if fire and _roll_time <= 0.0:
+		try_fire()
+
+func try_fire() -> bool:
+	var w := weapon()
+	var d: Dictionary = w.def
+	if w.cd > 0.0 or w.reload > 0.0 or w.overheated:
+		return false
+	match d.type:
+		"ammo":
+			if w.mag <= 0:
+				start_reload()
+				return false
+			w.mag -= 1
+		"heat":
+			w.heat += float(d.heat)
+			if w.heat >= 1.0:
+				w.overheated = true
+	w.cd = d.rate
+	var boost := 1.25 if rally_time > 0.0 else 1.0
+	match d.type:
+		"melee":
+			game.melee(self, float(d.damage) * boost, float(d.range))
+		"repair":
+			game.repair_beam(self, float(d.repair), float(d.range))
+		_:
+			var spread := deg_to_rad(float(d.spread)) * (0.5 if crouch else 1.0)
+			for i in int(d.get("pellets", 1)):
+				var dir := (aim + Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * spread).normalized()
+				game.projectiles.fire(self, muzzle(), dir, d, boost)
+	Sfx.play_at(d.sound, global_position + Vector3(0, 1.4, 0))
+	return true
+
+func use_ability() -> bool:
+	if _ability_cd > 0.0:
+		return false
+	match class_data.get("ability", ""):
+		"supply":
+			_ability_cd = 14.0
+			game.drop_pickup(global_position - global_basis.z * 1.6, "supply")
+		"rally":
+			_ability_cd = 25.0
+			for u in game.units:
+				if u.alive and u.team == team and u.global_position.distance_to(global_position) < 14.0:
+					u.rally_time = 10.0
+		"barrier":
+			_ability_cd = 20.0
+			shield = 120.0
+		"harmonic_heal":
+			_ability_cd = 18.0
+			for u in game.units:
+				if u.alive and u.team == team and u.global_position.distance_to(global_position) < 12.0:
+					u.health = minf(u.health + 70.0, u.max_health)
+			game.effects.burst(global_position + Vector3.UP, Color("#40ffa0"), 40, 9.0)
+		"resonance_pulse":
+			_ability_cd = 14.0
+			game.effects.burst(global_position + Vector3.UP, Color("#80c8ff"), 40, 12.0)
+			for u in game.units:
+				if u.alive and u.team != team and u.vehicle == null and u.global_position.distance_to(global_position) < 9.0:
+					u.velocity += (u.global_position - global_position).normalized() * 14.0 + Vector3(0, 6, 0)
+					u.take_damage(55.0, self)
+		_:
+			return false
+	return true
+
+func take_damage(amount: float, attacker: Soldier) -> void:
+	if not alive:
+		return
+	if shield > 0.0 and amount < 1e8:
+		var absorbed := minf(shield, amount)
+		shield -= absorbed
+		amount -= absorbed
+	health -= amount
+	if brain and attacker:
+		brain.on_hurt(attacker)
+	if attacker and attacker.is_player and attacker != self:
+		Sfx.play_ui("hit")
+	if health <= 0.0:
+		die(attacker)
+
+func die(attacker: Soldier) -> void:
+	alive = false
+	health = 0.0
+	deaths += 1
+	if vehicle:
+		vehicle.remove(self)
+	_shape.set_deferred("disabled", true)
+	_corpse_time = 0.0
+	velocity = Vector3(randf_range(-2, 2), 3.0, randf_range(-2, 2))
+	if attacker:
+		velocity += (global_position - attacker.global_position).normalized() * 3.0
+	game.on_death(self, attacker)
+
+## Arcade-style tumble rather than a simulated ragdoll.
+func _tick_corpse(delta: float) -> void:
+	if not visible or _body == null:
+		return
+	_corpse_time += delta
+	if _corpse_time < 0.9:
+		_body.rotation.x = move_toward(_body.rotation.x, PI * 0.5, delta * 5.0)
+		_body.position.y = move_toward(_body.position.y, 0.2, delta)
+		global_position += Vector3(velocity.x, 0, velocity.z) * delta
+		velocity *= 0.92
+	elif _corpse_time > 4.0:
+		visible = false
+
+func _animate(delta: float) -> void:
+	var h := Vector2(velocity.x, velocity.z).length()
+	_anim += delta * h * 1.6
+	var swing := sin(_anim) * clampf(h / 7.0, 0.0, 1.0) * 0.8
+	_legs[0].rotation.x = swing
+	_legs[1].rotation.x = -swing
+	var pitch := asin(clampf(aim.y, -1.0, 1.0))
+	_arms[0].rotation = Vector3(1.15 + pitch, -0.55, 0)
+	_arms[1].rotation = Vector3(0.9 + pitch, 0.1, 0)
+	_gun.rotation.x = pitch
+	if weapon().def.type == "melee" and weapon().cd > 0.0:
+		var t: float = weapon().cd / float(weapon().def.rate)
+		_gun.rotation = Vector3(pitch + 1.2 * t - 0.4, 1.6 * t - 0.8, 0)
+		_arms[1].rotation.x = 1.6 * t + 0.4
+	else:
+		_gun.rotation.y = 0.0
+	var low := 0.72 if crouch else 1.0
+	_body.scale.y = lerpf(_body.scale.y, low * (1.12 if is_hero else 1.0), minf(delta * 12.0, 1.0))
+	_body.rotation.x = -(0.45 - _roll_time) / 0.45 * TAU if _roll_time > 0.0 else 0.0
+	_body.position.y = 0.3 if _roll_time > 0.0 else 0.0

@@ -1,0 +1,68 @@
+# Development journal
+
+## Entry 1 — 2026-12-25: Conquest vertical slice
+
+### Status
+Playable: one map, Conquest, offline against AI. Godot 4.5.1, Compatibility renderer, GDScript.
+
+### Implemented
+| Area | State |
+|---|---|
+| Infantry | move, sprint, jump, crouch, roll, zoom, first/third person, ammo, reload, overheat, grenades, supply packs |
+| Conquest | 5 posts, capture/contest/neutralise, reinforcements, majority bleed, respawn and class selection, victory, scoreboard, awards |
+| Vehicles | tank, walker, hover, saucer, turret; seats, repair, destruction, respawn |
+| AI | objectives, targeting with line of sight, grid pathfinding, vehicles, turrets, repair, supply, abilities, heroes |
+| Factions | 5 x 7 classes, data-driven |
+| Heroes | Moshe Reed, Aelion Vaelor, General Khar'Zevan |
+| Content | Kaesong, 7 generated posters, synthesised music and effects, 15 codex entries |
+| Modding | JSON weapons, factions, heroes, vehicle stats and maps; mod folders |
+
+### Verification
+- `tests/tests.tscn`: 103 checks, 0 failures on three consecutive headless runs, including real input events
+  through the menu, deployment, controls, pause and quit, and an AI-only battle played to victory.
+- `tools/screenshots.tscn`: images inspected under software OpenGL.
+
+Run screenshots with `godot --path . res://tools/screenshots.tscn -- <output folder>`.
+
+### Performance (cloud VM, 4 vCPU, headless, simulation only)
+| Combatants | Average ms/tick | Worst ms/tick |
+|---|---|---|
+| 16 | 4.3 | 5.0 |
+| 32 | 4.9 | 5.4 |
+| 64 | 7.7 | 10.0 |
+| 128 | 12.8 | 16.2 |
+
+The budget at 60 Hz is 16.7 ms. **Rendering performance has not been measured**: there is no GPU here,
+so nothing is known yet about frame rates on GTX 970M-class hardware.
+
+### Not verified
+Play by a human (feel, balance), sound by ear, physical gamepads, Windows.
+
+### Known limitations
+- Factions share body and vehicle shapes; they differ by colour, helmet, backpack and names.
+- Death is a tumble animation, not a ragdoll. No walk cycles beyond leg swing.
+- Navigation is a 2 m grid (AStarGrid2D), not a navigation mesh; bots cannot use rooftops or upper floors.
+- Gamepads are bound, but menus do not take controller focus.
+- One faction fights per side; alliances do not field mixed armies.
+- AI-only matches are short (about 90 s at 90 reinforcements with 32 soldiers); balance needs playtesting.
+- No exported executables; run from Godot.
+
+### Canon decisions
+Sources: the three supplied volumes of *The Black Cube of Mars* (CC BY-SA 4.0). The standalone
+Monad–Logos and Min-Hapiism sources named in the brief were **not supplied**; doctrine is taken from
+Vol. III App. F and the brief.
+- Min-Hapi, her Commonwealth, the Korean Front and Moshe Reed as a combatant are game-specific.
+  Neither "Min-Hapi" nor "Korea" appears in the three volumes.
+- Pleiadians: "fair complexions, blond or silver hair, and blue or violet eyes", with variation.
+- Vol. II ch. 91 shows an Earth with satellites and global networks. The 1957 setting is a deliberate
+  alternate continuum, not a retelling of that chapter.
+- Khar'Zevan is the southern hero because canon gives him a command and a conscience. In Vol. III he
+  surrendered Phobos; here the timeline has diverged.
+- Varkhul is defeated by Aelion in canon, so his use as a hero needs a placement decision.
+
+### Remaining
+1. Playtest and tune; export builds; measure frame rates on target hardware.
+2. Distinct models and animation per faction; more heroes (Sir Jacob, Master Sean, Min-Hapi, others).
+3. More maps, starting with Mount Paektu and Pyongyang; occult maps.
+4. Authoritative multiplayer and dedicated server (the `Soldier` command fields are the input seam).
+5. Campaign, Galactic Conquest, other modes, mod manager UI, localisation.

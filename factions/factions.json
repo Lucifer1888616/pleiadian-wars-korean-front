@@ -1,0 +1,582 @@
+{
+ "kpa": {
+  "name": "Korean People's Army",
+  "short": "KPA",
+  "side": 0,
+  "canon": false,
+  "colors": {
+   "uniform": "#4c5230",
+   "armor": "#8c2222",
+   "skin": "#d8aa80",
+   "accent": "#ffcc33",
+   "vehicle": "#565c34",
+   "glow": "#ff6040"
+  },
+  "helmet": "steel",
+  "hero": "moshe",
+  "classes": [
+   {
+    "id": "rifleman",
+    "name": "People's Rifleman",
+    "health": 100,
+    "speed": 7.0,
+    "weapons": [
+     "rifle",
+     "pistol"
+    ],
+    "grenades": 4,
+    "ability": "",
+    "unlock_score": 0
+   },
+   {
+    "id": "heavy",
+    "name": "Heavy Assault Trooper",
+    "health": 135,
+    "speed": 6.0,
+    "weapons": [
+     "repeater",
+     "launcher"
+    ],
+    "grenades": 2,
+    "ability": "",
+    "unlock_score": 0
+   },
+   {
+    "id": "engineer",
+    "name": "People's Engineer",
+    "health": 100,
+    "speed": 7.0,
+    "weapons": [
+     "scatter",
+     "repair"
+    ],
+    "grenades": 2,
+    "ability": "supply",
+    "unlock_score": 0
+   },
+   {
+    "id": "marksman",
+    "name": "Reconnaissance Marksman",
+    "health": 80,
+    "speed": 7.2,
+    "weapons": [
+     "marksman",
+     "pistol"
+    ],
+    "grenades": 2,
+    "ability": "",
+    "unlock_score": 0
+   },
+   {
+    "id": "support",
+    "name": "Atomic Support Trooper",
+    "health": 110,
+    "speed": 6.6,
+    "weapons": [
+     "rifle",
+     "launcher"
+    ],
+    "grenades": 4,
+    "ability": "supply",
+    "unlock_score": 0
+   },
+   {
+    "id": "officer",
+    "name": "People's Guard Officer",
+    "health": 125,
+    "speed": 7.2,
+    "weapons": [
+     "rifle",
+     "pistol"
+    ],
+    "grenades": 3,
+    "ability": "rally",
+    "unlock_score": 8
+   },
+   {
+    "id": "special",
+    "name": "Experimental Resonance Soldier",
+    "health": 150,
+    "speed": 7.0,
+    "weapons": [
+     "rifle",
+     "scatter"
+    ],
+    "grenades": 2,
+    "ability": "barrier",
+    "unlock_score": 12
+   }
+  ],
+  "vehicles": {
+   "tank": "Chollima Atomic Tank",
+   "walker": "Chollima Mechanical Walker",
+   "hover": "Taedong Hover Tank",
+   "saucer": "Liberation-Class Saucer",
+   "turret": "Defense Turret"
+  }
+ },
+ "rok": {
+  "name": "Republic of Korea Armed Forces",
+  "short": "ROKAF",
+  "side": 1,
+  "canon": false,
+  "colors": {
+   "uniform": "#26324c",
+   "armor": "#6b6478",
+   "skin": "#d8aa80",
+   "accent": "#9b7bd4",
+   "vehicle": "#38425c",
+   "glow": "#b060ff"
+  },
+  "helmet": "steel",
+  "hero": "khar_zevan",
+  "classes": [
+   {
+    "id": "rifleman",
+    "name": "Republic Rifleman",
+    "health": 100,
+    "speed": 7.0,
+    "weapons": [
+     "rifle",
+     "pistol"
+    ],
+    "grenades": 4,
+    "ability": "",
+    "unlock_score": 0
+   },
+   {
+    "id": "heavy",
+    "name": "Heavy Weapons Trooper",
+    "health": 135,
+    "speed": 6.0,
+    "weapons": [
+     "repeater",
+     "launcher"
+    ],
+    "grenades": 2,
+    "ability": "",
+    "unlock_score": 0
+   },
+   {
+    "id": "engineer",
+    "name": "Combat Engineer",
+    "health": 100,
+    "speed": 7.0,
+    "weapons": [
+     "scatter",
+     "repair"
+    ],
+    "grenades": 2,
+    "ability": "supply",
+    "unlock_score": 0
+   },
+   {
+    "id": "marksman",
+    "name": "Reconnaissance Specialist",
+    "health": 80,
+    "speed": 7.2,
+    "weapons": [
+     "marksman",
+     "pistol"
+    ],
+    "grenades": 2,
+    "ability": "",
+    "unlock_score": 0
+   },
+   {
+    "id": "support",
+    "name": "Plasma Support Trooper",
+    "health": 110,
+    "speed": 6.6,
+    "weapons": [
+     "rifle",
+     "launcher"
+    ],
+    "grenades": 4,
+    "ability": "supply",
+    "unlock_score": 0
+   },
+   {
+    "id": "officer",
+    "name": "Republic Guard Officer",
+    "health": 125,
+    "speed": 7.2,
+    "weapons": [
+     "rifle",
+     "pistol"
+    ],
+    "grenades": 3,
+    "ability": "rally",
+    "unlock_score": 8
+   },
+   {
+    "id": "special",
+    "name": "Obsidian Auxiliary",
+    "health": 150,
+    "speed": 7.0,
+    "weapons": [
+     "rifle",
+     "scatter"
+    ],
+    "grenades": 2,
+    "ability": "barrier",
+    "unlock_score": 12
+   }
+  ],
+  "vehicles": {
+   "tank": "Republic Atomic Tank",
+   "walker": "Obsidian-Assisted Walker",
+   "hover": "Thunderbolt Hover Transport",
+   "saucer": "Martian Hybrid Assault Saucer",
+   "turret": "Defense Turret"
+  }
+ },
+ "pleiadian": {
+  "name": "Pleiadian Commonwealth",
+  "short": "PLC",
+  "side": 0,
+  "canon": true,
+  "colors": {
+   "uniform": "#e8ecf2",
+   "armor": "#b8c4d8",
+   "skin": "#f0d2b8",
+   "accent": "#e8c860",
+   "vehicle": "#cfd8e8",
+   "glow": "#80d0ff"
+  },
+  "helmet": "crest",
+  "hero": "aelion",
+  "classes": [
+   {
+    "id": "rifleman",
+    "name": "Commonwealth Defender",
+    "health": 100,
+    "speed": 7.0,
+    "weapons": [
+     "photon",
+     "pistol"
+    ],
+    "grenades": 4,
+    "ability": "",
+    "unlock_score": 0
+   },
+   {
+    "id": "heavy",
+    "name": "Photonic Heavy Trooper",
+    "health": 135,
+    "speed": 6.0,
+    "weapons": [
+     "repeater",
+     "launcher"
+    ],
+    "grenades": 2,
+    "ability": "",
+    "unlock_score": 0
+   },
+   {
+    "id": "engineer",
+    "name": "Harmonic Engineer",
+    "health": 100,
+    "speed": 7.0,
+    "weapons": [
+     "scatter",
+     "repair"
+    ],
+    "grenades": 2,
+    "ability": "supply",
+    "unlock_score": 0
+   },
+   {
+    "id": "marksman",
+    "name": "Celestial Scout",
+    "health": 80,
+    "speed": 7.2,
+    "weapons": [
+     "marksman",
+     "pistol"
+    ],
+    "grenades": 2,
+    "ability": "",
+    "unlock_score": 0
+   },
+   {
+    "id": "support",
+    "name": "Resonance Specialist",
+    "health": 110,
+    "speed": 6.6,
+    "weapons": [
+     "photon",
+     "launcher"
+    ],
+    "grenades": 4,
+    "ability": "supply",
+    "unlock_score": 0
+   },
+   {
+    "id": "officer",
+    "name": "Radiant Guard",
+    "health": 125,
+    "speed": 7.2,
+    "weapons": [
+     "photon",
+     "pistol"
+    ],
+    "grenades": 3,
+    "ability": "rally",
+    "unlock_score": 8
+   },
+   {
+    "id": "special",
+    "name": "Warrior of the Radiant Path",
+    "health": 150,
+    "speed": 7.0,
+    "weapons": [
+     "photon",
+     "scatter"
+    ],
+    "grenades": 2,
+    "ability": "barrier",
+    "unlock_score": 12
+   }
+  ],
+  "vehicles": {
+   "tank": "Radiant Hover Tank",
+   "walker": "Crystalline Defense Walker",
+   "hover": "Harmonic Assault Transport",
+   "saucer": "Celestial Reconnaissance Saucer",
+   "turret": "Defense Turret"
+  }
+ },
+ "minhapi": {
+  "name": "Commonwealth of Min-Hapi",
+  "short": "CMH",
+  "side": 0,
+  "canon": false,
+  "colors": {
+   "uniform": "#0f6e4a",
+   "armor": "#e8e0c8",
+   "skin": "#c89870",
+   "accent": "#f0c040",
+   "vehicle": "#167858",
+   "glow": "#40ffa0"
+  },
+  "helmet": "nemes",
+  "hero": "moshe",
+  "classes": [
+   {
+    "id": "rifleman",
+    "name": "Guardian of Min-Hapi",
+    "health": 100,
+    "speed": 7.0,
+    "weapons": [
+     "emerald",
+     "pistol"
+    ],
+    "grenades": 4,
+    "ability": "",
+    "unlock_score": 0
+   },
+   {
+    "id": "heavy",
+    "name": "Emerald Heavy Guardian",
+    "health": 135,
+    "speed": 6.0,
+    "weapons": [
+     "repeater",
+     "launcher"
+    ],
+    "grenades": 2,
+    "ability": "",
+    "unlock_score": 0
+   },
+   {
+    "id": "engineer",
+    "name": "Temple Engineer",
+    "health": 100,
+    "speed": 7.0,
+    "weapons": [
+     "scatter",
+     "repair"
+    ],
+    "grenades": 2,
+    "ability": "supply",
+    "unlock_score": 0
+   },
+   {
+    "id": "marksman",
+    "name": "Lotus Reconnaissance Guardian",
+    "health": 80,
+    "speed": 7.2,
+    "weapons": [
+     "marksman",
+     "pistol"
+    ],
+    "grenades": 2,
+    "ability": "",
+    "unlock_score": 0
+   },
+   {
+    "id": "support",
+    "name": "Resonance Priest",
+    "health": 110,
+    "speed": 6.6,
+    "weapons": [
+     "emerald",
+     "launcher"
+    ],
+    "grenades": 4,
+    "ability": "supply",
+    "unlock_score": 0
+   },
+   {
+    "id": "officer",
+    "name": "Sacred Commonwealth Officer",
+    "health": 125,
+    "speed": 7.2,
+    "weapons": [
+     "emerald",
+     "pistol"
+    ],
+    "grenades": 3,
+    "ability": "rally",
+    "unlock_score": 8
+   },
+   {
+    "id": "special",
+    "name": "Sevenfold Paladin",
+    "health": 150,
+    "speed": 7.0,
+    "weapons": [
+     "emerald",
+     "scatter"
+    ],
+    "grenades": 2,
+    "ability": "barrier",
+    "unlock_score": 12
+   }
+  ],
+  "vehicles": {
+   "tank": "Emerald Sphinx Assault Tank",
+   "walker": "Sacred Solar Walker",
+   "hover": "Lotus Hover Chariot",
+   "saucer": "Emerald Disc Gunship",
+   "turret": "Defense Turret"
+  }
+ },
+ "kharzathi": {
+  "name": "Amphibinoid Kharzathi Empire",
+  "short": "KHZ",
+  "side": 1,
+  "canon": true,
+  "colors": {
+   "uniform": "#1c2420",
+   "armor": "#3a1830",
+   "skin": "#3f7a4a",
+   "accent": "#d03040",
+   "vehicle": "#22202a",
+   "glow": "#e040ff"
+  },
+  "helmet": "reptile",
+  "hero": "khar_zevan",
+  "classes": [
+   {
+    "id": "rifleman",
+    "name": "Obsidian Legionary",
+    "health": 100,
+    "speed": 7.0,
+    "weapons": [
+     "plasma",
+     "pistol"
+    ],
+    "grenades": 4,
+    "ability": "",
+    "unlock_score": 0
+   },
+   {
+    "id": "heavy",
+    "name": "Imperial Heavy Legionary",
+    "health": 135,
+    "speed": 6.0,
+    "weapons": [
+     "repeater",
+     "launcher"
+    ],
+    "grenades": 2,
+    "ability": "",
+    "unlock_score": 0
+   },
+   {
+    "id": "engineer",
+    "name": "Kharzathi Engineer",
+    "health": 100,
+    "speed": 7.0,
+    "weapons": [
+     "scatter",
+     "repair"
+    ],
+    "grenades": 2,
+    "ability": "supply",
+    "unlock_score": 0
+   },
+   {
+    "id": "marksman",
+    "name": "Amphibious Scout",
+    "health": 80,
+    "speed": 7.2,
+    "weapons": [
+     "marksman",
+     "pistol"
+    ],
+    "grenades": 2,
+    "ability": "",
+    "unlock_score": 0
+   },
+   {
+    "id": "support",
+    "name": "Plasma Suppression Trooper",
+    "health": 110,
+    "speed": 6.6,
+    "weapons": [
+     "plasma",
+     "launcher"
+    ],
+    "grenades": 4,
+    "ability": "supply",
+    "unlock_score": 0
+   },
+   {
+    "id": "officer",
+    "name": "Priest of the Six Faces",
+    "health": 125,
+    "speed": 7.2,
+    "weapons": [
+     "plasma",
+     "pistol"
+    ],
+    "grenades": 3,
+    "ability": "rally",
+    "unlock_score": 8
+   },
+   {
+    "id": "special",
+    "name": "Imperial Crimson Vanguard",
+    "health": 150,
+    "speed": 7.0,
+    "weapons": [
+     "plasma",
+     "scatter"
+    ],
+    "grenades": 2,
+    "ability": "barrier",
+    "unlock_score": 12
+   }
+  ],
+  "vehicles": {
+   "tank": "Obsidian Assault Tank",
+   "walker": "Imperial Mechanical Walker",
+   "hover": "Tidebreaker Hover Tank",
+   "saucer": "Abyssal Assault Saucer",
+   "turret": "Defense Turret"
+  }
+ }
+}

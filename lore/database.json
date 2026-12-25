@@ -1,0 +1,110 @@
+{
+ "note": "canon=true: stated in the supplied volumes (summarised). canon=false: developed for the game.",
+ "entries": [
+  {
+   "name": "The Terran Enclosure",
+   "category": "History",
+   "canon": true,
+   "source": "Vol. II, Part X, ch. 91–100",
+   "text": "A network of observational interference systems around Earth. It conceals selected artificial structures, restricts interstellar communication and monitors entry. What was called protection became administration without the inhabitants' consent."
+  },
+  {
+   "name": "Ancient Martian Installations",
+   "category": "History",
+   "canon": true,
+   "source": "Vol. II, ch. 92",
+   "text": "Stations left by Oceanic Age Martian explorers, some of whom followed the Way of the Open Current. After the Black Cube was found, the Empire absorbed them into laboratories, surveillance posts and transport hubs."
+  },
+  {
+   "name": "Sanctuary of the Open Horizon",
+   "category": "Organisation",
+   "canon": true,
+   "source": "Vol. II, ch. 97–98",
+   "text": "A Terran sanctuary, one component of a larger independent alliance."
+  },
+  {
+   "name": "The Hidden Commonwealth",
+   "category": "Organisation",
+   "canon": true,
+   "source": "Vol. II, ch. 98",
+   "text": "Independent research communities, some descended from the expedition of Vaelith Aranor. No participant holds absolute authority, and members may withdraw."
+  },
+  {
+   "name": "Pleiadian Commonwealth",
+   "category": "Faction",
+   "canon": true,
+   "source": "Vol. III, App. G, H",
+   "text": "Seven founding planetary commonwealths with a Defense Fleet organised for protection. Predominantly tall, fair-complexioned humanoids with blond or silver hair and blue or violet eyes, though coloration varies."
+  },
+  {
+   "name": "Kharzathi Empire",
+   "category": "Faction",
+   "canon": true,
+   "source": "Vol. III, App. G, N",
+   "text": "Amphibinoid imperial state of Mars, bound to the Covenant of the Six Faces. Its internal schisms produced defectors and the Amphibinoid Liberation Front; its people are not one mind."
+  },
+  {
+   "name": "The Black Cube of Mars",
+   "category": "Artifact",
+   "canon": true,
+   "source": "Vols. I–III",
+   "text": "The object beneath Olympus Mons around which Samael's claim of perpetual authority was built."
+  },
+  {
+   "name": "Commander Aelion Vaelor",
+   "category": "Character",
+   "canon": true,
+   "source": "Vol. III, App. N",
+   "text": "Alcyone-born warrior of the Radiant Path and leader of Seraph Wing. He carries a silver-blue resonance blade. Courage without hatred; liberation without domination."
+  },
+  {
+   "name": "General Khar'Zevan",
+   "category": "Character",
+   "canon": true,
+   "source": "Vol. III, App. N",
+   "text": "Commander of the fortress of Phobos who refused to demand further sacrifice and authorised surrender, preserving many lives."
+  },
+  {
+   "name": "Resonance Blade",
+   "category": "Technology",
+   "canon": true,
+   "source": "Vol. III, App. I.1",
+   "text": "A crystalline hilt projecting a stabilised field. Possessing one does not establish spiritual attainment."
+  },
+  {
+   "name": "Monad and Logos",
+   "category": "Doctrine",
+   "canon": true,
+   "source": "Vol. III, App. F, P",
+   "text": "The Monad names individualised experience without an eternal independent self; the Logos names relational intelligibility. Neither exists inherently. Phenomena arise dependently."
+  },
+  {
+   "name": "The Korean Front",
+   "category": "Game history",
+   "canon": false,
+   "source": "",
+   "text": "In a divergent 1957, machinery found beneath the peninsula turns a terrestrial war into a proxy theatre of the Pleiadian–Martian conflict. All extraterrestrial alliances are invented and describe no real government or people."
+  },
+  {
+   "name": "Commonwealth of Min-Hapi",
+   "category": "Faction",
+   "canon": false,
+   "source": "",
+   "text": "A religious and military commonwealth venerating Min-Hapi, following the Monad–Logos Framework. Not present in the three published volumes."
+  },
+  {
+   "name": "Goddess Min-Hapi",
+   "category": "Character",
+   "canon": false,
+   "source": "",
+   "text": "Emerald-green, androgynous with feminine proportions, seven-armed. A conditioned divine intelligence, compassionate and real within this fiction, never an independent first cause. Apophatic devotees add that reality exceeds any description of her."
+  },
+  {
+   "name": "Prophet Moshe Reed",
+   "category": "Character",
+   "canon": false,
+   "source": "",
+   "text": "Prophet and Seer of Min-Hapi. The name is that of the author of the source volumes; as a battlefield hero this is game-specific."
+  }
+ ]
+}

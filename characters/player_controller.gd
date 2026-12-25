@@ -1,0 +1,158 @@
+class_name PlayerController
+extends Node3D
+## Camera and input. Fills the player soldier's command fields.
+
+var game: Game
+var yaw := 0.0
+var pitch := -0.1
+var first_person := false
+var enabled := false
+var zoomed := false
+var camera := Camera3D.new()
+var _viewmodel := Node3D.new()
+var _vm_gun: MeshInstance3D
+
+func _ready() -> void:
+	camera.fov = 75.0
+	camera.far = 600.0
+	add_child(camera)
+	camera.make_current()
+	camera.add_child(_viewmodel)
+	_vm_gun = MeshInstance3D.new()
+	_vm_gun.position = Vector3(0.24, -0.22, -0.45)
+	_viewmodel.add_child(_vm_gun)
+
+func face(dir: Vector3) -> void:
+	yaw = atan2(-dir.x, -dir.z)
+	pitch = -0.08
+
+func _unhandled_input(e: InputEvent) -> void:
+	if not enabled:
+		return
+	if e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		var s: float = 0.0025 * DB.settings.sensitivity * (camera.fov / 75.0)
+		yaw -= e.relative.x * s
+		pitch -= e.relative.y * s * (-1.0 if DB.settings.invert_y else 1.0)
+	var u := game.player
+	if u == null or not u.alive:
+		return
+	if e.is_action_pressed("view"):
+		first_person = not first_person
+	elif e.is_action_pressed("use"):
+		_use(u)
+	elif e.is_action_pressed("swap") and u.vehicle == null:
+		u.set_weapon((u.weapon_index + 1) % u.weapons.size())
+	elif e.is_action_pressed("seat") and u.vehicle:
+		u.vehicle.switch_seat(u)
+	elif e.is_action_pressed("jump") and u.vehicle == null:
+		u.want_jump = true
+	elif e.is_action_pressed("roll"):
+		u.want_roll = true
+	elif e.is_action_pressed("reload"):
+		u.want_reload = true
+	elif e.is_action_pressed("grenade"):
+		u.want_grenade = true
+	elif e.is_action_pressed("ability"):
+		u.want_ability = true
+
+func _use(u: Soldier) -> void:
+	if u.vehicle:
+		u.vehicle.exit(u)
+		return
+	var v := nearby_vehicle()
+	if v and v.enter(u):
+		face(-v.global_basis.z)
+
+func nearby_vehicle() -> Vehicle:
+	var u := game.player
+	if u == null or not u.alive or u.vehicle:
+		return null
+	for v in game.vehicles:
+		if v.alive and v.team == u.team and v.occupants.find(null) >= 0 and v.global_position.distance_to(u.global_position) < float(v.def.size[2]) * 0.5 + 2.0:
+			return v
+	return null
+
+func look_dir() -> Vector3:
+	return Basis.from_euler(Vector3(pitch, yaw, 0)) * Vector3.FORWARD
+
+func _process(delta: float) -> void:
+	var u := game.player
+	if not enabled or u == null or not u.alive:
+		_viewmodel.visible = false
+		return
+	var stick := Vector2(Input.get_joy_axis(0, JOY_AXIS_RIGHT_X), Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y))
+	if stick.length() > 0.15:
+		yaw -= stick.x * delta * 2.8 * DB.settings.sensitivity
+		pitch -= stick.y * delta * 2.0 * DB.settings.sensitivity * (-1.0 if DB.settings.invert_y else 1.0)
+	pitch = clampf(pitch, -1.3, 1.3)
+	var dir := look_dir()
+	var basis := Basis(Vector3.UP, yaw)
+	zoomed = Input.is_action_pressed("zoom")
+	var fov := 75.0
+	if zoomed:
+		fov = float(u.weapon().def.get("zoom", 45.0)) if u.vehicle == null else 45.0
+	camera.fov = lerpf(camera.fov, fov, minf(delta * 14.0, 1.0))
+	var pos: Vector3
+	var fp := first_person and u.vehicle == null
+	if u.vehicle:
+		var v := u.vehicle
+		var back := float(v.def.size[2]) * 1.7
+		var pivot := v.global_position + Vector3(0, float(v.def.size[1]) + 1.6, 0)
+		pos = _boom(pivot, -dir * back, v.get_rid())
+	elif fp:
+		pos = u.eye()
+	else:
+		var pivot := u.eye() + Vector3(0, 0.2, 0)
+		var sc := 0.55 if zoomed else 1.0
+		pos = _boom(pivot, basis.x * 0.75 * sc + Basis.from_euler(Vector3(pitch, yaw, 0)).z * 3.6 * sc + Vector3(0, 0.25, 0), u.get_rid())
+	camera.global_position = pos
+	camera.rotation = Vector3(pitch, yaw, 0)
+	u.set_model_visible(u.vehicle == null and not fp)
+	_viewmodel.visible = fp
+	if fp:
+		var m := Meshes.soldier(u.class_data.name if u.is_hero else u.faction_id, u.class_data.get("colors", DB.factions[u.faction_id].colors),
+			u.class_data.get("helmet", DB.factions[u.faction_id].helmet), "hero" if u.is_hero else u.class_data.id)
+		_vm_gun.mesh = m.blade if u.weapon().def.type == "melee" else m.gun
+		var swing: float = u.weapon().cd / float(u.weapon().def.rate)
+		_vm_gun.rotation = Vector3(-swing, swing * 1.5, 0) if u.weapon().def.type == "melee" else Vector3(swing * 0.06, 0, 0)
+
+## Pull the camera in when a wall is between it and the pivot.
+func _boom(pivot: Vector3, offset: Vector3, exclude: RID) -> Vector3:
+	var q := PhysicsRayQueryParameters3D.create(pivot, pivot + offset, 1, [exclude])
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	if hit:
+		return hit.position.lerp(pivot, 0.12)
+	return pivot + offset
+
+func _physics_process(_delta: float) -> void:
+	var u := game.player
+	if u == null:
+		return
+	if not enabled or not u.alive:
+		u.move = Vector3.ZERO
+		u.fire = false
+		return
+	var input := Input.get_vector("left", "right", "forward", "back")
+	u.move = Basis(Vector3.UP, yaw) * Vector3(input.x, 0, input.y)
+	u.fire = Input.is_action_pressed("fire")
+	u.sprint = Input.is_action_pressed("sprint")
+	u.crouch = Input.is_action_pressed("crouch")
+	if u.vehicle and u.vehicle.kind == "saucer":
+		u.want_jump = Input.is_action_pressed("jump")
+	# Converge the shot on whatever is under the crosshair.
+	var dir := look_dir()
+	var from := camera.global_position
+	var skip: Array[RID] = [u.get_rid()]
+	if u.vehicle:
+		skip.append(u.vehicle.get_rid())
+	var start := from + dir * maxf((u.global_position + Vector3.UP - from).dot(dir), 0.0)
+	var q := PhysicsRayQueryParameters3D.create(start, from + dir * 300.0, 7, skip)
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	var point: Vector3 = hit.position if hit else from + dir * 300.0
+	var origin := u.vehicle.aim_origin() if u.vehicle else u.eye() - Vector3(0, 0.22, 0) + basis_right() * 0.22
+	u.aim = (point - origin).normalized()
+	if u.aim.dot(dir) < 0.5:
+		u.aim = dir
+
+func basis_right() -> Vector3:
+	return Basis(Vector3.UP, yaw).x

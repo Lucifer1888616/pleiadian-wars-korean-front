@@ -1,0 +1,199 @@
+class_name Hud
+extends Control
+## Analog-instrument battlefield overlay: radar, reinforcement counters, posts, vitals.
+
+const BRASS := Color("#d8b05a")
+const PAPER := Color("#f0e4c0")
+const INK := Color(0.07, 0.05, 0.04, 0.72)
+
+var game: Game
+var pc: PlayerController
+var font: Font
+var _feed: Array = []
+var _msgs: Array = []
+var _sweep := 0.0
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	font = ThemeDB.fallback_font
+	game.message.connect(func(t): _msgs.append([t, 4.5]))
+	game.kill_feed.connect(func(t): _feed.append([t, 5.0]))
+
+func _process(delta: float) -> void:
+	_sweep += delta * 2.0
+	for list in [_feed, _msgs]:
+		for e in list:
+			e[1] -= delta
+		while list.size() and (list[0][1] <= 0.0 or list.size() > 5):
+			list.pop_front()
+	queue_redraw()
+
+func _text(p: Vector2, t: String, s := 16, c := PAPER, center := false) -> void:
+	if center:
+		p.x -= font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, s).x * 0.5
+	draw_string(font, p + Vector2(1, 1), t, HORIZONTAL_ALIGNMENT_LEFT, -1, s, Color(0, 0, 0, 0.8))
+	draw_string(font, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, s, c)
+
+func _bar(r: Rect2, v: float, c: Color) -> void:
+	draw_rect(r, INK)
+	draw_rect(Rect2(r.position, Vector2(r.size.x * clampf(v, 0, 1), r.size.y)), c)
+	draw_rect(r, BRASS, false, 1.0)
+
+func _draw() -> void:
+	if game == null or game.map == null:
+		return
+	var w := size.x
+	var h := size.y
+	_tickets(w)
+	_posts_on_screen()
+	_radar(Vector2(110, 110), 92.0)
+	var y := 30.0
+	for e in _feed:
+		_text(Vector2(w - 260, y), e[0], 14)
+		y += 19.0
+	y = 110.0
+	for e in _msgs:
+		_text(Vector2(w * 0.5, y), e[0], 19, Color(PAPER, minf(e[1], 1.0)), true)
+		y += 24.0
+	var u := game.player
+	if u and u.alive:
+		_vitals(u, w, h)
+	if Input.is_action_pressed("scores") or game.over:
+		_scoreboard(w, h)
+
+func _tickets(w: float) -> void:
+	for t in 2:
+		var x := w * 0.5 + (-190.0 if t == 0 else 90.0)
+		draw_rect(Rect2(x, 10, 100, 44), INK)
+		draw_rect(Rect2(x, 10, 100, 44), CommandPost.COLORS[t], false, 2.0)
+		_text(Vector2(x + 50, 30), DB.factions[game.config.factions[t]].short, 14, PAPER, true)
+		_text(Vector2(x + 50, 50), str(game.tickets[t]), 22, BRASS, true)
+	for i in game.posts.size():
+		var p := game.posts[i]
+		var c := Vector2(w * 0.5 + (i - (game.posts.size() - 1) * 0.5) * 24.0, 70)
+		draw_circle(c, 9, INK)
+		draw_circle(c, 7, CommandPost.COLORS[p.owner_team])
+		if p.contested:
+			draw_arc(c, 11, 0, TAU, 16, Color.WHITE, 2.0)
+
+func _posts_on_screen() -> void:
+	var cam := pc.camera
+	if game.player == null or not game.player.alive:
+		return
+	for p in game.posts:
+		var at := p.global_position + Vector3(0, 6.0, 0)
+		if cam.is_position_behind(at):
+			continue
+		var s := cam.unproject_position(at)
+		var c: Color = CommandPost.COLORS[p.owner_team]
+		draw_polyline(PackedVector2Array([s + Vector2(0, -8), s + Vector2(8, 0), s + Vector2(0, 8), s + Vector2(-8, 0), s + Vector2(0, -8)]), c, 2.0)
+		_text(s + Vector2(0, -14), "%dm" % int(cam.global_position.distance_to(p.global_position)), 12, c, true)
+
+func _radar(c: Vector2, r: float) -> void:
+	draw_circle(c, r + 8, Color("#2a1f14"))
+	draw_circle(c, r, Color(0.05, 0.14, 0.09, 0.9))
+	draw_arc(c, r + 4, 0, TAU, 48, BRASS, 3.0)
+	for k in [0.33, 0.66]:
+		draw_arc(c, r * k, 0, TAU, 32, Color(0.3, 0.7, 0.4, 0.35), 1.0)
+	draw_line(c, c + Vector2.from_angle(_sweep) * r, Color(0.5, 1.0, 0.6, 0.5), 2.0)
+	var u := game.player
+	var center := pc.camera.global_position
+	var rot := pc.yaw
+	if u and u.alive:
+		center = u.global_position
+	var scale := r / 90.0
+	var put := func(p: Vector3) -> Vector2:
+		return Vector2(p.x - center.x, p.z - center.z).rotated(rot) * scale
+	for p in game.posts:
+		var q: Vector2 = put.call(p.global_position)
+		q = q.limit_length(r - 6)
+		draw_rect(Rect2(c + q - Vector2(4, 4), Vector2(8, 8)), CommandPost.COLORS[p.owner_team])
+	var my_team := u.team if u else 0
+	for e in game.units:
+		if not e.alive or e == u:
+			continue
+		var q: Vector2 = put.call(e.global_position)
+		# Enemies show only when close or firing.
+		if q.length() < r and (e.team == my_team or e.fire or e.global_position.distance_to(center) < 25.0):
+			draw_circle(c + q, 2.2, Color("#70ff90") if e.team == my_team else Color("#ff5040"))
+	for v in game.vehicles:
+		var q: Vector2 = put.call(v.global_position)
+		if q.length() < r:
+			draw_rect(Rect2(c + q - Vector2(3, 3), Vector2(6, 6)), Color("#70ff90") if v.team == my_team else Color("#ff5040"), false, 1.5)
+	draw_colored_polygon(PackedVector2Array([c + Vector2(0, -7), c + Vector2(5, 5), c + Vector2(-5, 5)]), PAPER)
+
+func _vitals(u: Soldier, w: float, h: float) -> void:
+	var mid := Vector2(w, h) * 0.5
+	var spread := 5.0 if pc.zoomed else 9.0
+	for d in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
+		draw_line(mid + d * spread, mid + d * (spread + 7), PAPER, 2.0)
+	draw_circle(mid, 1.5, PAPER)
+	draw_rect(Rect2(16, h - 110, 290, 96), INK)
+	_text(Vector2(26, h - 90), u.class_data.name, 16, BRASS)
+	_bar(Rect2(26, h - 80, 260, 16), u.health / u.max_health, Color("#c03028"))
+	_text(Vector2(30, h - 67), "%d" % ceili(u.health), 13)
+	if u.shield > 0.0:
+		_bar(Rect2(26, h - 62, 260, 5), u.shield / 120.0, Color("#70c8ff"))
+	_bar(Rect2(26, h - 54, 260, 8), u.stamina, Color("#c8a030"))
+	_text(Vector2(26, h - 26), "Grenades %d     Score %d     Kills %d" % [u.grenades, u.score, u.kills], 14)
+	if u.is_hero:
+		_text(Vector2(26, h - 120), "HERO  %ds" % int(u.hero_time), 18, BRASS)
+	draw_rect(Rect2(w - 306, h - 110, 290, 96), INK)
+	if u.vehicle:
+		var v := u.vehicle
+		_text(Vector2(w - 296, h - 88), v.title, 16, BRASS)
+		_bar(Rect2(w - 296, h - 76, 270, 16), v.health / float(v.def.health), Color("#60a060"))
+		var seats := ["Pilot" if v.kind == "saucer" else "Driver", "Gunner", "Passenger"]
+		_text(Vector2(w - 296, h - 42), "Seat: %s   [E] exit  [X] switch" % seats[u.seat], 13)
+		if v.kind == "saucer":
+			_text(Vector2(w - 296, h - 22), "[Space] climb   [C] descend", 13)
+	else:
+		var wp := u.weapon()
+		_text(Vector2(w - 296, h - 88), wp.def.name, 16, BRASS)
+		match wp.def.type:
+			"ammo":
+				_text(Vector2(w - 296, h - 52), "%d" % wp.mag, 32)
+				_text(Vector2(w - 226, h - 52), "/ %d" % wp.reserve, 18)
+				if wp.reload > 0.0:
+					_bar(Rect2(w - 296, h - 40, 270, 8), 1.0 - wp.reload / float(wp.def.reload), PAPER)
+			"heat":
+				_bar(Rect2(w - 296, h - 72, 270, 18), wp.heat, Color("#ff5020") if wp.overheated else Color("#e0a020"))
+				_text(Vector2(w - 296, h - 34), "OVERHEATED" if wp.overheated else "Heat", 14)
+		_text(Vector2(w - 296, h - 20), "[F] swap   [Q] ability   [V] view", 12)
+	var near := pc.nearby_vehicle()
+	if near:
+		_text(mid + Vector2(0, 70), "[E] Enter %s" % near.title, 18, PAPER, true)
+	if game.hero_available(u) and not u.is_hero:
+		_text(Vector2(w * 0.5, h - 130), "HERO AVAILABLE — press [H] at a friendly command post", 17, BRASS, true)
+	for p in game.posts:
+		if u.global_position.distance_to(p.global_position) < CommandPost.RADIUS:
+			_text(Vector2(w * 0.5, h - 80), p.post_name + ("  — CONTESTED" if p.contested else ""), 16, PAPER, true)
+			var t := p.owner_team if p.owner_team >= 0 else p.claimant
+			_bar(Rect2(w * 0.5 - 110, h - 70, 220, 12), p.meter, CommandPost.COLORS[t])
+
+func _scoreboard(w: float, h: float) -> void:
+	var r := Rect2(w * 0.5 - 390, 130, 780, h - 260)
+	draw_rect(r, Color(0.06, 0.04, 0.03, 0.9))
+	draw_rect(r, BRASS, false, 2.0)
+	for t in 2:
+		var x := r.position.x + 20 + t * 390
+		_text(Vector2(x, r.position.y + 30), DB.factions[game.config.factions[t]].name, 18, CommandPost.COLORS[t].lightened(0.3))
+		_text(Vector2(x, r.position.y + 54), "Soldier                 Kills  Deaths  Posts  Score", 13, BRASS)
+		var list := game.units.filter(func(u): return u.team == t)
+		list.sort_custom(func(a, b): return a.score > b.score)
+		var y := r.position.y + 76
+		for u in list.slice(0, int((r.size.y - 180) / 18)):
+			var c := BRASS if u.is_player else PAPER
+			_text(Vector2(x, y), u.display_name, 14, c)
+			var cols := [u.kills, u.deaths, u.captures, u.score]
+			for i in 4:
+				_text(Vector2(x + 165 + i * 52, y), str(cols[i]), 14, c)
+			y += 18
+	if game.over:
+		var y := r.end.y - 92
+		_text(Vector2(w * 0.5, y), "VICTORY — " + DB.factions[game.config.factions[game.winner]].name, 24, BRASS, true)
+		for a in game.awards():
+			y += 20
+			_text(Vector2(w * 0.5, y), a, 14, PAPER, true)
+		_text(Vector2(w * 0.5, r.end.y - 8), "Press Esc to return to the menu", 14, PAPER, true)

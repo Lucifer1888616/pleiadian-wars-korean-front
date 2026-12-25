@@ -1,0 +1,301 @@
+extends Node
+## Headless test suite.  godot --headless --path . res://tests/tests.tscn
+## Add `-- --bench` for simulation timings.
+
+var fails := 0
+var checks := 0
+var game: Game
+
+func check(ok: bool, what: String) -> void:
+	checks += 1
+	if not ok:
+		fails += 1
+		printerr("FAIL: ", what)
+
+func frames(n: int) -> void:
+	for i in n:
+		await get_tree().physics_frame
+
+func new_game(cfg: Dictionary) -> Game:
+	if game:
+		game.free()
+		await frames(2)
+	game = Game.new()
+	add_child(game)
+	game.setup(cfg)
+	await frames(2)
+	return game
+
+func _ready() -> void:
+	seed(12345)
+	if "--bench" in OS.get_cmdline_user_args():
+		await bench()
+	else:
+		await test_data()
+		await test_navigation()
+		await test_posts()
+		await test_combat()
+		await test_vehicles()
+		await test_victory()
+		await test_full_battle()
+		await test_all_factions()
+		await test_mods()
+		await test_player_input()
+	print("%d checks, %d failures" % [checks, fails])
+	get_tree().quit(1 if fails else 0)
+
+func test_data() -> void:
+	check(DB.errors.is_empty(), "data validates: %s" % str(DB.errors))
+	check(DB.factions.size() == 5, "five factions")
+	for f in DB.factions.values():
+		check(f.classes.size() == 7, "seven classes in " + f.name)
+	for e in DB.lore.entries:
+		check(not e.canon or e.source != "", "canon entry cites a source: " + e.name)
+
+func test_navigation() -> void:
+	await new_game({"bots": 0, "spectate": true})
+	for a in game.posts:
+		for b in game.posts:
+			if a != b:
+				var p := game.map.nav.path(a.position + Vector3(3, 0, 3), b.position + Vector3(3, 0, 3))
+				check(p.size() > 0 and p[-1].distance_to(Vector3(b.position.x + 3, 0, b.position.z + 3)) < 5.0, "route %s -> %s" % [a.post_name, b.post_name])
+
+func test_posts() -> void:
+	await new_game({"bots": 0, "spectate": true})
+	var p := game.posts[1]
+	for i in 700:
+		p.tick(1.0 / 60.0, 1, 0)
+	check(p.owner_team == 0, "neutral post captured")
+	var before := p.meter
+	p.tick(1.0, 1, 1)
+	check(p.meter == before and p.contested, "contested post freezes")
+	for i in 700:
+		p.tick(1.0 / 60.0, 0, 1)
+	check(p.owner_team == -1 or p.owner_team == 1, "post neutralised by enemy")
+	for i in 700:
+		p.tick(1.0 / 60.0, 0, 1)
+	check(p.owner_team == 1, "post recaptured by enemy")
+
+func test_combat() -> void:
+	await new_game({"bots": 2, "spectate": true})
+	var a := game.units[0]
+	var b := game.units[1]
+	a.brain = null
+	b.brain = null
+	a.is_player = true
+	b.is_player = true
+	a.move = Vector3.ZERO
+	b.move = Vector3.ZERO
+	var rifle: Dictionary = DB.factions.kpa.classes[0]
+	game.deploy(a, game.posts[0], rifle)
+	game.deploy(b, game.posts[4], DB.factions.rok.classes[0])
+	a.global_position = Vector3(20, 0.1, -60)
+	b.global_position = Vector3(20, 0.1, -72)
+	await frames(30)
+	# The muzzle follows the facing, so turn first and then converge on the target.
+	for i in 3:
+		a.aim = (b.global_position + Vector3(0, 1.1, 0) - a.muzzle()).normalized()
+	var before: int = game.tickets[1]
+	a.fire = true
+	await frames(120)
+	a.fire = false
+	check(not b.alive, "rifle fire eliminates an enemy")
+	check(a.kills == 1, "kill credited")
+	check(game.tickets[1] == before - 1, "death costs a reinforcement")
+	check(a.weapon().mag < int(a.weapon().def.mag), "ammunition spent")
+	a.start_reload()
+	await frames(150)
+	check(a.weapon().mag == int(a.weapon().def.mag), "reload refills magazine")
+	check(not game.deploy(b, game.posts[0], DB.factions.rok.classes[0]), "cannot deploy at enemy post")
+	check(game.deploy(b, game.posts[4], DB.factions.rok.classes[0]), "respawn at own post")
+	a.score = 20
+	check(game.hero_available(a), "hero unlocks with score")
+	game.deploy(a, game.posts[0], game.hero_data(0), true)
+	check(a.is_hero and a.max_health > 400, "hero deploys")
+	check(not game.hero_available(a), "one hero per side")
+	a.hero_time = 0.01
+	await frames(3)
+	check(not a.alive, "hero manifestation expires")
+
+func test_vehicles() -> void:
+	await new_game({"bots": 2, "spectate": true})
+	var a := game.units[0]
+	a.brain = null
+	a.is_player = true
+	game.units[1].brain = null
+	game.deploy(a, game.posts[0], DB.factions.kpa.classes[2])
+	for kind in ["tank", "walker", "hover", "saucer", "turret"]:
+		var list := game.vehicles.filter(func(v): return v.kind == kind and v.team == 0)
+		check(list.size() > 0, "spawns a " + kind)
+		if list.is_empty():
+			continue
+		var v: Vehicle = list[0]
+		check(v.enter(a), "enter " + kind)
+		var start := v.global_position
+		a.move = Vector3(0, 0, 1)
+		a.want_jump = kind == "saucer"
+		a.aim = Vector3(0, 0, 1)
+		a.fire = true
+		await frames(120)
+		if kind != "turret":
+			check(Vector2(v.global_position.x - start.x, v.global_position.z - start.z).length() > 3.0, kind + " moves")
+		if kind == "saucer":
+			check(v.global_position.y > start.y + 5.0, "saucer flies")
+		a.move = Vector3.ZERO
+		a.fire = false
+		a.want_jump = false
+		if a.alive:
+			v.exit(a)
+		check(a.vehicle == null, "exit " + kind)
+		if not a.alive:
+			game.deploy(a, game.posts[0], DB.factions.kpa.classes[2])
+	var t: Vehicle = game.vehicles.filter(func(v): return v.team == 0)[0]
+	t.take_damage(200, null)
+	var hurt := t.health
+	a.global_position = t.global_position + Vector3(3, 0, 0)
+	a.set_weapon(1)
+	a.fire = true
+	await frames(60)
+	a.fire = false
+	check(t.health > hurt, "engineer repairs vehicle")
+	var count := game.vehicles.size()
+	t.take_damage(1e6, null)
+	check(game.vehicles.size() == count - 1, "destroyed vehicle removed")
+
+func test_victory() -> void:
+	await new_game({"bots": 4, "tickets": 1, "spectate": true})
+	await frames(30)
+	game.units[2].take_damage(1e9, game.units[0])
+	await frames(5)
+	check(game.over and game.winner == 0, "tickets exhausted ends the battle")
+
+func test_full_battle() -> void:
+	await new_game({"bots": 32, "tickets": 90, "spectate": true})
+	Engine.time_scale = 8.0
+	Engine.physics_ticks_per_second = 480
+	Engine.max_physics_steps_per_frame = 64
+	var captures := [0]
+	var drives := [0]
+	var top := [0]
+	game.message.connect(func(t): if "captured" in t: captures[0] += 1)
+	var ticks := 0
+	while not game.over and ticks < 60 * 900:
+		await get_tree().physics_frame
+		ticks += 1
+		if ticks % 60 == 0:
+			var n := game.units.filter(func(u): return u.vehicle != null).size()
+			drives[0] += n
+			top[0] = maxi(top[0], n)
+	var kills := 0
+	for u in game.units:
+		kills += u.kills
+	Engine.time_scale = 1.0
+	Engine.physics_ticks_per_second = 60
+	print("  AI battle: %.0fs game time, tickets %s, %d captures, %d kills, peak %d in vehicles, winner %d" % [game.elapsed, str(game.tickets), captures[0], kills, top[0], game.winner])
+	check(game.over, "AI-only battle reaches a victory condition")
+	check(captures[0] >= 2, "bots capture command posts")
+	check(kills > 30, "bots fight")
+	check(drives[0] > 0, "bots use vehicles")
+
+func test_all_factions() -> void:
+	for pair in [["pleiadian", "kharzathi"], ["minhapi", "rok"]]:
+		await new_game({"bots": 16, "factions": pair, "spectate": true})
+		for u in game.units:
+			u.score = 30
+		await frames(600)
+		check(game.units.any(func(u): return u.alive), "battle runs: %s v %s" % pair)
+
+func test_mods() -> void:
+	var dir := "user://mods/zz_test"
+	DirAccess.make_dir_recursive_absolute(dir)
+	var f := FileAccess.open(dir + "/weapons.json", FileAccess.WRITE)
+	f.store_string('{"modgun": {"name": "Mod Gun", "type": "heat"}}')
+	f.close()
+	DB.load_all()
+	check(DB.weapons.has("modgun") and DB.weapons.has("rifle"), "mod merges over base data")
+	DirAccess.remove_absolute(dir + "/weapons.json")
+	DirAccess.remove_absolute(dir)
+	DB.load_all()
+	check(not DB.weapons.has("modgun"), "removing the mod restores base data")
+
+func press(action: String, n := 3) -> void:
+	var e := InputEventAction.new()
+	e.action = action
+	e.pressed = true
+	Input.parse_input_event(e)
+	await frames(n)
+	e = InputEventAction.new()
+	e.action = action
+	Input.parse_input_event(e)
+	await frames(2)
+
+## Drives the real application through menu, deployment, controls, pause and quit.
+func test_player_input() -> void:
+	if game:
+		game.free()
+		game = null
+	var app: Node = load("res://interfaces/main.tscn").instantiate()
+	add_child(app)
+	await frames(3)
+	app.start_battle({"bots": 2, "tickets": 100})
+	var g: Game = app.game
+	g.units[1].brain = null
+	g._respawns.erase(g.units[1])
+	await frames(20)
+	check(app.spawn.visible, "deployment screen shown at start")
+	app.spawn._on_deploy()
+	await frames(10)
+	var u: Soldier = g.player
+	check(u.alive and not app.spawn.visible and app.pc.enabled, "DEPLOY puts the player in the battle")
+	var from := u.global_position
+	await press("forward", 40)
+	check(u.global_position.distance_to(from) > 2.0, "forward key moves the player")
+	var mag: int = u.weapon().mag
+	await press("fire", 30)
+	check(u.weapon().mag < mag, "fire button shoots")
+	await press("reload", 150)
+	check(u.weapon().mag == mag, "reload key")
+	await press("swap")
+	check(u.weapon_index == 1, "swap key")
+	await press("view")
+	check(app.pc.first_person, "view key toggles first person")
+	var nades := u.grenades
+	await press("grenade")
+	check(u.grenades == nades - 1, "grenade key")
+	var y := u.global_position.y
+	await press("jump", 8)
+	check(u.global_position.y > y + 0.2, "jump key")
+	await frames(60)
+	var tank: Vehicle = g.vehicles.filter(func(v): return v.kind == "tank" and v.team == 0)[0]
+	u.global_position = tank.global_position + Vector3(3.2, 0, 0)
+	await frames(5)
+	await press("use")
+	check(u.vehicle == tank, "use key enters a vehicle")
+	await press("seat")
+	check(u.seat == 1, "seat key switches seat")
+	await press("use")
+	check(u.vehicle == null, "use key exits")
+	app._toggle_pause()
+	check(get_tree().paused, "pause")
+	app._toggle_pause()
+	u.take_damage(1e9, null)
+	await frames(150)
+	check(app.spawn.visible, "deployment screen returns after death")
+	app.show_menu()
+	await frames(3)
+	check(app.game == null and app.menu != null, "abandon battle returns to menu")
+	app.queue_free()
+
+func bench() -> void:
+	for n in [16, 32, 64, 128]:
+		await new_game({"bots": n, "tickets": 10000, "spectate": true})
+		await frames(600)
+		var total := 0.0
+		var worst := 0.0
+		for i in 600:
+			await get_tree().physics_frame
+			var ms := Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0
+			total += ms
+			worst = maxf(worst, ms)
+		print("  %3d combatants: simulation %.2f ms/tick average, %.2f ms worst (budget 16.7)" % [n, total / 600.0, worst])
+		checks += 1

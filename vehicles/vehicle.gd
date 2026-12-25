@@ -1,0 +1,285 @@
+class_name Vehicle
+extends CharacterBody3D
+## Tanks, walkers, hover transports, saucers and turrets. Seat 0 drives and fires
+## the main gun; seat 1 operates the secondary gun; further seats ride.
+
+var game: Game
+var kind := "tank"
+var def: Dictionary
+var team := 0
+var faction_id := "kpa"
+var title := ""
+var health := 100.0
+var alive := true
+var occupants: Array = []
+var spawn_index := -1
+var home := Vector3.ZERO
+var idle_time := 0.0
+var _cd := [0.0, 0.0]
+var _heading := 0.0
+var _turret: Node3D
+var _barrel: Node3D
+var _rotor: Node3D
+var _legs: Array[Node3D] = []
+var _walk := 0.0
+var _altitude := 0.0
+
+func setup(k: String, fid: String, t: int) -> void:
+	kind = k
+	faction_id = fid
+	team = t
+	def = DB.vehicles[k]
+	title = DB.factions[fid].vehicles[k]
+	health = def.health
+	occupants.resize(int(def.seats))
+	collision_layer = 4
+	collision_mask = 1 | 4
+	var s := Vector3(def.size[0], def.size[1], def.size[2])
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = s * Vector3(1.0, 0.85, 1.0)
+	shape.shape = box
+	shape.position.y = s.y * 0.5 + 0.1
+	add_child(shape)
+	_build(s)
+
+func _build(s: Vector3) -> void:
+	var c: Dictionary = DB.factions[faction_id].colors
+	var v := Color(c.vehicle)
+	var d := v.darkened(0.45)
+	var a := Color(c.accent)
+	var g := Color(c.glow)
+	var hull: Array = []
+	var top: Array = []
+	var barrel: Array = [["cyl", Vector3(0, 0, -1.5), Vector3(0.16, 3.0, 8), d, Vector3(90, 0, 0)]]
+	var turret_y := 1.6
+	match kind:
+		"tank":
+			for x in [-1.75, 1.75]:
+				hull.append(["box", Vector3(x, 0.55, 0), Vector3(0.8, 0.9, 6.0), Color("#25231f")])
+				for i in 5:
+					hull.append(["cyl", Vector3(x * 1.02, 0.45, -2.2 + i * 1.1), Vector3(0.45, 0.84, 8), d, Vector3(0, 0, 90)])
+			hull.append(["box", Vector3(0, 1.05, 0.1), Vector3(3.0, 0.8, 5.4), v])
+			hull.append(["box", Vector3(0, 1.0, -2.8), Vector3(2.8, 0.5, 0.8), v.darkened(0.15), Vector3(25, 0, 0)])
+			hull.append(["ball", Vector3(0, 1.6, 2.1), Vector3(0.55, 0.45, 0), g])
+			top = [["cyl", Vector3(0, 0.35, 0), Vector3(1.35, 0.75, 8), v.lightened(0.08)],
+				["ball", Vector3(0, 0.75, 0.2), Vector3(0.6, 0.35, 0), v], ["box", Vector3(0.9, 0.9, 0.4), Vector3(0.1, 0.9, 0.1), a]]
+		"walker":
+			turret_y = 2.9
+			top = [["box", Vector3(0, 0.3, 0), Vector3(2.4, 1.5, 2.4), v], ["box", Vector3(0, 0.55, -1.22), Vector3(1.4, 0.35, 0.1), g],
+				["ball", Vector3(0, 1.1, 0), Vector3(0.9, 0.5, 0), d], ["box", Vector3(1.45, 0.1, -0.3), Vector3(0.5, 0.6, 1.4), a]]
+			barrel = [["cyl", Vector3(-1.45, 0, -1.0), Vector3(0.18, 2.4, 8), d, Vector3(90, 0, 0)], ["cyl", Vector3(1.45, 0, -1.0), Vector3(0.18, 2.4, 8), d, Vector3(90, 0, 0)]]
+			for x in [-1.1, 1.1]:
+				var leg := Node3D.new()
+				leg.position = Vector3(x, 2.5, 0)
+				add_child(leg)
+				Meshes.instance(Meshes.build([["box", Vector3(0, -0.6, 0.25), Vector3(0.5, 1.5, 0.6), d, Vector3(-25, 0, 0)],
+					["box", Vector3(0, -1.75, 0.25), Vector3(0.4, 1.4, 0.45), v, Vector3(20, 0, 0)],
+					["box", Vector3(0, -2.4, -0.1), Vector3(0.9, 0.25, 1.4), d]]), leg)
+				_legs.append(leg)
+		"hover":
+			turret_y = 1.35
+			hull = [["box", Vector3(0, 0.75, 0.2), Vector3(2.6, 0.7, 4.0), v], ["box", Vector3(0, 0.7, -2.3), Vector3(1.8, 0.45, 1.2), v.lightened(0.1)],
+				["cyl", Vector3(-1.4, 0.55, 0.6), Vector3(0.5, 2.8, 8), d, Vector3(90, 0, 0)], ["cyl", Vector3(1.4, 0.55, 0.6), Vector3(0.5, 2.8, 8), d, Vector3(90, 0, 0)],
+				["box", Vector3(-1.4, 0.55, 2.05), Vector3(0.6, 0.6, 0.1), g], ["box", Vector3(1.4, 0.55, 2.05), Vector3(0.6, 0.6, 0.1), g],
+				["box", Vector3(0, 1.5, 1.9), Vector3(0.12, 1.0, 0.9), a]]
+			top = [["ball", Vector3(0, 0.15, 0), Vector3(0.6, 0.4, 0), d]]
+			barrel = [["cyl", Vector3(0, 0, -1.0), Vector3(0.11, 2.0, 6), d, Vector3(90, 0, 0)]]
+		"saucer":
+			turret_y = 0.3
+			_rotor = Node3D.new()
+			_rotor.position.y = 0.9
+			add_child(_rotor)
+			var disc: Array = [["cyl", Vector3.ZERO, Vector3(3.2, 0.28, 16), v], ["cyl", Vector3(0, 0.25, 0), Vector3(2.2, 0.28, 16), v.lightened(0.15)],
+				["cyl", Vector3(0, -0.25, 0), Vector3(2.0, 0.28, 16), d], ["ball", Vector3(0, 0.45, 0), Vector3(1.05, 0.75, 0), g.lightened(0.5)]]
+			for i in 7:
+				var ang := TAU * i / 7.0
+				disc.append(["ball", Vector3(cos(ang) * 2.75, -0.05, sin(ang) * 2.75), Vector3(0.22, 0.22, 0), g])
+			Meshes.instance(Meshes.build(disc), _rotor)
+			barrel = [["cyl", Vector3(0, -0.1, -2.4), Vector3(0.14, 1.8, 6), d, Vector3(90, 0, 0)]]
+		"turret":
+			turret_y = 1.2
+			hull = [["cyl", Vector3(0, 0.35, 0), Vector3(1.0, 0.7, 8), d], ["cyl", Vector3(0, 0.9, 0), Vector3(0.45, 0.5, 8), v]]
+			top = [["box", Vector3(0, 0.25, 0.2), Vector3(1.3, 0.7, 1.0), v], ["box", Vector3(0, 0.55, -0.32), Vector3(0.5, 0.15, 0.1), g]]
+	if hull:
+		Meshes.instance(Meshes.build(hull), self)
+	_turret = Node3D.new()
+	_turret.position.y = turret_y
+	add_child(_turret)
+	if top:
+		Meshes.instance(Meshes.build(top), _turret)
+	_barrel = Node3D.new()
+	_barrel.position.y = 0.3
+	_turret.add_child(_barrel)
+	Meshes.instance(Meshes.build(barrel), _barrel)
+
+func set_heading(h: float) -> void:
+	_heading = h
+	rotation.y = h
+
+func driver() -> Soldier:
+	return occupants[0] if occupants.size() else null
+
+func is_empty() -> bool:
+	for o in occupants:
+		if o != null:
+			return false
+	return true
+
+func enter(u: Soldier) -> bool:
+	if not alive or not u.alive or u.vehicle or u.is_hero or (u.team != team and not is_empty()):
+		return false
+	var i := occupants.find(null)
+	if i < 0:
+		return false
+	if u.team != team:
+		return false
+	occupants[i] = u
+	u.vehicle = self
+	u.seat = i
+	u.velocity = Vector3.ZERO
+	u.set_model_visible(false)
+	u._shape.disabled = true
+	return true
+
+func remove(u: Soldier) -> void:
+	var i := occupants.find(u)
+	if i >= 0:
+		occupants[i] = null
+	u.vehicle = null
+	u.seat = -1
+
+## Leave the vehicle and stand beside it.
+func exit(u: Soldier) -> void:
+	remove(u)
+	var side: Vector3 = global_basis.x * (float(def.size[0]) * 0.5 + 1.0)
+	var spot: Vector3 = global_position + (side if randf() < 0.5 else -side)
+	spot.y = maxf(game.map.height_at(spot.x, spot.z), 0.0) + 0.3
+	if kind == "saucer" and global_position.y > spot.y + 3.0:
+		spot.y = global_position.y
+	u.global_position = spot
+	u.set_model_visible(true)
+	u._shape.disabled = false
+
+func switch_seat(u: Soldier) -> void:
+	for step in range(1, occupants.size()):
+		var i := (u.seat + step) % occupants.size()
+		if occupants[i] == null:
+			occupants[u.seat] = null
+			occupants[i] = u
+			u.seat = i
+			return
+
+func take_damage(amount: float, attacker: Soldier) -> void:
+	if not alive:
+		return
+	health -= amount
+	if health <= 0.0:
+		destroy(attacker)
+
+func destroy(attacker: Soldier) -> void:
+	alive = false
+	health = 0.0
+	for o in occupants.duplicate():
+		if o:
+			o.take_damage(1e9, attacker)
+	if attacker and attacker.team != team:
+		attacker.score += 4
+	game.effects.burst(global_position + Vector3.UP * 1.5, Color("#ff9020"), 80, 16.0)
+	Sfx.play_at("explosion", global_position)
+	game.on_vehicle_destroyed(self)
+
+func repair(amount: float) -> bool:
+	if not alive or health >= float(def.health):
+		return false
+	health = minf(health + amount, def.health)
+	return true
+
+func aim_origin() -> Vector3:
+	return global_position + Vector3(0, _turret.position.y + 0.3, 0)
+
+func _physics_process(delta: float) -> void:
+	_cd[0] = maxf(_cd[0] - delta, 0.0)
+	_cd[1] = maxf(_cd[1] - delta, 0.0)
+	if _rotor:
+		_rotor.rotation.y += delta * (3.0 if driver() else 0.3)
+	var d := driver()
+	idle_time = 0.0 if not is_empty() else idle_time + delta
+	_drive(d, delta)
+	for i in occupants.size():
+		var o: Soldier = occupants[i]
+		if o == null:
+			continue
+		o.global_position = global_position + Vector3(0, 0.4, 0)
+		if i == 0:
+			_point_turret(o.aim)
+			if o.fire:
+				_shoot(o, 0, def.gun)
+		elif i == 1 and def.has("mg") and o.fire:
+			_shoot(o, 1, def.mg)
+
+func _point_turret(dir: Vector3) -> void:
+	var local := global_basis.inverse() * dir
+	_turret.rotation.y = atan2(-local.x, -local.z)
+	_barrel.rotation.x = clampf(asin(clampf(local.y, -1.0, 1.0)), -0.5, 0.7)
+
+func _shoot(o: Soldier, slot: int, gun: Dictionary) -> void:
+	if _cd[slot] > 0.0:
+		return
+	_cd[slot] = gun.rate
+	var dir := o.aim
+	var from := aim_origin() + dir * (float(def.size[2]) * 0.5 + 0.6)
+	if slot == 1:
+		from = aim_origin() + Vector3(0, 0.6, 0) + dir * 1.8
+	var spread := deg_to_rad(float(gun.spread))
+	dir = (dir + Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * spread).normalized()
+	var shot := gun.duplicate()
+	shot.color = DB.factions[faction_id].colors.glow
+	game.projectiles.fire(o, from, dir, shot)
+	Sfx.play_at("launcher" if gun.has("splash") else "rifle", global_position)
+
+## The driver's `move` is in world space; hulls steer toward it.
+func _drive(d: Soldier, delta: float) -> void:
+	if kind == "turret":
+		return
+	var want := Vector3.ZERO
+	if d:
+		want = Vector3(d.move.x, 0, d.move.z).limit_length(1.0)
+	var target := Vector3.ZERO
+	if want.length() > 0.1:
+		var desired := atan2(-want.x, -want.z)
+		var reverse := kind == "tank" and want.normalized().dot(-global_basis.z) < -0.6
+		if reverse:
+			desired += PI
+		_heading = rotate_toward(_heading, desired, float(def.turn) * delta)
+		rotation.y = _heading
+		var fwd := -global_basis.z
+		var align := maxf(absf(fwd.dot(want.normalized())), 0.25)
+		target = fwd * float(def.speed) * want.length() * align * (-0.6 if reverse else 1.0)
+	var accel := float(def.speed) * (1.6 if kind != "tank" else 0.9)
+	velocity.x = move_toward(velocity.x, target.x, accel * delta)
+	velocity.z = move_toward(velocity.z, target.z, accel * delta)
+	var ground: float = game.map.height_at(global_position.x, global_position.z)
+	match kind:
+		"saucer":
+			# jump climbs, crouch descends; an empty saucer settles to the ground.
+			if d:
+				var climb := (1.0 if d.want_jump else 0.0) - (1.0 if d.crouch else 0.0)
+				_altitude = clampf(_altitude + climb * 10.0 * delta, 0.3, 40.0)
+			else:
+				_altitude = maxf(_altitude - 8.0 * delta, 0.0)
+			velocity.y = clampf((ground + _altitude - global_position.y) * 2.5, -12.0, 12.0)
+		"hover":
+			velocity.y = clampf((ground + 0.6 - global_position.y) * 6.0, -10.0, 10.0)
+		_:
+			velocity.y = -1.0 if is_on_floor() else velocity.y - 20.0 * delta
+	move_and_slide()
+	var half: float = game.map.size * 0.5 - 4.0
+	global_position.x = clampf(global_position.x, -half, half)
+	global_position.z = clampf(global_position.z, -half, half)
+	if _legs:
+		_walk += delta * Vector2(velocity.x, velocity.z).length() * 0.9
+		_legs[0].rotation.x = sin(_walk) * 0.45
+		_legs[1].rotation.x = -sin(_walk) * 0.45
+	if kind in ["tank", "hover", "walker"] and Vector2(velocity.x, velocity.z).length() > 6.0:
+		game.run_over(self)

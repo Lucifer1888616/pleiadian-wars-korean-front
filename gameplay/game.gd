@@ -1,0 +1,330 @@
+class_name Game
+extends Node3D
+## One Conquest battle: rules, rosters, reinforcements, respawns and victory.
+
+signal message(text: String)
+signal kill_feed(text: String)
+signal match_over(winner: int)
+
+var config := {"map": "kaesong", "factions": ["kpa", "rok"], "bots": 32, "difficulty": 1.0,
+	"tickets": 250, "heroes": true, "friendly_fire": false, "respawn": 6.0, "player_team": 0, "spectate": false}
+var map: BattleMap
+var projectiles: Projectiles
+var effects: Effects
+var posts: Array[CommandPost] = []
+var units: Array[Soldier] = []
+var vehicles: Array[Vehicle] = []
+var player: Soldier = null
+var tickets := [250, 250]
+var friendly_fire := false
+var over := false
+var winner := -1
+var elapsed := 0.0
+var hero_out: Array = [null, null]
+var _respawns := {}
+var _vehicle_slots: Array = []
+var _bleed := [0.0, 0.0]
+var _wiped := [0.0, 0.0]
+var _think_i := 0
+var _pickups: Node3D
+
+func setup(cfg: Dictionary) -> void:
+	config.merge(cfg, true)
+	friendly_fire = config.friendly_fire
+	tickets = [int(config.tickets), int(config.tickets)]
+	map = BattleMap.new()
+	add_child(map)
+	map.build(DB.maps[config.map])
+	effects = Effects.new()
+	add_child(effects)
+	projectiles = Projectiles.new()
+	projectiles.game = self
+	add_child(projectiles)
+	_pickups = Node3D.new()
+	add_child(_pickups)
+	for i in map.data.posts.size():
+		var d: Dictionary = map.data.posts[i]
+		var p := CommandPost.new()
+		p.game = self
+		add_child(p)
+		p.position = Vector3(d.pos[0], map.height_at(d.pos[0], d.pos[1]), d.pos[1])
+		p.setup(i, d)
+		posts.append(p)
+	for v in map.data.get("vehicles", []):
+		_vehicle_slots.append({"data": v, "vehicle": null, "timer": 0.0})
+	_update_vehicle_spawns(0.0)
+	var per_team := int(config.bots) / 2
+	for t in 2:
+		for i in per_team:
+			var is_p: bool = not config.spectate and t == int(config.player_team) and i == 0
+			var u := _make_unit(t, i, is_p)
+			if is_p:
+				player = u
+				u.visible = false
+				u.alive = false
+			else:
+				u.brain = BotBrain.new(u, self, config.difficulty)
+				_respawns[u] = 0.05 * i
+
+func _make_unit(t: int, i: int, is_p: bool) -> Soldier:
+	var u := Soldier.new()
+	u.game = self
+	u.team = t
+	u.faction_id = config.factions[t]
+	u.is_player = is_p
+	u.display_name = "You" if is_p else "%s-%02d" % [DB.factions[u.faction_id].short, i + 1]
+	add_child(u)
+	u.equip(DB.factions[u.faction_id].classes[0])
+	u.alive = false
+	u.visible = false
+	u._shape.disabled = true
+	units.append(u)
+	return u
+
+func owned_posts(t: int) -> Array:
+	return posts.filter(func(p): return p.owner_team == t)
+
+func class_unlocked(u: Soldier, data: Dictionary) -> bool:
+	return u.score >= int(data.get("unlock_score", 0))
+
+func hero_data(t: int) -> Dictionary:
+	return DB.heroes[DB.factions[config.factions[t]].hero]
+
+func hero_available(u: Soldier) -> bool:
+	var h = hero_out[u.team]
+	var free: bool = h == null or not is_instance_valid(h) or not h.alive or not h.is_hero
+	return config.heroes and free and u.score >= int(hero_data(u.team).unlock_score)
+
+## Place a soldier at an owned command post as the given class (or hero).
+func deploy(u: Soldier, post: CommandPost, data: Dictionary, hero := false) -> bool:
+	if over or post == null or post.owner_team != u.team or tickets[u.team] <= 0:
+		return false
+	u.equip(data, hero)
+	var spot := post.global_position
+	for attempt in 12:
+		var a := randf() * TAU
+		spot = post.global_position + Vector3(cos(a), 0, sin(a)) * randf_range(2.5, 7.0)
+		if not map.nav.is_blocked(spot):
+			break
+	spot.y = map.height_at(spot.x, spot.z) + 0.1
+	u.spawn_at(spot)
+	if hero:
+		hero_out[u.team] = u
+		message.emit("%s has entered the battle." % data.name)
+	if u.brain:
+		u.brain.reset()
+		var toward := -spot.normalized()
+		u.aim = Vector3(toward.x, 0, toward.z).normalized()
+	_respawns.erase(u)
+	return true
+
+func respawn_left(u: Soldier) -> float:
+	return maxf(_respawns.get(u, 0.0), 0.0)
+
+func _spawn_bot(u: Soldier) -> void:
+	var owned := owned_posts(u.team)
+	if owned.is_empty() or tickets[u.team] <= 0:
+		_respawns[u] = 2.0
+		return
+	# Prefer posts near the fighting.
+	var best: CommandPost = owned[0]
+	var score := -INF
+	for p in owned:
+		var near := INF
+		for q in posts:
+			if q.owner_team != u.team:
+				near = minf(near, p.position.distance_to(q.position))
+		var s := randf() * 60.0 - near + (40.0 if p.present[1 - u.team] > 0 else 0.0)
+		if s > score:
+			score = s
+			best = p
+	if hero_available(u) and randf() < 0.5:
+		deploy(u, best, hero_data(u.team), true)
+		return
+	var classes: Array = DB.factions[u.faction_id].classes.filter(func(c): return class_unlocked(u, c))
+	var weights := {"rifleman": 5, "heavy": 2, "engineer": 2, "marksman": 1, "support": 2, "officer": 1, "special": 1}
+	var bag: Array = []
+	for c in classes:
+		for i in weights.get(c.id, 1):
+			bag.append(c)
+	deploy(u, best, bag.pick_random())
+
+func on_death(u: Soldier, attacker: Soldier) -> void:
+	if not over:
+		tickets[u.team] = maxi(tickets[u.team] - 1, 0)
+	if attacker and attacker != u:
+		if attacker.team != u.team:
+			attacker.kills += 1
+			attacker.score += 3 if u.is_hero else 1
+		else:
+			attacker.score -= 1
+		kill_feed.emit("%s  ▸  %s" % [attacker.display_name, u.display_name])
+	if u.is_hero:
+		message.emit("%s has fallen." % u.class_data.name)
+		u.is_hero = false
+		u.score = 0
+	_respawns[u] = float(config.respawn)
+
+func say_to(u: Soldier, text: String) -> void:
+	if u == player:
+		message.emit(text)
+
+func on_post_captured(p: CommandPost) -> void:
+	for u in units:
+		if u.alive and u.team == p.owner_team and u.global_position.distance_to(p.global_position) < CommandPost.RADIUS + 1.0:
+			u.captures += 1
+			u.score += 3
+	message.emit("%s captured %s" % [DB.factions[config.factions[p.owner_team]].name, p.post_name])
+	if player:
+		Sfx.play_ui("capture" if p.owner_team == player.team else "lost")
+
+func on_post_neutralised(p: CommandPost, old: int) -> void:
+	message.emit("%s lost %s" % [DB.factions[config.factions[old]].short, p.post_name])
+
+func on_vehicle_destroyed(v: Vehicle) -> void:
+	vehicles.erase(v)
+	for slot in _vehicle_slots:
+		if slot.vehicle == v:
+			slot.vehicle = null
+			slot.timer = float(v.def.respawn)
+	v.queue_free()
+
+## Vehicles belong to whoever holds their command post.
+func _update_vehicle_spawns(delta: float) -> void:
+	for slot in _vehicle_slots:
+		var d: Dictionary = slot.data
+		var post: CommandPost = posts[int(d.post)]
+		var v: Vehicle = slot.vehicle
+		if v != null:
+			var abandoned: bool = v.is_empty() and v.idle_time > 40.0 and v.position.distance_to(v.home) > 6.0
+			var stale: bool = v.is_empty() and post.owner_team != v.team
+			if abandoned or stale:
+				vehicles.erase(v)
+				slot.vehicle = null
+				slot.timer = 4.0
+				v.queue_free()
+			continue
+		slot.timer -= delta
+		if slot.timer > 0.0 or post.owner_team < 0:
+			continue
+		var x: float = post.position.x + float(d.offset[0])
+		var z: float = post.position.z + float(d.offset[1])
+		v = Vehicle.new()
+		v.game = self
+		add_child(v)
+		v.setup(d.kind, config.factions[post.owner_team], post.owner_team)
+		v.position = Vector3(x, map.height_at(x, z) + 0.2, z)
+		v.home = v.position
+		v.set_heading(PI if post.position.z < 0.0 else 0.0)
+		slot.vehicle = v
+		vehicles.append(v)
+
+func explode(pos: Vector3, radius: float, damage: float, attacker: Soldier, team: int) -> void:
+	effects.burst(pos, Color("#ffa030"), 30, radius * 2.0)
+	Sfx.play_at("explosion", pos)
+	for u in units:
+		if u.alive and u.vehicle == null and (friendly_fire or u.team != team or u == attacker):
+			var d := pos.distance_to(u.global_position + Vector3.UP)
+			if d < radius:
+				u.take_damage(damage * (1.0 - d / radius * 0.6), attacker)
+	for v in vehicles.duplicate():
+		if v.alive and (friendly_fire or v.team != team):
+			var d: float = pos.distance_to(v.global_position + Vector3.UP)
+			var reach: float = radius + float(v.def.size[0]) * 0.5
+			if d < reach:
+				v.take_damage(damage * (1.0 - d / reach * 0.6), attacker)
+
+func melee(u: Soldier, damage: float, reach: float) -> void:
+	var fwd := Vector3(u.aim.x, 0, u.aim.z).normalized()
+	for e in units:
+		if e.alive and e.team != u.team and e.vehicle == null:
+			var to := e.global_position - u.global_position
+			if to.length() < reach and fwd.dot(to.normalized()) > 0.35:
+				e.take_damage(damage, u)
+	for v in vehicles.duplicate():
+		if v.alive and v.team != u.team and v.global_position.distance_to(u.global_position) < reach + float(v.def.size[2]) * 0.5:
+			v.take_damage(damage * 0.6, u)
+
+func repair_beam(u: Soldier, amount: float, reach: float) -> void:
+	for v in vehicles:
+		if v.team == u.team and v.global_position.distance_to(u.global_position) < reach:
+			if v.repair(amount):
+				effects.burst(v.global_position + Vector3(0, 1.6, 0), Color("#60ffff"), 5, 3.0)
+				return
+
+func run_over(v: Vehicle) -> void:
+	var d := v.driver()
+	for u in units:
+		if u.alive and u.vehicle == null and u.team != v.team and u.global_position.distance_to(v.global_position) < float(v.def.size[0]) * 0.6 + 0.4:
+			u.take_damage(200.0, d)
+
+func drop_pickup(pos: Vector3, _kind: String) -> void:
+	var p := Pickup.new()
+	p.game = self
+	p.position = Vector3(pos.x, map.height_at(pos.x, pos.z), pos.z)
+	_pickups.add_child(p)
+
+func _physics_process(delta: float) -> void:
+	if map == null:
+		return
+	_drive_bots(delta)
+	if over:
+		return
+	elapsed += delta
+	_tick_posts(delta)
+	_update_vehicle_spawns(delta)
+	for u in _respawns.keys():
+		_respawns[u] -= delta
+		if _respawns[u] <= 0.0 and u.brain:
+			_spawn_bot(u)
+	_check_victory(delta)
+
+## Each bot thinks roughly five times a second, a slice per tick.
+func _drive_bots(delta: float) -> void:
+	var n := units.size()
+	if n == 0 or over:
+		return
+	var slice := maxi(int(ceil(n / 12.0)), 1)
+	for i in slice:
+		_think_i = (_think_i + 1) % n
+		var u := units[_think_i]
+		if u.brain and u.alive:
+			u.brain.think(delta * n / slice)
+	for u in units:
+		if u.brain and u.alive:
+			u.brain.act(delta)
+
+func _tick_posts(delta: float) -> void:
+	for p in posts:
+		var count := [0, 0]
+		for u in units:
+			if u.alive and Vector2(u.global_position.x - p.position.x, u.global_position.z - p.position.z).length() < CommandPost.RADIUS:
+				if u.vehicle == null or u.vehicle.kind != "saucer":
+					count[u.team] += 1
+		p.tick(delta, count[0], count[1])
+
+func _check_victory(delta: float) -> void:
+	for t in 2:
+		# Holding the majority of posts drains the enemy's reinforcements.
+		if owned_posts(t).size() * 2 > posts.size():
+			_bleed[1 - t] += delta
+			if _bleed[1 - t] >= 4.0:
+				_bleed[1 - t] = 0.0
+				tickets[1 - t] = maxi(tickets[1 - t] - 1, 0)
+		var alive_any := units.any(func(u): return u.team == t and u.alive)
+		var has_post := not owned_posts(t).is_empty()
+		_wiped[t] = _wiped[t] + delta if not has_post else 0.0
+		if tickets[t] <= 0 or (not has_post and (not alive_any or _wiped[t] > 30.0)):
+			over = true
+			winner = 1 - t
+			match_over.emit(winner)
+			return
+
+func awards() -> Array:
+	var out: Array = []
+	var ranked := units.duplicate()
+	for spec in [["Order of the Seven Stars (most eliminations)", "kills"], ["Banner of the Horizon (most captures)", "captures"], ["Sacred Current Citation (highest score)", "score"]]:
+		ranked.sort_custom(func(a, b): return a.get(spec[1]) > b.get(spec[1]))
+		if ranked.size() and ranked[0].get(spec[1]) > 0:
+			out.append("%s: %s (%d)" % [spec[0], ranked[0].display_name, ranked[0].get(spec[1])])
+	return out

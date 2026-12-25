@@ -1,0 +1,101 @@
+class_name SpawnScreen
+extends PanelContainer
+## Class and command-post selection.
+
+signal deploy_requested(post: CommandPost, data: Dictionary, hero: bool)
+
+var game: Game
+var class_index := 0
+var hero := false
+var post_index := -1
+var _classes: VBoxContainer
+var _map: Control
+var _status: Label
+var _deploy: Button
+var _timer := 0.0
+
+func _ready() -> void:
+	theme = Ui.theme()
+	set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	grow_horizontal = Control.GROW_DIRECTION_BOTH
+	grow_vertical = Control.GROW_DIRECTION_BOTH
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 24)
+	add_child(row)
+	_classes = VBoxContainer.new()
+	row.add_child(_classes)
+	var right := VBoxContainer.new()
+	row.add_child(right)
+	Ui.label("Select a command post", right, 18, Color("#d8b05a"))
+	_map = Control.new()
+	_map.custom_minimum_size = Vector2(380, 380)
+	_map.draw.connect(_draw_map)
+	_map.gui_input.connect(_map_input)
+	right.add_child(_map)
+	_status = Ui.label("", right, 15)
+	_deploy = Ui.button("DEPLOY", _on_deploy, right)
+
+func refresh() -> void:
+	for c in _classes.get_children():
+		c.queue_free()
+	var u := game.player
+	var f: Dictionary = DB.factions[u.faction_id]
+	Ui.label(f.name, _classes, 20, Color("#d8b05a"))
+	for i in f.classes.size():
+		var c: Dictionary = f.classes[i]
+		var locked: bool = not game.class_unlocked(u, c)
+		var text: String = c.name + ("  (score %d)" % c.unlock_score if locked else "")
+		var b := Ui.button(("▶ " if i == class_index and not hero else "") + text, func(): class_index = i; hero = false; refresh(), _classes, 330)
+		b.disabled = locked
+	var h := game.hero_data(u.team)
+	var hb := Ui.button(("▶ " if hero else "") + "HERO: " + h.name, func(): hero = true; refresh(), _classes, 330)
+	hb.disabled = not game.hero_available(u)
+	if hb.disabled:
+		hero = false
+	var chosen: Dictionary = h if hero else f.classes[class_index]
+	var names: Array = chosen.weapons.map(func(w): return DB.weapons[w].name)
+	Ui.label("%s\nHealth %d   Grenades %d" % [", ".join(names), chosen.health, chosen.grenades], _classes, 14)
+	var mine := game.owned_posts(u.team)
+	if post_index < 0 or game.posts[post_index].owner_team != u.team:
+		post_index = mine[0].index if mine.size() else -1
+
+func _to_map(p: Vector3) -> Vector2:
+	return (Vector2(p.x, p.z) / game.map.size + Vector2(0.5, 0.5)) * _map.size
+
+func _draw_map() -> void:
+	_map.draw_rect(Rect2(Vector2.ZERO, _map.size), Color("#4a4428"))
+	for b in game.map.blockers:
+		var a := _to_map(Vector3(b.position.x, 0, b.position.y))
+		_map.draw_rect(Rect2(a, b.size / game.map.size * _map.size), Color("#8a7c5c"))
+	for p in game.posts:
+		var at := _to_map(p.position)
+		_map.draw_circle(at, 11, CommandPost.COLORS[p.owner_team])
+		if p.index == post_index:
+			_map.draw_arc(at, 17, 0, TAU, 24, Color.WHITE, 3.0)
+		_map.draw_string(ThemeDB.fallback_font, at + Vector2(-90, 30), p.post_name, HORIZONTAL_ALIGNMENT_CENTER, 180, 11)
+
+func _map_input(e: InputEvent) -> void:
+	if e is InputEventMouseButton and e.pressed:
+		for p in game.posts:
+			if p.owner_team == game.player.team and e.position.distance_to(_to_map(p.position)) < 20.0:
+				post_index = p.index
+
+func _on_deploy() -> void:
+	var u := game.player
+	if post_index < 0 or game.respawn_left(u) > 0.0:
+		return
+	var data: Dictionary = game.hero_data(u.team) if hero else DB.factions[u.faction_id].classes[class_index]
+	deploy_requested.emit(game.posts[post_index], data, hero)
+
+func _process(delta: float) -> void:
+	if not visible or game.player == null:
+		return
+	_map.queue_redraw()
+	_timer -= delta
+	if _timer <= 0.0:
+		_timer = 1.0
+		if post_index < 0 or game.posts[post_index].owner_team != game.player.team:
+			refresh()
+	var left := game.respawn_left(game.player)
+	_deploy.disabled = left > 0.0 or post_index < 0
+	_status.text = "Reinforcing in %.0f…" % ceilf(left) if left > 0.0 else ("No command post held!" if post_index < 0 else game.posts[post_index].post_name)

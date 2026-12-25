@@ -1,0 +1,13 @@
+{
+ "rifle":    {"name":"Atomic Rifle","type":"ammo","damage":17,"rate":0.14,"mag":40,"reserve":160,"reload":1.8,"speed":140,"spread":1.4,"color":"#ffb040","sound":"rifle","range":75},
+ "photon":   {"name":"Photonic Rifle","type":"heat","damage":18,"rate":0.17,"heat":0.075,"cool":0.45,"speed":160,"spread":1.0,"color":"#8fd8ff","sound":"photon","range":80},
+ "emerald":  {"name":"Emerald Photonic Rifle","type":"heat","damage":18,"rate":0.17,"heat":0.075,"cool":0.45,"speed":160,"spread":1.0,"color":"#40ffa0","sound":"photon","range":80},
+ "plasma":   {"name":"Obsidian Plasma Carbine","type":"heat","damage":19,"rate":0.18,"heat":0.085,"cool":0.45,"speed":120,"spread":1.6,"color":"#e040ff","sound":"plasma","range":70},
+ "repeater": {"name":"Heavy Repeater","type":"heat","damage":12,"rate":0.08,"heat":0.045,"cool":0.35,"speed":130,"spread":3.2,"color":"#ff7030","sound":"rifle","range":55},
+ "launcher": {"name":"Atomic Launcher","type":"ammo","damage":140,"rate":1.2,"mag":1,"reserve":5,"reload":2.2,"speed":55,"spread":0.3,"splash":5.0,"color":"#ffe080","sound":"launcher","range":90},
+ "marksman": {"name":"Resonance Marksman Rifle","type":"ammo","damage":75,"rate":1.0,"mag":6,"reserve":30,"reload":2.4,"speed":320,"spread":0.1,"zoom":22,"color":"#ff5050","sound":"sniper","range":130},
+ "scatter":  {"name":"Scatter Projector","type":"ammo","damage":11,"pellets":8,"rate":0.8,"mag":8,"reserve":40,"reload":2.0,"speed":100,"spread":6.0,"life":0.3,"color":"#ffd070","sound":"launcher","range":22},
+ "pistol":   {"name":"Officer's Sidearm","type":"heat","damage":14,"rate":0.28,"heat":0.11,"cool":0.6,"speed":130,"spread":1.2,"color":"#fff0a0","sound":"photon","range":45},
+ "repair":   {"name":"Repair Projector","type":"repair","damage":0,"repair":12,"rate":0.12,"range":7,"color":"#60ffff","sound":"repair"},
+ "blade":    {"name":"Resonance Blade","type":"melee","damage":90,"rate":0.45,"range":3.2,"color":"#60ffb0","sound":"blade"}
+}

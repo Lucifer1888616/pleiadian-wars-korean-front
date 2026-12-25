@@ -1,0 +1,8 @@
+{
+ "moshe":{"name":"Prophet Moshe Reed","canon":false,"health":420,"speed":8.2,"weapons":["blade","emerald"],"grenades":0,"ability":"harmonic_heal","unlock_score":15,"duration":90,
+   "colors":{"uniform":"#f0ece0","armor":"#108860","skin":"#d8b090","accent":"#f0c040","glow":"#40ffa0"},"helmet":"nemes"},
+ "aelion":{"name":"Commander Aelion Vaelor","canon":true,"health":450,"speed":8.6,"weapons":["blade","photon"],"grenades":0,"ability":"resonance_pulse","unlock_score":15,"duration":90,
+   "colors":{"uniform":"#e8ecf2","armor":"#90a8d0","skin":"#f0d2b8","accent":"#d8e8ff","glow":"#80c8ff"},"helmet":"crest"},
+ "khar_zevan":{"name":"General Khar'Zevan","canon":true,"health":460,"speed":7.8,"weapons":["blade","plasma"],"grenades":2,"ability":"resonance_pulse","unlock_score":15,"duration":90,
+   "colors":{"uniform":"#181420","armor":"#601828","skin":"#4a8050","accent":"#e05030","glow":"#ff3050"},"helmet":"reptile"}
+}
