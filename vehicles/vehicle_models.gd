@@ -17,12 +17,7 @@ static func build(kind: String, look: String, c: Dictionary) -> Dictionary:
 		"saucer":
 			_saucer(look, c, out)
 		"turret":
-			var v := Color(c.vehicle)
-			var d := v.darkened(0.45)
-			out.turret_y = 1.2
-			out.hull = [["cyl", Vector3(0, 0.35, 0), Vector3(1.0, 0.7, 8), d], ["cyl", Vector3(0, 0.9, 0), Vector3(0.45, 0.5, 8), v]]
-			out.top = [["box", Vector3(0, 0.25, 0.2), Vector3(1.3, 0.7, 1.0), v], ["box", Vector3(0, 0.55, -0.32), Vector3(0.5, 0.15, 0.1), Color(c.glow), Vector3.ZERO, "glow"]]
-			out.barrel = [["cyl", Vector3(0, 0, -1.5), Vector3(0.16, 3.0, 8), d, Vector3(90, 0, 0)]]
+			_turret(look, c, out)
 		"relay":
 			var d := Color(c.vehicle).darkened(0.45)
 			var g := Color(c.glow)
@@ -82,6 +77,81 @@ static func _cone(list: Array, at: Vector3, r: float, h: float, color: Color, ro
 static func _gun(list: Array, x: float, y: float, r: float, length: float, color: Color, muzzle: Color) -> void:
 	_cyl(list, Vector3(x, y, -length * 0.5), r, length, color, Vector3(90, 0, 0), "metal", 8)
 	_cyl(list, Vector3(x, y, -length), r * 1.5, 0.22, muzzle, Vector3(90, 0, 0), "metal", 8)
+
+# ------------------------------------------------------------------- turrets
+
+static func _turret(look: String, c: Dictionary, out: Dictionary) -> void:
+	var v := Color(c.vehicle)
+	var d := v.darkened(0.45)
+	var a := Color(c.accent)
+	var g := Color(c.glow)
+	var hull: Array = out.hull
+	var top: Array = out.top
+	var barrel: Array = out.barrel
+	out.turret_y = 1.2
+	# a ring of sandbags and a splayed mounting, common to every army
+	for i in 14:
+		var ang := TAU * i / 14.0
+		if absf(wrapf(ang - PI * 0.5, -PI, PI)) < 0.5:
+			continue
+		for course in 2:
+			var at := Vector3(cos(ang + course * 0.22) * 1.55, 0.14 + course * 0.24, sin(ang + course * 0.22) * 1.55)
+			var along := Vector3(-sin(ang), 0, cos(ang)) * 0.33
+			_loft(hull, Vector3.ZERO, Color("#9a8862").darkened(0.08 * (i % 3)), [[at - along, 0.05], [at - along * 0.6, 0.16], [at + along * 0.6, 0.16], [at + along, 0.05]], 8, "cloth")
+	for k in 3:
+		var ang := TAU * k / 3.0 + PI / 6.0
+		_rod(hull, Vector3(0, 0.55, 0), Vector3(cos(ang) * 1.15, 0.08, sin(ang) * 1.15), 0.1, d)
+		_cyl(hull, Vector3(cos(ang) * 1.15, 0.06, sin(ang) * 1.15), 0.22, 0.1, d, Vector3.ZERO, "metal")
+	_cyl(hull, Vector3(0, 0.75, 0), 0.34, 0.7, v)
+	_cyl(hull, Vector3(0, 1.12, 0), 0.55, 0.12, d, Vector3.ZERO, "metal", 14)
+	match look:
+		"pleiadian":
+			# a floating crystal emitter between two silver arms
+			for x in [-0.55, 0.55]:
+				_rod(top, Vector3(x, 0.0, 0.2), Vector3(x * 0.8, 0.75, -0.2), 0.07, a)
+			_ball(top, Vector3(0, 0.55, 0.1), 0.36, 0.42, g.lightened(0.35), "glow")
+			for i in 7:
+				var ang := TAU * i / 7.0
+				_cone(top, Vector3(cos(ang) * 0.55, 0.55 + sin(ang) * 0.55, 0.1), 0.07, 0.35, g.lightened(0.5), Vector3(0, 0, rad_to_deg(ang) - 90), "metal", 5)
+			_gun(barrel, 0.0, 0.25, 0.09, 2.4, a, g)
+		"minhapi":
+			# a gilded solar lance before its disc
+			_box(top, Vector3(0, 0.3, 0.2), Vector3(0.9, 0.55, 0.8), v)
+			_cyl(top, Vector3(0, 0.75, 0.62), 0.62, 0.09, a, Vector3(90, 0, 0), "metal", 20)
+			_cyl(top, Vector3(0, 0.75, 0.56), 0.3, 0.09, Color("#ff9030"), Vector3(90, 0, 0), "glow", 16)
+			for x in [-0.55, 0.55]:
+				_box(top, Vector3(x, 0.3, -0.1), Vector3(0.12, 0.8, 0.5), a, Vector3(0, 0, -x * 20), "metal")
+			_gun(barrel, 0.0, 0.0, 0.12, 2.5, a, g)
+		"kharzathi":
+			# a black pod with a single eye and spines
+			_loft(top, Vector3(0, 0.35, 0), v, [[Vector3(0, 0, -0.75), 0.18], [Vector3(0, 0, -0.35), 0.55], [Vector3(0, 0, 0.3), 0.62], [Vector3(0, 0, 0.85), 0.15]], 10)
+			_ball(top, Vector3(0, 0.55, -0.55), 0.16, 0.12, g, "glow")
+			for i in 4:
+				_cone(top, Vector3(0, 0.9, -0.2 + i * 0.27), 0.11, 0.55, a, Vector3(25, 0, 0))
+			for x in [-0.6, 0.6]:
+				_cone(top, Vector3(x, 0.35, 0.1), 0.14, 0.7, a, Vector3(0, 0, -x * 140))
+				_gun(barrel, x * 0.5, -0.1, 0.09, 1.9, d, a)
+		"rok":
+			# four heavy machine guns behind a split shield
+			for x in [-0.55, 0.55]:
+				_box(top, Vector3(x, 0.45, -0.3), Vector3(0.55, 0.95, 0.08), v, Vector3(0, -x * 25, 0))
+			_box(top, Vector3(0, 0.3, 0.25), Vector3(0.7, 0.45, 0.8), d)
+			for x in [-0.22, 0.22]:
+				for y in [-0.08, 0.2]:
+					_gun(barrel, x, y, 0.045, 1.9, d, d)
+				_box(top, Vector3(x * 2.4, 0.2, 0.35), Vector3(0.28, 0.35, 0.4), v.darkened(0.25))
+			_cyl(top, Vector3(0, 0.85, 0.45), 0.26, 0.06, d, Vector3(75, 0, 0), "metal", 12)
+		_:
+			# twin anti-aircraft cannon with a sloped shield, drum magazines and a seat
+			for x in [-0.6, 0.6]:
+				_prism(top, Vector3(x, 0.0, -0.25), 0.55, v, [Vector2(-0.3, 0.0), Vector2(-0.05, 1.0), Vector2(0.06, 1.0), Vector2(-0.16, 0.0)])
+				_cyl(top, Vector3(x * 0.72, 0.42, 0.15), 0.24, 0.2, d, Vector3(0, 0, 90), "metal", 14)
+				_cyl(top, Vector3(x * 1.45, 0.38, 0.0), 0.16, 0.05, Color("#d81818"), Vector3(90, 0, 0), "paint", 5)
+			_box(top, Vector3(0, 0.25, 0.2), Vector3(0.55, 0.4, 0.9), d, Vector3.ZERO, "metal")
+			_rod(top, Vector3(0, 0.1, 0.65), Vector3(0, -0.15, 1.05), 0.05, d)
+			_box(top, Vector3(0, -0.12, 1.1), Vector3(0.45, 0.08, 0.35), Color("#4a3420"), Vector3.ZERO, "leather")
+			for x in [-0.2, 0.2]:
+				_gun(barrel, x, 0.0, 0.07, 2.6, d, d)
 
 # ------------------------------------------------------------------- walkers
 

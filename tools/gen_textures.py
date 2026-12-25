@@ -479,3 +479,32 @@ heat = np.clip((1 - r) * 1.5 + (puff - 0.5), 0, 1)
 sprite("fx_fire", np.dstack([np.clip(heat * 2.2, 0, 1), np.clip(heat * 1.6 - 0.25, 0, 1), np.clip(heat * 2.0 - 1.25, 0, 1)]), np.clip(heat * 1.9 - 0.15, 0, 1))
 sprite("fx_blob", one * 0, np.clip((1 - r) * 1.6, 0, 1) * 0.55)
 print("painted maps written")
+
+# ------------------------------------------------------- foliage and flag cards
+def card(size=128):
+    return Image.new("RGBA", (size, size), (255, 255, 255, 0))
+
+# a pine bough: a twig with many needle sprays, stem at the left edge
+im = card(); d = ImageDraw.Draw(im)
+d.line([(0, 64), (112, 66)], fill=(120, 92, 70, 255), width=4)
+for k in range(230):
+    x = random.uniform(2, 116)
+    spread = 46 * (1 - x / 140.0)
+    side = random.choice((-1, 1))
+    end = (x + random.uniform(8, 22), 65 + side * random.uniform(4, spread))
+    v = random.randint(150, 255)
+    d.line([(x, 65), end], fill=(v, v, v, 255), width=3)
+im.save("assets/textures/needles.png")
+
+# a clump of broad leaves
+im = card(); d = ImageDraw.Draw(im)
+for k in range(150):
+    a = random.uniform(0, 6.283); r = 56 * math.sqrt(random.random())
+    x, y = 64 + r * math.cos(a), 64 + r * math.sin(a)
+    t = random.uniform(0, 6.283); v = int(random.uniform(150, 255) * (1.0 - 0.25 * (y / 128.0)))
+    tip = (x + 11 * math.cos(t), y + 11 * math.sin(t)); tail = (x - 11 * math.cos(t), y - 11 * math.sin(t))
+    l = (x + 5 * math.cos(t + 1.57), y + 5 * math.sin(t + 1.57)); rr = (x - 5 * math.cos(t + 1.57), y - 5 * math.sin(t + 1.57))
+    d.polygon([tip, l, tail, rr], fill=(v, v, v, 255))
+    d.line([tail, tip], fill=(int(v * 0.75),) * 3 + (255,), width=1)
+im.save("assets/textures/leafcard.png")
+print("cards written")

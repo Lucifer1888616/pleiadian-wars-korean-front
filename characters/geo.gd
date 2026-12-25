@@ -193,6 +193,17 @@ func prism(mat: String, c: Vector3, width: float, profile: Array, color: Color, 
 			_grid(mat, [[[at.call(side * h, mid), face, color, [0, 0, 0.0], uv.call(mid)], [at.call(side * h, mid), face, color, [0, 0, 0.0], uv.call(mid)]],
 				[[at.call(side * h, a), face, color, [0, 0, 0.0], uv.call(a)], [at.call(side * h, b), face, color, [0, 0, 0.0], uv.call(b)]]])
 
+## A flat textured card, visible from both sides. Corners run round from the
+## texture's bottom-left; `normal` sets how the light falls on it.
+func card(mat: String, corners: Array, normal: Vector3, color: Color, shade := 0.0) -> void:
+	var st := _tool(mat)
+	var uvs := [Vector2(0, 1), Vector2(1, 1), Vector2(1, 0), Vector2(0, 0)]
+	for k in [0, 1, 2, 0, 2, 3]:
+		st.set_color(color.darkened(shade) if k in [0, 3] else color)
+		st.set_normal(normal)
+		st.set_uv(uvs[k])
+		st.add_vertex(corners[k])
+
 ## One surface with the given material (used for atlas-textured models).
 func commit_with(material: Material) -> ArrayMesh:
 	var mesh := ArrayMesh.new()

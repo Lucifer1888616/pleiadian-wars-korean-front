@@ -205,6 +205,30 @@ func _ik(root: Vector3, target: Vector3, a: float, b: float, pole: Vector3, rest
 	var end := root + n * d
 	return [Quaternion(rest, (mid - root).normalized()), Quaternion(rest, (end - mid).normalized())]
 
+## A still pose for statuary: both free hands raised in blessing, no weapon,
+## full detail and no blob shadow.
+func bless() -> void:
+	animate(0.0, Vector3.ZERO, 0.0, false, -1.0, false)
+	gun.visible = false
+	for side in [-1.0, 1.0]:
+		var upper: int = B.UARM_L if side < 0 else B.UARM_R
+		var chest := skeleton.get_bone_global_pose(B.CHEST).basis.get_rotation_quaternion()
+		var out := Quaternion(Vector3.DOWN, Vector3(side * 0.75, -0.66, -0.05).normalized())
+		var raised := Quaternion(Vector3.DOWN, Vector3(side * 0.25, 0.7, -0.67).normalized())
+		_set_rot(upper, chest.inverse() * out)
+		_set_rot(upper + 1, out.inverse() * raised)
+		_set_rot(B.HAND_L if side < 0 else B.HAND_R, Quaternion.IDENTITY)
+	for bone in [B.HIPS, B.SPINE, B.CHEST, B.HEAD]:
+		_set_rot(bone, Quaternion.IDENTITY)
+	if _blob:
+		_blob.visible = false
+	for child in skeleton.get_children():
+		var mi := child as MeshInstance3D
+		if mi and mi.visibility_range_end > 0.0:
+			mi.visibility_range_end = 120.0
+		elif mi and mi.visibility_range_begin > 0.0:
+			mi.visibility_range_begin = 120.0
+
 # ------------------------------------------------------------------- ragdoll
 
 ## Start falling from the current pose with a world-space velocity.
@@ -287,7 +311,8 @@ static func _build(colors: Dictionary, helmet: String, class_id: String, look: S
 	var k := 1.12 if class_id in ["heavy", "special"] else 1.0
 	var trousers := u.darkened(0.14)
 
-	g.region = "torso"
+	# Min-Hapi wears plain linen, without a uniform's seams and pockets
+	g.region = "cloth" if goddess else "torso"
 	# torso: hips, waist, ribcage, shoulders
 	var hips := _w(B.HIPS)
 	var spine := _w(B.SPINE)

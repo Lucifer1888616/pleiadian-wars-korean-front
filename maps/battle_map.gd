@@ -168,6 +168,74 @@ func _truck(at: Vector3, rot: float) -> void:
 			_with("cloth", at, rot, "box", Vector3(mid.x * 1.02, mid.y + 0.015, -0.7 + hoop * 1.13), Vector3(a.distance_to(b) + 0.05, 0.06, 0.09), canvas.darkened(0.25), Vector3(0, 0, rad_to_deg((b - a).angle())))
 	_collider(at + Vector3(0, 1.4, 0) + turn * Vector3(0, 0, -0.2), Vector3(2.4, 2.6, 6.4), rot)
 
+## A pine with whorls of drooping needle boughs.
+func _pine(at: Vector3) -> void:
+	var snow: bool = theme.get("snow", false)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(at.x * 53.0 + at.z * 29.0)
+	var h := rng.randf_range(0.85, 1.25)
+	var bark := Color("#5c4030")
+	var leaf := Color("#3c5c34").lerp(Color("#566c34"), rng.randf())
+	_statics.tube("wood", [[at, 0.28 * h, 0.28 * h, bark], [at + Vector3(0.05, 2.6 * h, 0), 0.17 * h, 0.17 * h, bark], [at + Vector3(0, 6.6 * h, 0), 0.03, 0.03, bark]], 7)
+	# a dark core, so the trunk does not show through the crown
+	_statics.tube("foliage", [[at + Vector3(0, 2.0 * h, 0), 0.48 * h, 0.48 * h, leaf.darkened(0.45)], [at + Vector3(0, 4.0 * h, 0), 0.32 * h, 0.32 * h, leaf.darkened(0.35)], [at + Vector3(0, 6.4 * h, 0), 0.04, 0.04, leaf.darkened(0.2)]], 9, 0.3)
+	for tier in 8:
+		var y := (1.5 + tier * 0.66) * h
+		var reach := (2.4 - tier * 0.25) * h
+		var count := 11 if tier < 5 else 8
+		for k in count:
+			var a := TAU * (k + rng.randf_range(-0.3, 0.3)) / count + tier * 0.9
+			var out := Vector3(cos(a), 0, sin(a))
+			var across := out.cross(Vector3.UP) * reach * 0.72
+			var root := at + Vector3(0, y + rng.randf_range(-0.12, 0.12), 0)
+			var tip := root + out * reach - Vector3(0, reach * rng.randf_range(0.22, 0.45), 0)
+			var c := leaf.darkened(0.2 * rng.randf()).lightened(tier * 0.02)
+			if snow and tier % 2 == 1:
+				c = c.lerp(Color("#eef4fc"), 0.65)
+			_statics.card("needles", [root - across * 0.25, tip - across, tip + across, root + across * 0.25], (Vector3.UP + out * 0.5).normalized(), c, 0.3)
+	# the leader at the top
+	for a in [0.0, PI * 0.5]:
+		var side := Vector3(cos(a), 0, sin(a)) * 0.55 * h
+		var foot := at + Vector3(0, 6.0 * h, 0)
+		_statics.card("needles", [foot - side, foot + Vector3(0, 1.3 * h, 0) - side * 0.1, foot + Vector3(0, 1.3 * h, 0) + side * 0.1, foot + side], Vector3.UP, leaf)
+	_collider(at + Vector3(0, 1.3, 0), Vector3(0.6, 2.6, 0.6))
+
+## A broadleaf tree: forked limbs carrying clusters of leaf cards.
+func _broadleaf(at: Vector3) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(at.x * 71.0 + at.z * 43.0)
+	var h := rng.randf_range(0.85, 1.25)
+	var bark := Color("#54402e")
+	var leaf := Color("#66803a").lerp(Color("#a08c30"), rng.randf())
+	var fork := at + Vector3(rng.randf_range(-0.15, 0.15), 2.2 * h, rng.randf_range(-0.15, 0.15))
+	_statics.tube("wood", [[at, 0.38 * h, 0.38 * h, bark], [at.lerp(fork, 0.4), 0.25 * h, 0.25 * h, bark], [fork, 0.2 * h, 0.2 * h, bark]], 8)
+	for limb in 5:
+		var a := TAU * limb / 5.0 + rng.randf()
+		var end := fork + Vector3(cos(a) * rng.randf_range(0.9, 1.9), rng.randf_range(1.0, 2.6), sin(a) * rng.randf_range(0.9, 1.9)) * h
+		if limb == 4:
+			end = fork + Vector3(0, 3.0 * h, 0)
+		_statics.tube("wood", [[fork, 0.14 * h, 0.14 * h, bark], [fork.lerp(end, 0.55) + Vector3(0, 0.25, 0), 0.08, 0.08, bark], [end, 0.025, 0.025, bark]], 5)
+		for clump in 9:
+			var centre := end + Vector3(rng.randf_range(-1, 1), rng.randf_range(-0.6, 0.8), rng.randf_range(-1, 1)) * h * 0.85
+			var turn := Basis.from_euler(Vector3(rng.randf_range(-0.9, 0.9), rng.randf() * TAU, rng.randf_range(-0.5, 0.5)))
+			var half := rng.randf_range(0.55, 0.85) * h
+			var c := leaf.darkened(clampf((end.y - centre.y) * 0.18 + rng.randf() * 0.15, 0.0, 0.4))
+			_statics.card("leafcard", [centre + turn * Vector3(-half, -half, 0), centre + turn * Vector3(half, -half, 0),
+				centre + turn * Vector3(half, half, 0), centre + turn * Vector3(-half, half, 0)], (centre - fork).normalized().lerp(Vector3.UP, 0.5).normalized(), c)
+	_collider(at + Vector3(0, 1.4, 0), Vector3(0.6, 2.8, 0.6))
+
+## Min-Hapi in stone and paint: the same figure as her battlefield manifestation,
+## so her seven arms and regalia never differ.
+func _statue(at: Vector3, rot: float) -> void:
+	var d: Dictionary = DB.heroes.minhapi
+	var model := SoldierModel.new()
+	add_child(model)
+	model.setup(d.name, d.colors, d.helmet, "hero", str(d.look), int(d.get("variant", 0)))
+	model.bless()
+	model.position = at
+	model.rotation.y = deg_to_rad(rot) + PI
+	model.scale = Vector3.ONE * 2.6
+
 ## Flat battle area, rolling hills near the border and any hills the map lists
 ## as [x, z, radius, height].
 func height_at(x: float, z: float) -> float:
@@ -569,22 +637,10 @@ func _shape_object(o: Dictionary) -> void:
 			_solid(at, rot, Vector3(0, 0.4, 0), Vector3(12, 0.8, 10), Color("#d8d0b8"), false)
 			for px in [-4.5, 4.5]:
 				_solid(at, rot, Vector3(px, 4.0, -3.0), Vector3(1.4, 7.0, 1.4), Color("#d8d0b8"))
-				_part(at, rot, "cone", Vector3(px, 8.2, -3.0), Vector3(1.1, 1.6, 4), gold)
-			_part(at, rot, "cyl", Vector3(0, 6.0, -4.0), Vector3(2.2, 0.3, 18), gold, Vector3(90, 0, 0))
-			# The seven-armed figure of Min-Hapi.
-			_part(at, rot, "cone", Vector3(0, 2.4, -3.0), Vector3(1.3, 3.4, 10), Color("#f0ece0"))
-			_part(at, rot, "box", Vector3(0, 4.2, -3.0), Vector3(1.0, 1.4, 0.6), emerald)
-			_part(at, rot, "ball", Vector3(0, 5.4, -3.0), Vector3(0.45, 0.5, 0), emerald)
-			_part(at, rot, "ball", Vector3(0, 5.3, -2.8), Vector3(0.5, 0.75, 0), Color("#101010"))
-			_part(at, rot, "ball", Vector3(0, 5.45, -2.6), Vector3(0.36, 0.42, 0), emerald)
-			for ex in [-0.13, 0.13]:
-				_part(at, rot, "ball", Vector3(ex, 5.5, -2.24), Vector3(0.06, 0.05, 0), Color("#ffd040"))
-			_part(at, rot, "cone", Vector3(0, 6.4, -2.9), Vector3(0.35, 1.3, 8), gold)
-			for i in 7:
-				var ang := -30.0 + i * 40.0
-				var dir := Vector3(cos(deg_to_rad(ang)), sin(deg_to_rad(ang)), 0)
-				_part(at, rot, "box", Vector3(0, 4.3, -3.2) + dir * 1.3, Vector3(2.0, 0.22, 0.22), emerald, Vector3(0, 0, ang))
-				_part(at, rot, "ball", Vector3(0, 4.3, -3.2) + dir * 2.4, Vector3(0.2, 0.2, 0), gold)
+				_with("metal", at, rot, "cone", Vector3(px, 8.2, -3.0), Vector3(1.1, 1.6, 4), gold)
+			_with("metal", at, rot, "cyl", Vector3(0, 6.0, -4.0), Vector3(2.2, 0.3, 18), gold, Vector3(90, 0, 0))
+			_solid(at, rot, Vector3(0, 1.05, -3.0), Vector3(2.6, 0.5, 2.0), Color("#b8ac90"), false)
+			_statue(at + Basis(Vector3.UP, deg_to_rad(rot)) * Vector3(0, 1.3, -3.0), rot)
 		"sanctuary":
 			var ice := Color("#b8e0f8")
 			_solid(at, rot, Vector3(0, 0.3, 0), Vector3(10, 0.6, 10), Color("#e0e4ea"), false)
@@ -639,18 +695,7 @@ func _shape_object(o: Dictionary) -> void:
 			_sandbags(at, rot)
 			_crate(at, rot, Vector3(2.5, 0.6, 0.2), 1.2, Color("#6c6c44"))
 		"tree":
-			var bark := Color("#4c3828")
-			var h := 0.85 + 0.4 * absf(sin(x * 1.3 + z))
-			var leaf := Color("#4c6428").lerp(Color("#8c7c28"), absf(sin(x * 0.17 - z * 0.23)))
-			var crown := at + Vector3(0, 4.0 * h, 0)
-			_statics.tube("wood", [[at, 0.36 * h, 0.36 * h, bark], [at + Vector3(0.1, 1.6 * h, 0), 0.22 * h, 0.22 * h, bark], [crown, 0.1, 0.1, bark]], 8)
-			for k in 5:
-				var ang := TAU * k / 5.0 + x
-				var reach := Vector3(cos(ang) * 1.5, 0.3 + 0.5 * sin(k * 2.3), sin(ang) * 1.5) * h
-				_statics.tube("wood", [[at + Vector3(0, 2.3 * h, 0), 0.12, 0.12, bark], [crown + reach * 0.8, 0.04, 0.04, bark]], 5)
-				_statics.ellipsoid("foliage", crown + reach, Vector3(1.25, 0.9, 1.25) * h, leaf.darkened(0.12 * (k % 3)), [0, 0, 0.0], 6, 10, 0.28)
-			_statics.ellipsoid("foliage", crown + Vector3(0, 1.0 * h, 0), Vector3(1.5, 1.05, 1.5) * h, leaf.lightened(0.08), [0, 0, 0.0], 6, 11, 0.28)
-			_collider(at + Vector3(0, 1.4, 0), Vector3(0.6, 2.8, 0.6))
+			_broadleaf(at)
 		"bush":
 			var leaf := Color("#46592a").lerp(Color("#76682c"), absf(sin(x + z * 0.7)))
 			if theme.get("snow", false):
@@ -786,19 +831,7 @@ func _shape_object(o: Dictionary) -> void:
 				cars.append(["box", Vector3(c * 7.0, 1.8, 0), Vector3(5.6, 0.8, 3.06), Color("#ffe8a0")])
 			Meshes.instance(Meshes.build(cars), _train)
 		"pine":
-			var snow: bool = theme.get("snow", false)
-			var h := 0.85 + 0.35 * absf(sin(x * 1.7 + z * 0.9))
-			var bark := Color("#5c4030")
-			var leaf := Color("#33522c").lerp(Color("#4c6430"), absf(sin(x * 0.31 + z)))
-			_statics.tube("wood", [[at, 0.3 * h, 0.3 * h, bark], [at + Vector3(0.05, 2.4 * h, 0), 0.19 * h, 0.19 * h, bark], [at + Vector3(0, 6.2 * h, 0), 0.03, 0.03, bark]], 8)
-			for i in 6:
-				var y := (1.7 + i * 0.82) * h
-				var r := (2.15 - i * 0.3) * h
-				var c := leaf.lightened(i * 0.025)
-				_statics.tube("foliage", [[at + Vector3(0, y, 0), r, r, c.darkened(0.35)], [at + Vector3(0, y + 0.22 * h, 0), r * 0.78, r * 0.78, c], [at + Vector3(0, y + 1.25 * h, 0), 0.04, 0.04, c.lightened(0.08)]], 13, 0.22)
-				if snow and i % 2 == 1:
-					_statics.tube("plaster", [[at + Vector3(0, y + 0.28 * h, 0), r * 0.76, r * 0.76, Color("#e8eef8")], [at + Vector3(0, y + 1.0 * h, 0), 0.08, 0.08, Color("#f4f8ff")]], 13, 0.22)
-			_collider(at + Vector3(0, 1.3, 0), Vector3(0.6, 2.6, 0.6))
+			_pine(at)
 
 ## Painted mountain ranges standing beyond the play area, hazed with distance.
 func _horizon() -> void:

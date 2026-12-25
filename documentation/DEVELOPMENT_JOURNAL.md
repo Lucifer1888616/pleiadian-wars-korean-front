@@ -321,3 +321,15 @@ Direction: "Make it slower." Tactical pace only; Arcade is unchanged.
 
 418 checks pass. The 32-soldier test battle ran 244 s (was 155–174 s) at about 0.5 casualties per second.
 Mission probe: 14 wins of 15, 34 s to 3½ min; one loss in mission 2 when the held post was overrun.
+
+## Entry 14 — 2026-12-25: trees, command posts, turrets, statue
+
+Direction: keep improving models.
+
+- Pines and broadleaf trees built from alpha-cut needle and leaf cards on real trunks and limbs.
+- Command posts are sandbagged signals positions; a waving flag climbs the mast with capture progress.
+- One turret design per faction, inside a sandbag ring.
+- The shrine statue is now the Min-Hapi battlefield model itself, so her seven arms and regalia match. Her
+  linen no longer borrows the uniform texture.
+
+418 checks pass. Frame time unchanged within measurement (software OpenGL, ~105–118 ms for Kaesong, 64 units).

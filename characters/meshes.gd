@@ -28,7 +28,16 @@ static func material(key := "default") -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.vertex_color_use_as_albedo = true
 	m.vertex_color_is_srgb = true
-	if key == "glow":
+	if key in ["needles", "leafcard"]:
+		m.albedo_texture = load("res://assets/textures/%s.png" % key)
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+		m.alpha_scissor_threshold = 0.45
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		m.roughness = 1.0
+		if classic:
+			m.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
+			m.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	elif key == "glow":
 		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	else:
 		var s: Array = SURFACES.get(key, SURFACES.default)
