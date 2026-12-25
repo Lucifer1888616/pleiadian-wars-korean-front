@@ -217,3 +217,217 @@ for _ in range(46):
     d.polygon([(x - 4, 128), (x + 4, 128), (x + lean, top)], fill=(v, v, v, 255))
 blade.save("assets/textures/blades.png")
 print("textures written")
+
+# ------------------------------------------------------ PS2-style painted maps
+# Character atlas: mid grey (128) leaves the vertex colour unchanged, darker
+# paint shades it and lighter paint highlights it (a 2x modulate, as on PS2).
+from PIL import ImageFilter
+ATLAS = Image.new("RGB", (512, 512), (128, 128, 128))
+
+def region(x, y, size, base=128, grain=7):
+    a = np.full((size, size), base, float) + (rng.random((size, size)) - 0.5) * grain * 2
+    return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), "L")
+
+def shade(img, top=1.14, bottom=0.82, sides=0.12):
+    """Baked light: brighter above, darker below and under the arms."""
+    a = np.asarray(img, float)
+    h, w = a.shape
+    a *= np.linspace(top, bottom, h)[:, None]
+    u = np.arange(w) / w
+    a *= 1.0 - sides * (np.cos(u * 4 * np.pi) * 0.5 + 0.5)
+    return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), "L")
+
+def folds(d, size, count, vertical=False):
+    for _ in range(count):
+        x, y = random.randrange(size), random.randrange(size)
+        length = random.randint(size // 8, size // 3)
+        for off, tone in ((0, 88), (3, 172)):
+            if vertical:
+                d.line([(x + off, y), (x + off + random.randint(-6, 6), y + length)], fill=tone, width=3)
+            else:
+                d.line([(x, y + off), (x + length, y + off + random.randint(-6, 6))], fill=tone, width=3)
+
+def soften(img, r=1.0):
+    return img.filter(ImageFilter.GaussianBlur(r))
+
+def put(img, x, y):
+    ATLAS.paste(img.convert("RGB"), (x, y))
+
+# torso: u = 0.75 is the chest, u = 0.25 the back
+t = region(0, 0, 128); d = ImageDraw.Draw(t)
+folds(d, 128, 16)
+t = soften(t, 1.6); d = ImageDraw.Draw(t)
+for x in (0, 32, 64, 127):
+    d.line([(x, 0), (x, 128)], fill=80, width=2)
+d.line([(96, 0), (96, 128)], fill=76, width=2); d.line([(99, 0), (99, 128)], fill=168, width=2)
+for y in range(16, 110, 18):
+    d.ellipse([92, y, 100, y + 8], fill=200, outline=60)
+for x in (70, 106):
+    d.rectangle([x, 34, x + 18, 60], outline=72, width=2)
+    d.polygon([(x - 1, 34), (x + 19, 34), (x + 9, 44)], fill=104, outline=64)
+    d.ellipse([x + 7, 38, x + 11, 42], fill=196)
+d.line([(78, 0), (96, 18), (114, 0)], fill=70, width=4)
+d.rectangle([0, 112, 128, 120], fill=92)
+put(shade(t), 256, 0)
+
+# trousers
+t = region(0, 0, 128); d = ImageDraw.Draw(t)
+folds(d, 128, 14); folds(d, 128, 8, True)
+t = soften(t, 1.4); d = ImageDraw.Draw(t)
+for x in (0, 64, 127):
+    d.line([(x, 0), (x, 128)], fill=82, width=2)
+for y in (58, 66, 74):
+    d.arc([80, y - 8, 112, y + 8], 10, 170, fill=78, width=3)
+d.rectangle([4, 26, 24, 54], outline=70, width=2); d.line([(4, 34), (24, 34)], fill=66, width=2)
+d.rectangle([0, 110, 128, 128], fill=100)
+put(shade(t, 1.1, 0.8, 0.1), 384, 0)
+
+# sleeve with elbow creases and a cuff
+t = region(0, 0, 128); d = ImageDraw.Draw(t)
+folds(d, 128, 9)
+for y in (56, 63, 70, 77):
+    d.line([(random.randint(0, 30), y), (random.randint(80, 128), y + random.randint(-7, 7))], fill=82, width=3)
+    d.line([(random.randint(0, 30), y + 3), (random.randint(80, 128), y + 3)], fill=170, width=2)
+t = soften(t, 1.3); d = ImageDraw.Draw(t)
+d.line([(32, 0), (32, 128)], fill=78, width=2)
+d.rectangle([0, 106, 128, 128], fill=108); d.line([(0, 106), (128, 106)], fill=58, width=3)
+d.ellipse([60, 114, 68, 122], fill=190, outline=60)
+put(shade(t, 1.1, 0.86), 256, 128)
+
+# boot leather: laces, stitching, scuffs
+t = region(0, 0, 128, 124, 12); d = ImageDraw.Draw(t)
+for y in range(12, 96, 11):
+    d.line([(84, y), (108, y + 8)], fill=196, width=3); d.line([(108, y), (84, y + 8)], fill=60, width=3)
+for y in (6, 98, 116):
+    for x in range(0, 128, 8):
+        d.line([(x, y), (x + 4, y)], fill=185, width=2)
+for _ in range(60):
+    x, y = random.randrange(128), random.randrange(80, 128)
+    d.line([(x, y), (x + random.randint(2, 8), y + random.randint(-2, 2))], fill=178)
+put(shade(soften(t, 0.6), 1.2, 0.8), 384, 128)
+
+# metal: scratches, rivets, a painted highlight
+t = region(0, 0, 128, 128, 9); d = ImageDraw.Draw(t)
+for _ in range(70):
+    x, y = random.randrange(128), random.randrange(128)
+    d.line([(x, y), (x + random.randint(-14, 14), y + random.randint(-3, 3))], fill=random.choice((88, 190)))
+for x in range(10, 128, 27):
+    for y in (8, 118):
+        d.ellipse([x, y, x + 6, y + 6], fill=200, outline=70)
+a = np.asarray(t, float) * (0.82 + 0.45 * np.exp(-((np.arange(128) - 40) / 26.0) ** 2))[:, None]
+put(Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), "L"), 0, 256)
+
+t = region(0, 0, 128, 128, 16); d = ImageDraw.Draw(t); folds(d, 128, 14)
+put(shade(soften(t, 1.2)), 128, 256)
+
+t = region(0, 0, 128, 118, 10); d = ImageDraw.Draw(t)
+for row in range(0, 136, 12):
+    for x in range((row // 12 % 2) * 7 - 7, 135, 14):
+        d.ellipse([x, row, x + 14, row + 14], fill=random.randint(124, 160), outline=66)
+        d.arc([x + 3, row + 2, x + 11, row + 9], 200, 340, fill=196)
+put(shade(soften(t, 0.6), 1.15, 0.85), 256, 256)
+
+t = region(0, 0, 128, 128, 8); d = ImageDraw.Draw(t)
+for _ in range(240):
+    x = random.randrange(128); y = random.randrange(128)
+    d.line([(x, y), (x + random.randint(-5, 5), y + random.randint(12, 34))], fill=random.choice((84, 100, 165, 196)))
+put(shade(soften(t, 0.5), 1.18, 0.8), 384, 256)
+
+# pouch with flap and stud
+t = region(0, 0, 128, 128, 10); d = ImageDraw.Draw(t)
+d.rectangle([4, 4, 123, 123], outline=70, width=5)
+d.polygon([(4, 4), (123, 4), (123, 48), (64, 62), (4, 48)], fill=146, outline=60)
+d.line([(8, 52), (64, 67), (120, 52)], fill=80, width=4)
+d.ellipse([54, 40, 74, 60], fill=205, outline=58, width=3)
+put(shade(soften(t, 0.8), 1.15, 0.8, 0.0), 0, 384)
+
+# armour plate: panel lines, edge highlights, wear
+t = region(0, 0, 128, 128, 7); d = ImageDraw.Draw(t)
+for y in (30, 76, 108):
+    d.line([(0, y), (128, y)], fill=68, width=3); d.line([(0, y + 3), (128, y + 3)], fill=188, width=2)
+for x in (8, 72, 96, 120):
+    d.line([(x, 30), (x, 76)], fill=76, width=2)
+for _ in range(50):
+    x, y = random.randrange(128), random.randrange(128)
+    d.point((x, y), fill=210); d.point((x + 1, y), fill=190)
+put(shade(soften(t, 0.5), 1.25, 0.8, 0.14), 128, 384)
+
+t = region(0, 0, 128, 128, 3)
+put(t, 256, 384)
+t = region(0, 0, 128, 128, 6); d = ImageDraw.Draw(t)
+for _ in range(90):
+    x = random.randrange(128); y = random.randrange(128)
+    d.line([(x, y), (x + random.randint(-2, 2), y + random.randint(20, 60))], fill=random.choice((90, 104, 158, 172)), width=2)
+put(soften(t, 0.7), 384, 384)
+
+# face: front of the head is at u = 0.75; v runs from the crown (0) to the chin (1)
+t = region(0, 0, 256, 128, 5); d = ImageDraw.Draw(t)
+cx = 192
+for ex in (cx - 17, cx + 17):
+    d.ellipse([ex - 15, 104, ex + 15, 140], fill=108)                 # socket
+t = soften(t, 5); d = ImageDraw.Draw(t)
+for ex, side in ((cx - 17, -1), (cx + 17, 1)):
+    d.line([(ex - 13, 108), (ex, 103), (ex + 12, 107)], fill=44, width=5)   # brow
+    d.ellipse([ex - 9, 117, ex + 9, 128], fill=186)                    # eye white
+    d.line([(ex - 10, 119), (ex, 115), (ex + 10, 119)], fill=46, width=3)   # lid
+    d.ellipse([ex - 4, 117, ex + 4, 127], fill=36)                     # iris
+    d.point((ex - 1, 120), fill=230)
+    d.arc([ex - 11, 112, ex + 11, 134], 30, 150, fill=100, width=2)
+d.line([(cx - 3, 112), (cx - 4, 148)], fill=104, width=3)              # nose shading
+d.line([(cx + 3, 112), (cx + 3, 146)], fill=162, width=3)
+d.arc([cx - 11, 140, cx + 11, 158], 20, 160, fill=86, width=3)
+t = soften(t, 0.9); d = ImageDraw.Draw(t)
+for ex in (cx - 6, cx + 6):
+    d.ellipse([ex - 2, 154, ex + 2, 157], fill=54)                     # nostrils
+for y, w, tone in ((180, 16, 62), (176, 13, 104), (185, 12, 118), (192, 10, 160), (201, 14, 100)):
+    d.line([(cx - w, y), (cx + w, y)], fill=tone, width=3)             # mouth and chin
+a = np.asarray(soften(t, 0.7), float)
+yy2, xx2 = np.mgrid[0:256, 0:256]
+for ex in (cx - 30, cx + 30):                                          # cheek hollows
+    a -= 22 * np.exp(-(((xx2 - ex) / 13.0) ** 2 + ((yy2 - 170) / 30.0) ** 2))
+a[190:, :] -= np.linspace(0, 14, 66)[:, None]                          # stubble and jaw shade
+a[:, :] += (rng.random((256, 256)) - 0.5) * 6
+a = np.stack([a, a, a], 2)
+lips = np.exp(-(((xx2 - cx) / 15.0) ** 2 + ((yy2 - 181) / 6.0) ** 2))[:, :, None]
+blush = np.exp(-(((xx2 - cx) / 45.0) ** 2 + ((yy2 - 148) / 28.0) ** 2))[:, :, None]
+a += lips * np.array([10, -16, -16]) + blush * np.array([5, -4, -5])
+ATLAS.paste(Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), "RGB"), (0, 0))
+ATLAS.save("assets/textures/atlas.png")
+
+# vehicle paintwork: plates, rivets, rust runs
+h = 0.86 + (fbm(10, 5) - 0.5) * 0.34
+panel = ((xx % 128) < 3) | ((yy % 96) < 3)
+lit = ((xx % 128) == 3) | ((yy % 96) == 3) | ((xx % 128) == 4) | ((yy % 96) == 4)
+hull = np.stack([h, h, h], 2)
+hull[panel] *= 0.45
+hull[lit] *= 1.22
+for px in range(10, N, 24):
+    for py in (10, 86, 106, 182, 202):
+        r = (xx - px) ** 2 + (yy - py) ** 2
+        hull[r < 10] *= 1.25
+        hull[(r >= 10) & (r < 18) & (yy > py)] *= 0.6
+rust = np.clip((value_noise(24, 3) - 0.62) * 3, 0, 1) * np.clip(fbm(6) * 1.6 - 0.4, 0, 1)
+hull = hull * (1 - rust[:, :, None]) + np.array([0.56, 0.38, 0.22]) * rust[:, :, None]
+save("hull", hull)
+
+# effect sprites
+def radial(size=64):
+    y, x = np.mgrid[0:size, 0:size]
+    return np.sqrt((x - size / 2 + .5) ** 2 + (y - size / 2 + .5) ** 2) / (size / 2)
+
+def sprite(name, rgb, alpha):
+    a = np.dstack([np.clip(rgb, 0, 1), np.clip(alpha, 0, 1)])
+    Image.fromarray((a * 255).astype(np.uint8), "RGBA").save(f"assets/textures/{name}.png")
+
+N = 64
+r = radial(); y, x = np.mgrid[0:64, 0:64]; ang = np.arctan2(y - 31.5, x - 31.5)
+one = np.ones((64, 64, 3))
+spikes = np.clip(1 - r / (0.42 + 0.55 * np.abs(np.cos(ang * 2.5)) ** 8), 0, 1)
+sprite("fx_flash", one, spikes * 1.6 + np.clip(1 - r * 2.2, 0, 1))
+sprite("fx_glow", one, np.clip(1 - r, 0, 1) ** 2)
+puff = fbm(5, 4)
+sprite("fx_smoke", one * (0.55 + puff[:, :, None] * 0.6), np.clip((1 - r) * 1.7, 0, 1) * np.clip(puff * 2.2 - 0.45, 0, 1))
+heat = np.clip((1 - r) * 1.5 + (puff - 0.5), 0, 1)
+sprite("fx_fire", np.dstack([np.clip(heat * 2.2, 0, 1), np.clip(heat * 1.6 - 0.25, 0, 1), np.clip(heat * 2.0 - 1.25, 0, 1)]), np.clip(heat * 1.9 - 0.15, 0, 1))
+sprite("fx_blob", one * 0, np.clip((1 - r) * 1.6, 0, 1) * 0.55)
+print("painted maps written")

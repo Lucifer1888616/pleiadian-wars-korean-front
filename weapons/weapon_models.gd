@@ -4,17 +4,21 @@ class_name WeaponModels
 static var _cache := {}
 
 static func mesh(id: String, glow: Color, accent: Color) -> ArrayMesh:
-	var key := id + glow.to_html() + accent.to_html()
+	var key := id + glow.to_html() + accent.to_html() + str(DB.settings.style)
 	if _cache.has(key):
 		return _cache[key]
 	var g := Geo.new()
+	g.textured = true
+	g.region = "metal"
 	var steel := Color("#2c2c30")
 	var dark := Color("#141416")
 	var wood := Color("#6c4020")
 	var tube := func(mat: String, y: float, z0: float, z1: float, r: float, c: Color) -> void:
 		g.tube(mat, [[Vector3(0, y, z0), r, r, c], [Vector3(0, y, z1), r, r, c]], 10)
 	var part := func(mat: String, pos: Vector3, size: Vector3, c: Color, tilt := 0.0) -> void:
+		g.region = "wood" if mat == "wood" else ("boots" if mat == "leather" else "metal")
 		g.box(mat, pos, size, c, Basis(Vector3.RIGHT, tilt), 0.012)
+		g.region = "metal"
 	var grip := func() -> void:
 		part.call("leather", Vector3(0, -0.075, 0.05), Vector3(0.036, 0.11, 0.05), dark, -0.3)
 		part.call("metal", Vector3(0, -0.045, -0.005), Vector3(0.012, 0.012, 0.075), steel)
@@ -105,6 +109,10 @@ static func mesh(id: String, glow: Color, accent: Color) -> ArrayMesh:
 			g.ellipsoid("glow", Vector3(0, 0, -1.04), Vector3.ONE * 0.075, glow.lightened(0.25))
 			for side in [-1.0, 1.0]:
 				g.tube("metal", [[Vector3(side * 0.02, 0, -0.9), 0.016, 0.016, accent], [Vector3(side * 0.13, 0, -1.02), 0.014, 0.014, accent], [Vector3(side * 0.04, 0, -1.19), 0.003, 0.003, accent]], 6)
+	# glowing parts keep their own unlit material
 	var out := g.commit()
+	for i in out.get_surface_count():
+		if out.surface_get_material(i) != Meshes.material("glow"):
+			out.surface_set_material(i, Meshes.atlas_material())
 	_cache[key] = out
 	return out

@@ -64,7 +64,7 @@ finish(m, [("pine", 90, lambda x, z: abs(x) > 34 or abs(z) > 100), ("rock", 55, 
 # ---------------------------------------------------------------- Pyongyang
 m = {"id": "pyongyang", "name": "Pyongyang — City of the Atomic Dawn", "size": 240,
      "description": "A fictional monumental capital: broad avenues, atomic monuments, saucer pads and an elevated line.",
-     "theme": {"sky_top": "#40548c", "sky_horizon": "#ffc870", "ground": "#8c8880", "road": "#58565c",
+     "theme": {"sky_top": "#40548c", "sky_horizon": "#ffc870", "ground": "#b0a898", "road": "#76727a",
                "high": "#70806c", "plain": "#6c6860", "fog": "#e8b878", "sun": "#ffe0a8", "ambient": "#a0909c", "snow": False, "layers": ["paving", "dirt"]},
      "hills": [],
      "roads": [[0, -110, 0, 110, 9], [-110, 0, 110, 0, 8], [-60, -110, -60, 110, 4], [60, -110, 60, 110, 4]],

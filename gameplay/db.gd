@@ -8,7 +8,7 @@ var vehicles := {}
 var maps := {}
 var lore := {}
 var errors: PackedStringArray = []
-var settings := {"sensitivity": 1.0, "volume": 0.8, "music": 0.5, "invert_y": false, "detail": true}
+var settings := {"sensitivity": 1.0, "volume": 0.8, "music": 0.5, "invert_y": false, "style": "ps2"}
 
 func _ready() -> void:
 	load_all()
@@ -17,6 +17,10 @@ func _ready() -> void:
 	if cfg.load("user://settings.cfg") == OK:
 		for k in settings:
 			settings[k] = cfg.get_value("settings", k, settings[k])
+
+## The default look: per-vertex light, painted textures, 448-line picture.
+func ps2() -> bool:
+	return settings.style != "enhanced"
 
 func save_settings() -> void:
 	var cfg := ConfigFile.new()

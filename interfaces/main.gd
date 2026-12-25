@@ -9,10 +9,23 @@ var spawn: SpawnScreen
 var pause_panel: PanelContainer
 var debrief: PanelContainer
 var layer := CanvasLayer.new()
+var post := CanvasLayer.new()
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(layer)
+	# the picture filter sits between the 3D view and the interface
+	layer.layer = 2
+	post.layer = 1
+	add_child(post)
+	var filter := ColorRect.new()
+	filter.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	filter.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://shaders/ps2_post.gdshader")
+	filter.material = mat
+	post.add_child(filter)
+	post.visible = false
 	show_menu()
 
 func show_menu() -> void:
@@ -112,7 +125,21 @@ func _overview() -> void:
 	pc.camera.look_at(Vector3.ZERO)
 	pc.camera.fov = 70.0
 
+## 448 lines of 3D in PS2 mode; the interface stays sharp.
+func _apply_style() -> void:
+	var classic: bool = game != null and DB.ps2()
+	post.visible = classic
+	var view := get_viewport()
+	var scale := clampf(448.0 / _screen_height(), 0.35, 1.0) if classic else 1.0
+	if not is_equal_approx(view.scaling_3d_scale, scale):
+		view.scaling_3d_scale = scale
+	view.msaa_3d = Viewport.MSAA_DISABLED if classic else Viewport.MSAA_4X
+
+func _screen_height() -> float:
+	return maxf(float(get_viewport().get_visible_rect().size.y), float(DisplayServer.window_get_size().y))
+
 func _process(_delta: float) -> void:
+	_apply_style()
 	if game == null or game.player == null:
 		if game:
 			_overview()

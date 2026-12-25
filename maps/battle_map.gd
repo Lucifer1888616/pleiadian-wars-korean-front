@@ -23,9 +23,9 @@ func build(d: Dictionary) -> void:
 	_body.collision_layer = 1
 	add_child(_body)
 	_environment()
-	_terrain()
 	for o in d.get("objects", []):
 		_object(o)
+	_terrain()
 	for p in d.get("posts", []):
 		var x: float = p.pos[0]
 		var z: float = p.pos[1]
@@ -37,7 +37,7 @@ func build(d: Dictionary) -> void:
 		_snowfall()
 	nav.build(size, blockers, 0.6)
 	vehicle_nav.build(size, blockers, 2.4)
-	if DB.settings.detail and DisplayServer.get_name() != "headless":
+	if DisplayServer.get_name() != "headless":
 		_grass()
 
 ## Flat battle area, rolling hills near the border and any hills the map lists
@@ -112,7 +112,18 @@ func _environment() -> void:
 	env.fog_light_color = _tone("fog", "#d8a878")
 	env.fog_density = 0.004
 	env.fog_sky_affect = 0.15
-	env.glow_enabled = DB.settings.detail
+	env.glow_enabled = true
+	if DB.ps2():
+		# thick painted haze, as draw distance was short
+		env.fog_density = 0.0042
+		env.glow_intensity = 0.6
+		env.glow_bloom = 0.08
+		# bright, warm, saturated
+		env.ambient_light_energy = 1.25
+		env.tonemap_exposure = 1.22
+		env.tonemap_white = 1.9
+		env.adjustment_brightness = 1.02
+		env.adjustment_saturation = 1.02
 	env.glow_intensity = 0.4
 	var we := WorldEnvironment.new()
 	we.environment = env
@@ -120,10 +131,10 @@ func _environment() -> void:
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-32, 48, 0)
 	sun.light_color = _tone("sun", "#ffd8a0")
-	sun.light_energy = 1.15
-	sun.shadow_enabled = true
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if DB.settings.detail else DirectionalLight3D.SHADOW_ORTHOGONAL
-	sun.directional_shadow_max_distance = 90.0 if DB.settings.detail else 45.0
+	sun.light_energy = 1.25 if DB.ps2() else 1.15
+	sun.shadow_enabled = not DB.ps2()
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	sun.directional_shadow_max_distance = 90.0
 	add_child(sun)
 
 func _terrain() -> void:
@@ -136,6 +147,18 @@ func _terrain() -> void:
 	var tint: Array = []
 	for i in (n + 1) * (n + 1):
 		tint.append(rng.randf_range(-0.05, 0.05))
+	# Baked contact shadow around walls, buildings and cover, stamped per blocker.
+	var shade := PackedFloat32Array()
+	shade.resize((n + 1) * (n + 1))
+	for r in blockers:
+		var reach: Rect2 = r.grow(3.5)
+		var strength := 0.45 if r.size.x * r.size.y > 6.0 else 0.3
+		for i in range(maxi(ceili((reach.position.x + size * 0.5) / step), 0), mini(int((reach.end.x + size * 0.5) / step), n) + 1):
+			for j in range(maxi(ceili((reach.position.y + size * 0.5) / step), 0), mini(int((reach.end.y + size * 0.5) / step), n) + 1):
+				var at := Vector2(-size * 0.5 + i * step, -size * 0.5 + j * step)
+				var d := at.distance_to(at.clamp(r.position, r.end))
+				if d < 3.5:
+					shade[i * (n + 1) + j] = maxf(shade[i * (n + 1) + j], (1.0 - d / 3.5) * strength)
 	var vert := func(i: int, j: int) -> void:
 		var x := -size * 0.5 + i * step
 		var z := -size * 0.5 + j * step
@@ -146,6 +169,7 @@ func _terrain() -> void:
 		elif height_at(x, z) > 4.0:
 			c = _tone("high", "#68743c")
 		c = c.lightened(tint[i * (n + 1) + j]) if tint[i * (n + 1) + j] > 0 else c.darkened(-tint[i * (n + 1) + j])
+		c = c.darkened(shade[i * (n + 1) + j])
 		st.set_color(c)
 		st.set_uv2(Vector2(road, 0.0))
 		st.set_uv(Vector2(x, z) / 5.0)
@@ -165,7 +189,7 @@ func _terrain() -> void:
 	for i in 2:
 		mat.set_shader_parameter(names[i] + "_tex", load("res://assets/textures/ground_%s.png" % layers[i]))
 		mat.set_shader_parameter(names[i] + "_n", load("res://assets/textures/ground_%s_n.png" % layers[i]))
-	mat.set_shader_parameter("bump", 0.55 if DB.settings.detail else 0.0)
+	mat.set_shader_parameter("bump", 0.0 if DB.ps2() else 0.55)
 	mesh.surface_set_material(0, mat)
 	Meshes.instance(mesh, self)
 	var cs := CollisionShape3D.new()

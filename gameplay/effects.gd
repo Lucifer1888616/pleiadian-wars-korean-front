@@ -4,19 +4,99 @@ extends Node3D
 
 var _pool: Array[CPUParticles3D] = []
 var _next := 0
+var _sprites: Array = []
+var _next_sprite := 0
+static var _blob: StandardMaterial3D
+
+static func _billboard(texture: String, additive: bool) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD if additive else BaseMaterial3D.BLEND_MODE_MIX
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	m.billboard_keep_scale = true
+	m.albedo_texture = load("res://assets/textures/%s.png" % texture)
+	return m
+
+## Round contact shadow laid on the ground.
+static func blob(width: float) -> MeshInstance3D:
+	if _blob == null:
+		_blob = _billboard("fx_blob", false)
+		_blob.billboard_mode = BaseMaterial3D.BILLBOARD_DISABLED
+		_blob.render_priority = -1
+	var quad := PlaneMesh.new()
+	quad.size = Vector2(width, width)
+	quad.material = _blob
+	var mi := MeshInstance3D.new()
+	mi.mesh = quad
+	mi.position.y = 0.04
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.visibility_range_end = 60.0
+	return mi
+
+## A short-lived textured billboard that grows and fades.
+func _sprite(texture: String, additive: bool, pos: Vector3, color: Color, from: float, to: float, life: float, rise := 0.0) -> void:
+	if _sprites.is_empty():
+		return
+	var s: Dictionary = _sprites[_next_sprite]
+	_next_sprite = (_next_sprite + 1) % _sprites.size()
+	var mat: StandardMaterial3D = s.mat
+	mat.albedo_texture = load("res://assets/textures/%s.png" % texture)
+	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD if additive else BaseMaterial3D.BLEND_MODE_MIX
+	mat.albedo_color = color
+	s.node.global_position = pos
+	s.node.visible = true
+	s.merge({"age": 0.0, "life": life, "from": from, "to": to, "rise": rise, "alpha": color.a}, true)
+
+func flash(pos: Vector3, color: Color) -> void:
+	_sprite("fx_flash", true, pos, Color(color.lightened(0.5), 0.9), 0.35, 0.6, 0.07)
+
+func explosion(pos: Vector3, size: float) -> void:
+	_sprite("fx_glow", true, pos, Color(1.0, 0.8, 0.45, 0.9), size, size * 2.4, 0.25)
+	for i in 4:
+		var at := pos + Vector3(randf_range(-0.4, 0.4), randf_range(-0.1, 0.5), randf_range(-0.4, 0.4)) * size * 0.5
+		_sprite("fx_fire", true, at, Color(1, 1, 1, 0.95), size * 0.4, size * 1.3, randf_range(0.3, 0.55), 1.0)
+	for i in 5:
+		var at := pos + Vector3(randf_range(-0.6, 0.6), randf_range(0.0, 0.6), randf_range(-0.6, 0.6)) * size * 0.5
+		_sprite("fx_smoke", false, at, Color(0.3, 0.27, 0.25, 0.75), size * 0.5, size * 1.8, randf_range(1.0, 1.8), 1.6)
+
+func _process(delta: float) -> void:
+	for s in _sprites:
+		if not s.node.visible:
+			continue
+		s.age += delta
+		var t: float = s.age / s.life
+		if t >= 1.0:
+			s.node.visible = false
+			continue
+		s.node.scale = Vector3.ONE * lerpf(s.from, s.to, sqrt(t))
+		s.node.position.y += s.rise * delta
+		s.mat.albedo_color.a = s.alpha * (1.0 - t * t)
 
 func _ready() -> void:
 	if DisplayServer.get_name() == "headless":
 		return
-	var cube := BoxMesh.new()
-	cube.size = Vector3.ONE * 0.09
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var quad := QuadMesh.new()
+	quad.size = Vector2.ONE
+	for i in 90:
+		var mat := _billboard("fx_glow", true)
+		var mi := MeshInstance3D.new()
+		mi.mesh = quad
+		mi.material_override = mat
+		mi.visible = false
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mi)
+		_sprites.append({"node": mi, "mat": mat})
+	# sparks are soft additive sprites
+	var spark := QuadMesh.new()
+	spark.size = Vector2.ONE * 0.22
+	var mat := _billboard("fx_glow", true)
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	mat.vertex_color_use_as_albedo = true
-	cube.material = mat
+	spark.material = mat
 	for i in 24:
 		var p := CPUParticles3D.new()
-		p.mesh = cube
+		p.mesh = spark
 		p.emitting = false
 		p.one_shot = true
 		p.explosiveness = 1.0
@@ -40,3 +120,7 @@ func burst(pos: Vector3, color: Color, amount: int, speed: float) -> void:
 	p.initial_velocity_min = speed * 0.3
 	p.initial_velocity_max = speed
 	p.restart()
+	if amount >= 25:
+		explosion(pos, clampf(speed * 0.22, 1.2, 4.0))
+	else:
+		_sprite("fx_glow", true, pos, Color(color, 0.8), 0.3, 0.8, 0.15)

@@ -258,6 +258,7 @@ func try_fire() -> bool:
 			game.repair_beam(self, float(d.repair), float(d.range))
 		_:
 			var spread := deg_to_rad(float(d.spread)) * (0.5 if crouch else 1.0)
+			game.effects.flash(muzzle() + aim * 0.15, Color(d.get("color", "#ffd060")))
 			for i in int(d.get("pellets", 1)):
 				var dir := (aim + Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * spread).normalized()
 				game.projectiles.fire(self, muzzle(), dir, d, boost)

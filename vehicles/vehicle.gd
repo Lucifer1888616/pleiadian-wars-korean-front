@@ -23,6 +23,7 @@ var _rotor: Node3D
 var _legs: Array[Node3D] = []
 var _walk := 0.0
 var _altitude := 0.0
+var _shadow: MeshInstance3D
 
 func setup(k: String, fid: String, t: int) -> void:
 	kind = k
@@ -42,6 +43,10 @@ func setup(k: String, fid: String, t: int) -> void:
 	shape.position.y = s.y * 0.5 + 0.1
 	add_child(shape)
 	_build(s)
+	if DB.ps2() and kind != "relay":
+		_shadow = Effects.blob(maxf(s.x, s.z) * 1.5)
+		_shadow.visibility_range_end = 150.0
+		add_child(_shadow)
 
 func _build(s: Vector3) -> void:
 	var c: Dictionary = DB.factions[faction_id].colors
@@ -287,6 +292,8 @@ func aim_origin() -> Vector3:
 	return global_position + Vector3(0, _turret.position.y + 0.3, 0)
 
 func _physics_process(delta: float) -> void:
+	if _shadow:
+		_shadow.global_position.y = game.map.height_at(global_position.x, global_position.z) + 0.06
 	_cd[0] = maxf(_cd[0] - delta, 0.0)
 	_cd[1] = maxf(_cd[1] - delta, 0.0)
 	if _rotor:
@@ -324,6 +331,7 @@ func _shoot(o: Soldier, slot: int, gun: Dictionary) -> void:
 	var shot := gun.duplicate()
 	shot.color = DB.factions[faction_id].colors.glow
 	game.projectiles.fire(o, from, dir, shot)
+	game.effects.flash(from, Color(shot.color))
 	Sfx.play_at("launcher" if gun.has("splash") else "rifle", global_position)
 
 ## The driver's `move` is in world space; hulls steer toward it.

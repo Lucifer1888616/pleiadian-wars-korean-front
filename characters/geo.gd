@@ -5,6 +5,14 @@ class_name Geo
 var skinned := false
 ## Below 1 builds a coarse copy: fewer sides, no bevels, tiny pieces dropped.
 var detail := 1.0
+## When set, vertices also get atlas UVs inside `region` (see Geo.CELLS).
+var textured := false
+var region := "plain"
+
+## name -> [x, y, size] in the 512 pixel character atlas
+const CELLS := {"face": [0, 0, 256], "torso": [256, 0, 128], "legs": [384, 0, 128], "sleeve": [256, 128, 128], "boots": [384, 128, 128],
+	"metal": [0, 256, 128], "cloth": [128, 256, 128], "scales": [256, 256, 128], "hair": [384, 256, 128], "pouch": [0, 384, 128],
+	"armor": [128, 384, 128], "plain": [256, 384, 128], "wood": [384, 384, 128]}
 var _tools := {}
 
 func _tool(mat: String) -> SurfaceTool:
@@ -15,7 +23,10 @@ func _tool(mat: String) -> SurfaceTool:
 	return _tools[mat]
 
 ## bind is [bone_a, bone_b, weight_b]
-func _vertex(st: SurfaceTool, p: Vector3, n: Vector3, c: Color, bind: Array) -> void:
+func _vertex(st: SurfaceTool, p: Vector3, n: Vector3, c: Color, bind: Array, uv := Vector2(0.5, 0.5)) -> void:
+	if textured:
+		var cell: Array = CELLS[region]
+		st.set_uv((Vector2(cell[0], cell[1]) + Vector2(1.5, 1.5) + uv * (cell[2] - 3.0)) / 512.0)
 	st.set_color(c)
 	st.set_normal(n)
 	if skinned:
@@ -23,7 +34,7 @@ func _vertex(st: SurfaceTool, p: Vector3, n: Vector3, c: Color, bind: Array) -> 
 		st.set_weights(PackedFloat32Array([1.0 - bind[2], bind[2], 0.0, 0.0]))
 	st.add_vertex(p)
 
-## Adds a quad grid given as rows of [position, normal, colour, bind]; the winding
+## Adds a quad grid given as rows of [position, normal, colour, bind, (uv)]; the winding
 ## is chosen per triangle so that it faces along the normals.
 func _grid(mat: String, rows: Array) -> void:
 	var st := _tool(mat)
@@ -38,7 +49,7 @@ func _grid(mat: String, rows: Array) -> void:
 				# Godot treats clockwise triangles as front faces.
 				var order: Array = [0, 1, 2] if face.dot(tri[0][1] + tri[1][1] + tri[2][1]) < 0.0 else [0, 2, 1]
 				for k in order:
-					_vertex(st, tri[k][0], tri[k][1], tri[k][2], tri[k][3])
+					_vertex(st, tri[k][0], tri[k][1], tri[k][2], tri[k][3], tri[k][4] if tri[k].size() > 4 else Vector2(0.5, 0.5))
 
 ## A tube through `rings`, each [centre, radius_side, radius_depth, colour, bind].
 ## The axis may point any way; both ends are closed.
@@ -58,6 +69,12 @@ func tube(mat: String, rings: Array, sides := 10, rough := 0.0) -> void:
 			rings = fewer
 	var rows: Array = []
 	var n := rings.size()
+	var low := INF
+	var high := -INF
+	for r in rings:
+		low = minf(low, r[0].y)
+		high = maxf(high, r[0].y)
+	var upright: bool = high - low > absf(rings[n - 1][0].z - rings[0][0].z) and high - low > 0.02
 	for i in n:
 		var r: Array = rings[i]
 		var axis: Vector3 = (rings[mini(i + 1, n - 1)][0] - rings[maxi(i - 1, 0)][0]).normalized()
@@ -74,7 +91,8 @@ func tube(mat: String, rings: Array, sides := 10, rough := 0.0) -> void:
 			var jag := 1.0 + rough * sin(j % sides * 7.3 + i * 3.1)
 			var p: Vector3 = r[0] + side * cos(a) * r[1] * jag + depth * sin(a) * r[2] * jag
 			var nrm: Vector3 = (side * cos(a) / maxf(r[1], 0.001) + depth * sin(a) / maxf(r[2], 0.001)).normalized()
-			row.append([p, (nrm + axis * slope).normalized(), r[3], bind])
+			var v: float = (high - r[0].y) / (high - low) if upright else float(i) / maxi(n - 1, 1)
+			row.append([p, (nrm + axis * slope).normalized(), r[3], bind, Vector2(float(j) / sides, v)])
 		rows.append(row)
 	_grid(mat, rows)
 	for end in [0, n - 1]:
@@ -85,8 +103,8 @@ func tube(mat: String, rings: Array, sides := 10, rough := 0.0) -> void:
 		var rim: Array = []
 		var mid: Array = []
 		for v in rows[end]:
-			rim.append([v[0], out, v[2], v[3]])
-			mid.append([r[0], out, v[2], v[3]])
+			rim.append([v[0], out, v[2], v[3], v[4]])
+			mid.append([r[0], out, v[2], v[3], v[4]])
 		_grid(mat, [mid, rim])
 
 func ellipsoid(mat: String, c: Vector3, r: Vector3, color: Color, bind := [0, 0, 0.0], lat := 8, lon := 12, rough := 0.0) -> void:
@@ -103,7 +121,7 @@ func ellipsoid(mat: String, c: Vector3, r: Vector3, color: Color, bind := [0, 0,
 			var th := TAU * (j % lon) / lon
 			var u := Vector3(cos(phi) * cos(th), sin(phi), cos(phi) * sin(th))
 			var jag := 1.0 + rough * sin(float(j % lon) * 5.1 + i * 9.7) * cos(phi)
-			row.append([c + u * r * jag, (u / r).normalized(), color, bind])
+			row.append([c + u * r * jag, (u / r).normalized(), color, bind, Vector2(float(j) / lon, 1.0 - float(i) / lat)])
 		rows.append(row)
 	_grid(mat, rows)
 
@@ -136,9 +154,24 @@ func box(mat: String, c: Vector3, size: Vector3, color: Color, rot := Basis.IDEN
 						var q := p.clamp(-inner, inner)
 						n = (p - q).normalized()
 						p = q + n * bevel
-					row.append([c + rot * p, rot * n, color, bind])
+					var uv := Vector2(p[u] / size[u] + 0.5, p[v] / size[v] + 0.5)
+					if axis == 0:
+						uv = Vector2(uv.y, 1.0 - uv.x)
+					elif axis == 2:
+						uv = Vector2(uv.x, 1.0 - uv.y)
+					row.append([c + rot * p, rot * n, color, bind, uv])
 				rows.append(row)
 			_grid(mat, rows)
+
+## One surface with the given material (used for atlas-textured models).
+func commit_with(material: Material) -> ArrayMesh:
+	var mesh := ArrayMesh.new()
+	for mat in _tools:
+		var st: SurfaceTool = _tools[mat]
+		st.index()
+		st.commit(mesh)
+		mesh.surface_set_material(mesh.get_surface_count() - 1, material)
+	return mesh
 
 func commit() -> ArrayMesh:
 	var mesh := ArrayMesh.new()

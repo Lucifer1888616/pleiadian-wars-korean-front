@@ -20,8 +20,9 @@ It is fiction and describes no real government or people.
 See `documentation/DEVELOPMENT_JOURNAL.md`.
 
 ## Graphics
-Settings ▸ Graphics offers **High** (grass, normal maps, split shadows, glow) and **Low (older PCs)**.
-Start on Low if the frame rate struggles; it applies from the next battle.
+**PS2 classic** (default): 448-line picture with dithering, per-vertex lighting, painted textures, baked and blob
+shadows, sprite effects. **Enhanced**: native resolution, normal maps and real-time shadows; much heavier.
+Change it under Settings ▸ Graphics; it applies from the next battle.
 
 ## Controls
 WASD move · Shift sprint · Space jump · C crouch · Alt roll · left mouse fire · right mouse zoom ·

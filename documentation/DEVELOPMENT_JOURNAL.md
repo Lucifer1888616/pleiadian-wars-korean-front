@@ -147,3 +147,25 @@ The probe says a mission can be won, not that it is fun or well paced. No person
 ### Remaining
 Acts II–VI and the southern campaign; multiplayer and dedicated server; Galactic Conquest; other modes and maps;
 localisation; playtesting.
+
+## Entry 5 — 2026-12-25: PlayStation 2 presentation
+
+Direction from the author: improve graphics and models and give the game a PS2 video game appearance.
+
+### Changed
+- New default style: 3D at 448 lines with ordered dithering and faint scanlines (the interface stays sharp),
+  Gouraud (per-vertex) lighting, thicker haze, bloom, baked ground shading and blob shadows.
+- Painted 512 px character atlas: faces, jacket seams and pockets, trouser folds, laced boots, scales,
+  pouches and armour plates. Lofted heads, fingers, canteen and holster.
+- Painted plate texture for vehicles; muzzle flash, fireball, smoke and spark sprites; glowing bolts.
+- Lighter Republic, Kharzathi and People's Army colours so uniforms read on screen.
+- The previous look remains as "Enhanced".
+
+### Measured (64 combatants, 1280x720, software OpenGL; relative figures only)
+| | Draw calls | Triangles | ms per frame |
+|---|---|---|---|
+| Previous build | 934 | 0.57 M | 323 |
+| PS2 classic | 560–590 | 0.22 M | 106–110 |
+| Enhanced | 870–980 | 0.55 M | 276–284 |
+
+No real GPU has been measured.

@@ -21,8 +21,8 @@ const SURFACES := {
 }
 
 static func material(key := "default") -> StandardMaterial3D:
-	var fancy: bool = DB.settings.detail
-	var id := key + str(fancy)
+	var classic: bool = DB.ps2()
+	var id := key + str(classic)
 	if _mats.has(id):
 		return _mats[id]
 	var m := StandardMaterial3D.new()
@@ -32,17 +32,35 @@ static func material(key := "default") -> StandardMaterial3D:
 		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	else:
 		var s: Array = SURFACES.get(key, SURFACES.default)
-		m.albedo_texture = load("res://assets/textures/%s.png" % s[0])
-		m.normal_enabled = fancy
-		m.normal_texture = load("res://assets/textures/%s.png" % s[1])
-		m.normal_scale = s[3]
+		# PS2 look: painted vehicle plates, no normal maps, Gouraud shading
+		var albedo: String = "hull" if key == "paint" else s[0]
+		m.albedo_texture = load("res://assets/textures/%s.png" % albedo)
 		m.uv1_triplanar = true
 		m.uv1_scale = Vector3.ONE * float(s[2])
-		m.roughness = s[4]
-		m.metallic = s[5]
-		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		if classic:
+			m.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
+			m.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+		else:
+			m.normal_enabled = true
+			m.normal_texture = load("res://assets/textures/%s.png" % s[1])
+			m.normal_scale = s[3]
+			m.roughness = s[4]
+			m.metallic = s[5]
 	_mats[id] = m
 	return m
+
+static var _skin := {}
+
+## Atlas material shared by soldiers and hand-held weapons.
+static func atlas_material() -> ShaderMaterial:
+	var classic: bool = DB.ps2()
+	if not _skin.has(classic):
+		var m := ShaderMaterial.new()
+		m.shader = load("res://shaders/character.gdshader" if classic else "res://shaders/character_hd.gdshader")
+		m.set_shader_parameter("atlas", load("res://assets/textures/atlas.png"))
+		_skin[classic] = m
+	return _skin[classic]
 
 static func flat_material(c: Color, unshaded := false) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()

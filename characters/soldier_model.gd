@@ -33,7 +33,7 @@ func setup(key: String, colors: Dictionary, helmet: String, class_id: String, lo
 			skeleton.set_bone_parent(i, parent)
 		skeleton.set_bone_rest(i, Transform3D(Basis.IDENTITY, rel))
 		skeleton.set_bone_pose_position(i, rel)
-	var id := "%s/%s/%s" % [key, class_id, look]
+	var id := "%s/%s/%s/%s" % [key, class_id, look, DB.settings.style]
 	if not _cache.has(id):
 		_cache[id] = [_build(colors, helmet, class_id, look, 1.0), _build(colors, helmet, class_id, look, 0.45)]
 	var skin := skeleton.create_skin_from_rest_transforms()
@@ -44,7 +44,9 @@ func setup(key: String, colors: Dictionary, helmet: String, class_id: String, lo
 	var far := _attach(_cache[id][1], skin)
 	far.visibility_range_begin = LOD_DISTANCE
 	far.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	if DB.settings.detail:
+	if DB.ps2():
+		add_child(Effects.blob(1.0))
+	else:
 		_attach(_cache[id][1], skin).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	gun.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	gun.visibility_range_end = 60.0
@@ -146,6 +148,7 @@ static func _build(colors: Dictionary, helmet: String, class_id: String, look: S
 	var g := Geo.new()
 	g.skinned = true
 	g.detail = detail
+	g.textured = true
 	var u := Color(colors.uniform)
 	var a := Color(colors.armor)
 	var s := Color(colors.skin)
@@ -159,6 +162,7 @@ static func _build(colors: Dictionary, helmet: String, class_id: String, look: S
 	var k := 1.12 if class_id in ["heavy", "special"] else 1.0
 	var trousers := u.darkened(0.14)
 
+	g.region = "torso"
 	# torso: hips, waist, ribcage, shoulders
 	var hips := _w(B.HIPS)
 	var spine := _w(B.SPINE)
@@ -172,6 +176,7 @@ static func _build(colors: Dictionary, helmet: String, class_id: String, look: S
 		[Vector3(0, 1.39, -0.01), 0.205 * k, 0.138 * k, u, chest],
 		[Vector3(0, 1.47, 0), 0.19 * k, 0.11 * k, u, chest],
 		[Vector3(0, 1.52, 0), 0.085, 0.075, u, chest]], 14)
+	g.region = "armor"
 	if not goddess:
 		# body armour, belt and buckle
 		if look == "kpa" and not class_id.begins_with("hero"):
@@ -180,10 +185,18 @@ static func _build(colors: Dictionary, helmet: String, class_id: String, look: S
 			[Vector3(0, 1.17, -0.012), 0.165 * k, 0.125 * k, a, spine],
 			[Vector3(0, 1.3, -0.018), 0.198 * k, 0.148 * k, a, _w(B.SPINE, B.CHEST, 0.6)],
 			[Vector3(0, 1.41, -0.015), 0.2 * k, 0.142 * k, a, chest]], 14)
+		g.region = "boots"
 		g.tube("leather", [[Vector3(0, 0.99, 0), 0.17 * k, 0.122 * k, leather, hips], [Vector3(0, 1.045, 0), 0.164 * k, 0.118 * k, leather, hips]], 14)
 		g.box("metal", Vector3(0, 1.015, -0.122 * k), Vector3(0.07, 0.05, 0.02), t, Basis.IDENTITY, 0.008, hips)
+		g.region = "pouch"
 		for px in [-0.11, -0.04, 0.09]:
 			g.box("leather", Vector3(px, 0.99, -0.128 * k), Vector3(0.062, 0.09, 0.05), leather.lightened(0.12), Basis.IDENTITY, 0.015, hips)
+		# a canteen, a holster and a bandolier strap
+		g.region = "cloth"
+		g.ellipsoid("cloth", Vector3(0.14 * k, 0.93, 0.11 * k), Vector3(0.065, 0.085, 0.04), Color("#4c5030"), hips, 8, 10)
+		g.region = "boots"
+		g.box("leather", Vector3(-0.19 * k, 0.9, -0.01), Vector3(0.05, 0.17, 0.09), leather, Basis(Vector3.BACK, -0.08), 0.018, hips)
+		g.region = "metal"
 		for i in 4:
 			g.ellipsoid("metal", Vector3(0.015, 1.12 + i * 0.075, -0.133 * k - 0.014 * mini(i, 2)), Vector3(0.012, 0.012, 0.008), t, spine if i < 2 else chest, 4, 6)
 
@@ -192,8 +205,10 @@ static func _build(colors: Dictionary, helmet: String, class_id: String, look: S
 		g.tube("cloth", [[Vector3(0, 1.49, 0), 0.084, 0.078, u.darkened(0.1), chest], [Vector3(0, 1.565, 0.004), 0.067, 0.068, u.darkened(0.1), chest]], 14)
 	# neck and head
 	var head := _w(B.HEAD)
+	g.region = "plain"
 	g.tube(skin_mat, [[Vector3(0, 1.49, 0), 0.062, 0.062, s, chest], [Vector3(0, 1.6, 0), 0.055, 0.058, s, head]], 10)
 	if reptile:
+		g.region = "scales"
 		g.ellipsoid("scales", Vector3(0, 1.67, 0.0), Vector3(0.12, 0.105, 0.115), s, head, 10, 14)
 		g.tube("scales", [[Vector3(0, 1.65, -0.06), 0.1, 0.065, s, head], [Vector3(0, 1.635, -0.16), 0.072, 0.045, s, head], [Vector3(0, 1.625, -0.225), 0.05, 0.03, s.darkened(0.1), head]], 12)
 		g.tube("scales", [[Vector3(0, 1.6, -0.03), 0.085, 0.035, s.darkened(0.25), head], [Vector3(0, 1.59, -0.17), 0.045, 0.02, s.darkened(0.2), head]], 10)
@@ -202,26 +217,34 @@ static func _build(colors: Dictionary, helmet: String, class_id: String, look: S
 			g.ellipsoid("glow", Vector3(px * 1.05, 1.695, -0.092), Vector3(0.022, 0.015, 0.012), Color("#e8c030"), head, 5, 8)
 			g.box("default", Vector3(px * 1.05, 1.695, -0.105), Vector3(0.005, 0.024, 0.004), Color.BLACK, Basis.IDENTITY, 0.0, head)
 	else:
-		g.ellipsoid("skin", Vector3(0, 1.69, 0.005), Vector3(0.098, 0.12, 0.107), s, head, 12, 16)
-		g.ellipsoid("skin", Vector3(0, 1.645, -0.028), Vector3(0.072, 0.062, 0.078), s, head, 8, 12)
-		g.tube("skin", [[Vector3(0, 1.712, -0.096), 0.011, 0.008, s, head], [Vector3(0, 1.668, -0.118), 0.022, 0.016, s, head]], 8)
-		g.ellipsoid("skin", Vector3(0, 1.626, -0.088), Vector3(0.032, 0.009, 0.014), s.lerp(Color("#8c3830"), 0.55), head, 4, 8)
+		g.region = "face"
+		# chin, jaw, cheeks, eye line, forehead, crown
+		g.tube("skin", [
+			[Vector3(0, 1.575, -0.028), 0.03, 0.04, s, head],
+			[Vector3(0, 1.6, -0.018), 0.064, 0.077, s, head],
+			[Vector3(0, 1.645, -0.006), 0.083, 0.097, s, head],
+			[Vector3(0, 1.69, 0.002), 0.095, 0.106, s, head],
+			[Vector3(0, 1.74, 0.006), 0.098, 0.108, s, head],
+			[Vector3(0, 1.785, 0.008), 0.08, 0.09, s, head],
+			[Vector3(0, 1.815, 0.008), 0.012, 0.012, s, head]], 16)
+		g.region = "plain"
+		g.tube("skin", [[Vector3(0, 1.705, -0.098), 0.009, 0.006, s, head], [Vector3(0, 1.664, -0.118), 0.019, 0.014, s, head]], 8)
 		var hair := Color("#e0c478") if helmet in ["crest", "hair"] else Color("#14100c")
 		for px in [-1.0, 1.0]:
-			g.ellipsoid("skin", Vector3(px * 0.099, 1.685, 0.008), Vector3(0.012, 0.027, 0.018), s.darkened(0.06), head, 5, 8)
-			g.ellipsoid("default", Vector3(px * 0.036, 1.703, -0.096), Vector3(0.018, 0.009, 0.008), Color("#e8e4dc"), head, 4, 8)
-			var iris := Color("#ffc020") if goddess else (Color("#50a0ff") if helmet in ["crest", "hair"] else Color("#2a1a10"))
-			g.ellipsoid("glow" if goddess else "default", Vector3(px * 0.036, 1.703, -0.103), Vector3(0.008, 0.008, 0.004), iris, head, 4, 6)
-			g.box("default", Vector3(px * 0.038, 1.724, -0.098), Vector3(0.046, 0.009, 0.012), hair.darkened(0.3), Basis(Vector3.BACK, px * -0.08), 0.0, head)
-			if goddess:
-				g.box("default", Vector3(px * 0.064, 1.703, -0.092), Vector3(0.028, 0.004, 0.008), Color.BLACK, Basis.IDENTITY, 0.0, head)
-		g.ellipsoid("cloth", Vector3(0, 1.715, 0.025), Vector3(0.103, 0.108, 0.104), hair, head, 8, 14)
+			g.ellipsoid("skin", Vector3(px * 0.096, 1.682, 0.008), Vector3(0.012, 0.027, 0.018), s.darkened(0.06), head, 5, 8)
+			if goddess or helmet in ["crest", "hair"]:
+				# coloured irises read at a distance
+				g.ellipsoid("glow", Vector3(px * 0.033, 1.69, -0.104), Vector3(0.007, 0.006, 0.003), Color("#ffc020") if goddess else Color("#50a0ff"), head, 4, 6)
+		g.region = "hair"
+		g.ellipsoid("cloth", Vector3(0, 1.715, 0.028), Vector3(0.104, 0.106, 0.1), hair, head, 8, 14)
 
+	g.region = "metal"
 	_headgear(g, helmet, class_id, u, a, t, glow)
 
 	# arms
 	var thick := k if not goddess else 0.9
 	for side in 2:
+		g.region = "plain" if goddess else "sleeve"
 		var x := -0.215 if side == 0 else 0.215
 		var up: int = B.UARM_L if side == 0 else B.UARM_R
 		var sleeve := s if goddess else u
@@ -234,10 +257,15 @@ static func _build(colors: Dictionary, helmet: String, class_id: String, look: S
 			[Vector3(x, 1.16, 0), 0.049 * thick, 0.05 * thick, sleeve, _w(up, up + 1, 0.5)],
 			[Vector3(x, 1.11, 0), 0.052 * thick, 0.054 * thick, sleeve, _w(up + 1)],
 			[Vector3(x, 0.92, 0), 0.034, 0.036, sleeve, _w(up + 1)]], 10)
+		g.region = "plain"
 		var hand := skin_mat if helmet != "steel" or class_id.begins_with("hero") else "leather"
 		var hc := s if hand != "leather" else leather
-		g.ellipsoid(hand, Vector3(x, 0.87, -0.005), Vector3(0.032, 0.055, 0.042), hc, _w(up + 1), 8, 10)
+		g.ellipsoid(hand, Vector3(x, 0.875, -0.005), Vector3(0.03, 0.045, 0.04), hc, _w(up + 1), 8, 10)
+		for f in 4:
+			var fz := -0.03 + f * 0.019
+			g.tube(hand, [[Vector3(x, 0.855, fz), 0.01, 0.01, hc, _w(up + 1)], [Vector3(x - signf(x) * 0.018, 0.805, fz), 0.008, 0.008, hc, _w(up + 1)]], 5)
 		g.tube(hand, [[Vector3(x - signf(x) * 0.02, 0.89, -0.03), 0.015, 0.015, hc, _w(up + 1)], [Vector3(x - signf(x) * 0.035, 0.85, -0.05), 0.011, 0.011, hc, _w(up + 1)]], 6)
+		g.region = "armor"
 		if not goddess:
 			g.tube("leather" if helmet == "steel" else "metal", [[Vector3(x, 1.02, 0), 0.05, 0.052, a.darkened(0.1), _w(up + 1)], [Vector3(x, 0.94, 0), 0.042, 0.044, a.darkened(0.1), _w(up + 1)]], 10)
 		if helmet != "steel" or class_id.begins_with("hero") or look == "rok":
@@ -247,6 +275,7 @@ static func _build(colors: Dictionary, helmet: String, class_id: String, look: S
 	for side in 2:
 		var x := -0.105 if side == 0 else 0.105
 		var th: int = B.THIGH_L if side == 0 else B.THIGH_R
+		g.region = "plain" if goddess else "legs"
 		var leg := s if goddess else trousers
 		var mat := skin_mat if goddess else "cloth"
 		g.tube(mat, [
@@ -259,24 +288,29 @@ static func _build(colors: Dictionary, helmet: String, class_id: String, look: S
 			[Vector3(x, 0.3, 0.008), 0.055, 0.062, leg, _w(th + 1)],
 			[Vector3(x, 0.09, 0), 0.044, 0.048, leg, _w(th + 1)]], 12)
 		var foot: int = B.FOOT_L if side == 0 else B.FOOT_R
+		g.region = "boots"
 		if not goddess:
 			g.tube("leather", [[Vector3(x, 0.34, 0.006), 0.064, 0.072, boot, _w(th + 1)], [Vector3(x, 0.2, 0.004), 0.056, 0.064, boot, _w(th + 1)], [Vector3(x, 0.07, 0), 0.058, 0.066, boot, _w(th + 1)]], 12)
 		var shoe := s if goddess else boot
 		g.box("leather", Vector3(x, 0.055, -0.045), Vector3(0.115, 0.09, 0.245), shoe, Basis.IDENTITY, 0.04, _w(foot))
 		g.box("default", Vector3(x, 0.012, -0.045), Vector3(0.122, 0.024, 0.255), Color("#181410"), Basis.IDENTITY, 0.008, _w(foot))
 
+	g.region = "cloth"
 	# kit
 	if class_id in ["engineer", "support", "heavy"]:
 		g.box("cloth", Vector3(0, 1.28, 0.21), Vector3(0.3, 0.36, 0.16), Color("#4c4630"), Basis.IDENTITY, 0.06, chest)
 		g.tube("cloth", [[Vector3(-0.17, 1.49, 0.2), 0.065, 0.065, Color("#6c6048"), chest], [Vector3(0.17, 1.49, 0.2), 0.065, 0.065, Color("#6c6048"), chest]], 10)
 		g.tube("metal", [[Vector3(0.11, 1.12, 0.31), 0.045, 0.045, glow, chest], [Vector3(0.11, 1.36, 0.31), 0.045, 0.045, glow, chest]], 10)
+	g.region = "metal"
 	if class_id == "officer" or class_id.begins_with("hero"):
 		for px in [-0.2, 0.2]:
 			g.box("metal", Vector3(px, 1.515, 0), Vector3(0.1, 0.022, 0.09), t, Basis(Vector3.BACK, -signf(px) * 0.25), 0.008, chest)
 	if (class_id.begins_with("hero") or class_id == "officer") and not goddess:
+		g.region = "cloth"
 		_cloak(g, a.darkened(0.3))
+	g.region = "scales" if look in ["kharzathi", "cape"] else ("cloth" if look in ["kpa", "minhapi"] else "metal")
 	_look(g, look, colors)
-	return g.commit()
+	return g.commit_with(Meshes.atlas_material())
 
 ## A draped cloak hanging from the shoulders to the calves.
 static func _cloak(g: Geo, c: Color) -> void:
@@ -304,7 +338,7 @@ static func _headgear(g: Geo, helmet: String, class_id: String, u: Color, a: Col
 				g.tube("cloth", [[Vector3(0, 1.758, 0.005), 0.111, 0.121, a, head], [Vector3(0, 1.782, 0.003), 0.122, 0.131, a, head]], 16)
 				g.box("leather", Vector3(0, 1.752, -0.135), Vector3(0.15, 0.012, 0.07), Color("#141008"), Basis(Vector3.RIGHT, -0.25), 0.004, head)
 			else:
-				var shell := u.darkened(0.2)
+				var shell := u.lightened(0.14)
 				g.tube("paint", [[Vector3(0, 1.735, 0.01), 0.138, 0.152, shell.darkened(0.2), head], [Vector3(0, 1.752, 0.008), 0.122, 0.135, shell, head],
 					[Vector3(0, 1.805, 0.006), 0.112, 0.124, shell, head], [Vector3(0, 1.845, 0.006), 0.08, 0.09, shell, head], [Vector3(0, 1.863, 0.006), 0.012, 0.012, shell, head]], 18)
 				for px in [-0.088, 0.088]:

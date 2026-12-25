@@ -133,13 +133,15 @@ func _pose_arms(u: Soldier) -> void:
 	var sleeve := Color(colors.uniform)
 	var skin := Color(colors.skin)
 	var g := Geo.new()
+	g.textured = true
+	g.region = "sleeve"
 	var hands := [[Vector3(0, -0.075, 0.05), Vector3(0.13, -0.28, 0.45)],
 		[Vector3(0, -0.02, 0.14) if melee else Vector3(-0.01, -0.045, -0.25), Vector3(-0.3, -0.3, 0.25)]]
 	for h in hands:
 		var wrist: Vector3 = h[0].lerp(h[1], 0.12)
 		g.ellipsoid("skin", h[0], Vector3(0.036, 0.034, 0.048), skin)
 		g.tube("cloth", [[wrist, 0.032, 0.032, sleeve], [h[0].lerp(h[1], 0.55), 0.05, 0.05, sleeve], [h[1], 0.065, 0.065, sleeve]], 10)
-	_vm_arms.mesh = g.commit()
+	_vm_arms.mesh = g.commit_with(Meshes.atlas_material())
 
 ## Pull the camera in when a wall is between it and the pivot.
 func _boom(pivot: Vector3, offset: Vector3, exclude: RID) -> Vector3:

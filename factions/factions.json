@@ -5,7 +5,7 @@
   "side": 0,
   "canon": false,
   "colors": {
-   "uniform": "#4c5230",
+   "uniform": "#5c6438",
    "armor": "#8c2222",
    "skin": "#d8aa80",
    "accent": "#ffcc33",
@@ -126,8 +126,8 @@
   "side": 1,
   "canon": false,
   "colors": {
-   "uniform": "#26324c",
-   "armor": "#6b6478",
+   "uniform": "#3a4a74",
+   "armor": "#7c7490",
    "skin": "#d8aa80",
    "accent": "#9b7bd4",
    "vehicle": "#38425c",
@@ -489,9 +489,9 @@
   "side": 1,
   "canon": true,
   "colors": {
-   "uniform": "#1c2420",
-   "armor": "#3a1830",
-   "skin": "#3f7a4a",
+   "uniform": "#38483e",
+   "armor": "#5c2c4e",
+   "skin": "#4c8e5c",
    "accent": "#d03040",
    "vehicle": "#22202a",
    "glow": "#e040ff"
