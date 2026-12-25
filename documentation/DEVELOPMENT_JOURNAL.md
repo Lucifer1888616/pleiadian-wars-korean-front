@@ -305,3 +305,19 @@ The first probe of the new AI stalled several missions. Traced causes: attackers
 fire, and defenders respawned inside the contested circle. Attackers now advance between bursts, squads turn to a
 new objective at once, AI avoids respawning into a post with two or more enemies on it, and mission 1 has 13
 allies against 9. After the fixes the probe won all 15 runs, 45 s to 3½ min.
+
+## Entry 13 — 2026-12-25: slower still
+
+Direction: "Make it slower." Tactical pace only; Arcade is unchanged.
+
+| | Before | Now |
+|---|---|---|
+| Infantry speed | ×0.78 | ×0.62 |
+| Health | ×1.6 | ×2.2 |
+| Capture time | ×1.6 | ×2.4 |
+| Respawn | 8 s | 11 s |
+| AI reaction / pause between bursts | ×1.0 / ×1.0 | ×1.6 / ×1.5 |
+| Vehicle speed | ×0.82 | ×0.68 |
+
+418 checks pass. The 32-soldier test battle ran 244 s (was 155–174 s) at about 0.5 casualties per second.
+Mission probe: 14 wins of 15, 34 s to 3½ min; one loss in mission 2 when the held post was overrun.
