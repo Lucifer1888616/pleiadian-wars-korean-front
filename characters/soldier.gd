@@ -49,12 +49,11 @@ var thin_time := 0.0
 var _field_time := 0.0
 var _field_pos := Vector3.ZERO
 var _field_tick := 0.0
-var _anim := 0.0
 var _body: Node3D
-var _legs: Array[Node3D] = []
-var _arms: Array[Node3D] = []
-var _gun: MeshInstance3D
-var _meshes: Dictionary
+var model: SoldierModel
+var _colors: Dictionary
+var _anim_skip := 0
+var _anim_time := 0.0
 var _shape: CollisionShape3D
 var _corpse_time := 0.0
 
@@ -92,40 +91,23 @@ func equip(data: Dictionary, hero := false) -> void:
 	_field_time = 0.0
 	if _body:
 		_body.free()
-	_legs.clear()
-	_arms.clear()
 	_body = Node3D.new()
 	add_child(_body)
-	var colors: Dictionary = data.get("colors", f.colors)
-	var key: String = data.name if hero else faction_id
-	_meshes = Meshes.soldier(key, colors, data.get("helmet", f.helmet), "hero" if hero else data.id,
+	_colors = data.get("colors", f.colors)
+	model = SoldierModel.new()
+	_body.add_child(model)
+	model.setup(data.name if hero else faction_id, _colors, data.get("helmet", f.helmet), "hero" if hero else data.id,
 		data.get("look", "") if hero else str(f.get("look", "")))
-	Meshes.instance(_meshes.torso, _body)
-	for side in [-1, 1]:
-		var leg := Node3D.new()
-		leg.position = Vector3(0.14 * side, 0.85, 0)
-		_body.add_child(leg)
-		Meshes.instance(_meshes.leg, leg)
-		_legs.append(leg)
-		var arm := Node3D.new()
-		arm.position = Vector3(0.33 * side, 1.42, 0)
-		_body.add_child(arm)
-		Meshes.instance(_meshes.arm, arm)
-		_arms.append(arm)
-	_gun = Meshes.instance(_meshes.gun, _body, Vector3(0.24, 1.2, -0.3))
 	if is_hero:
 		_body.scale = Vector3.ONE * 1.12
 	_refresh_gun()
 
 func _refresh_gun() -> void:
-	if _gun and not weapons.is_empty():
-		_gun.mesh = held_mesh()
+	if model and not weapons.is_empty():
+		model.gun.mesh = held_mesh()
 
 func held_mesh() -> Mesh:
-	var d: Dictionary = weapon().def
-	if d.type != "melee":
-		return _meshes.gun
-	return _meshes.staff if d.get("model", "") == "staff" else _meshes.blade
+	return WeaponModels.mesh(weapon().id, Color(_colors.glow), Color(_colors.accent))
 
 func weapon() -> Dictionary:
 	return weapons[weapon_index]
@@ -207,7 +189,8 @@ func _physics_process(delta: float) -> void:
 		return
 	rotation.y = atan2(-aim.x, -aim.z)
 	_handle_weapon(delta)
-	_animate(delta)
+	_body.rotation.x = -(0.45 - _roll_time) / 0.45 * TAU if _roll_time > 0.0 else 0.0
+	_body.position.y = 0.3 if _roll_time > 0.0 else 0.0
 
 func _tick_timers(delta: float) -> void:
 	_ability_cd = maxf(_ability_cd - delta, 0.0)
@@ -411,23 +394,20 @@ func _tick_corpse(delta: float) -> void:
 	elif _corpse_time > 4.0:
 		visible = false
 
-func _animate(delta: float) -> void:
-	var h := Vector2(velocity.x, velocity.z).length()
-	_anim += delta * h * 1.6
-	var swing := sin(_anim) * clampf(h / 7.0, 0.0, 1.0) * 0.8
-	_legs[0].rotation.x = swing
-	_legs[1].rotation.x = -swing
-	var pitch := asin(clampf(aim.y, -1.0, 1.0))
-	_arms[0].rotation = Vector3(1.15 + pitch, -0.55, 0)
-	_arms[1].rotation = Vector3(0.9 + pitch, 0.1, 0)
-	_gun.rotation.x = pitch
-	if weapon().def.type == "melee" and weapon().cd > 0.0:
-		var t: float = weapon().cd / float(weapon().def.rate)
-		_gun.rotation = Vector3(pitch + 1.2 * t - 0.4, 1.6 * t - 0.8, 0)
-		_arms[1].rotation.x = 1.6 * t + 0.4
-	else:
-		_gun.rotation.y = 0.0
-	var low := 0.72 if crouch else 1.0
-	_body.scale.y = lerpf(_body.scale.y, low * (1.12 if is_hero else 1.0), minf(delta * 12.0, 1.0))
-	_body.rotation.x = -(0.45 - _roll_time) / 0.45 * TAU if _roll_time > 0.0 else 0.0
-	_body.position.y = 0.3 if _roll_time > 0.0 else 0.0
+## Posing runs per rendered frame, less often for soldiers far from the camera.
+func _process(delta: float) -> void:
+	if not alive or vehicle or model == null or not _body.visible:
+		return
+	_anim_time += delta
+	var cam := get_viewport().get_camera_3d()
+	if cam:
+		var d := cam.global_position.distance_squared_to(global_position)
+		_anim_skip = (_anim_skip + 1) % (1 if d < 1600.0 else (3 if d < 6400.0 else 8))
+		if _anim_skip != 0:
+			return
+	var local := global_basis.inverse() * velocity
+	var w := weapon()
+	var melee: bool = w.def.type == "melee"
+	var swing: float = w.cd / float(w.def.rate) if melee and w.cd > 0.0 else -1.0
+	model.animate(_anim_time, local if is_on_floor() else local * 0.2, asin(clampf(aim.y, -1.0, 1.0)), crouch or not is_on_floor(), swing, melee)
+	_anim_time = 0.0

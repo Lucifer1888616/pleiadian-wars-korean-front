@@ -8,7 +8,8 @@ var nav := NavGrid.new()
 var vehicle_nav := NavGrid.new()
 var blockers: Array = []
 var _spinners: Array[Node3D] = []
-var _statics: Array = []
+var _statics := Geo.new()
+var _surface := "default"
 var theme: Dictionary = {}
 var _train: Node3D
 var _snow: CPUParticles3D
@@ -30,12 +31,14 @@ func build(d: Dictionary) -> void:
 		var z: float = p.pos[1]
 		_collider(Vector3(x, 0.25, z), Vector3(1.8, 0.5, 1.8), 0.0, false)
 		_collider(Vector3(x, 2.4, z), Vector3(0.5, 4.8, 0.5), 0.0, false)
-	if _statics:
-		Meshes.instance(Meshes.build(_statics), self)
+	Meshes.instance(_statics.commit(), self)
+	_statics = null
 	if theme.get("snow", false) and DisplayServer.get_name() != "headless":
 		_snowfall()
 	nav.build(size, blockers, 0.6)
 	vehicle_nav.build(size, blockers, 2.4)
+	if DB.settings.detail and DisplayServer.get_name() != "headless":
+		_grass()
 
 ## Flat battle area, rolling hills near the border and any hills the map lists
 ## as [x, z, radius, height].
@@ -86,6 +89,9 @@ func _environment() -> void:
 	var env := Environment.new()
 	var sky := Sky.new()
 	var mat := ProceduralSkyMaterial.new()
+	var cover: Texture2D = load("res://assets/textures/clouds.png")
+	mat.sky_cover = cover
+	mat.sky_cover_modulate = _tone("sky_horizon", "#f0b060").lightened(0.45)
 	mat.sky_top_color = _tone("sky_top", "#3c5c96")
 	mat.sky_horizon_color = _tone("sky_horizon", "#f0b060")
 	mat.ground_horizon_color = _tone("sky_horizon", "#c08858").darkened(0.2)
@@ -95,12 +101,18 @@ func _environment() -> void:
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = _tone("ambient", "#9a8c98")
-	env.ambient_light_energy = 0.75
+	env.ambient_light_energy = 0.7
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.tonemap_exposure = 0.95
+	env.tonemap_white = 1.8
+	env.adjustment_enabled = true
+	env.adjustment_contrast = 1.06
+	env.adjustment_saturation = 1.08
 	env.fog_enabled = true
 	env.fog_light_color = _tone("fog", "#d8a878")
 	env.fog_density = 0.004
 	env.fog_sky_affect = 0.15
-	env.glow_enabled = true
+	env.glow_enabled = DB.settings.detail
 	env.glow_intensity = 0.4
 	var we := WorldEnvironment.new()
 	we.environment = env
@@ -110,42 +122,50 @@ func _environment() -> void:
 	sun.light_color = _tone("sun", "#ffd8a0")
 	sun.light_energy = 1.15
 	sun.shadow_enabled = true
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
-	sun.directional_shadow_max_distance = 55.0
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if DB.settings.detail else DirectionalLight3D.SHADOW_ORTHOGONAL
+	sun.directional_shadow_max_distance = 90.0 if DB.settings.detail else 45.0
 	add_child(sun)
 
 func _terrain() -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var step := 4.0
+	var step := 3.0
 	var n := int(size / step)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 33
 	var tint: Array = []
 	for i in (n + 1) * (n + 1):
-		tint.append(rng.randf_range(-0.07, 0.07))
+		tint.append(rng.randf_range(-0.05, 0.05))
 	var vert := func(i: int, j: int) -> void:
 		var x := -size * 0.5 + i * step
 		var z := -size * 0.5 + j * step
-		var c := _tone("ground", "#7a7438")
-		if _on_road(x, z):
-			c = _tone("road", "#a08460")
+		var road := 1.0 if _on_road(x, z) else 0.0
+		var c := _tone("ground", "#8c8a44")
+		if road > 0.0:
+			c = _tone("road", "#b09470")
 		elif height_at(x, z) > 4.0:
-			c = _tone("high", "#4c5c30")
+			c = _tone("high", "#68743c")
 		c = c.lightened(tint[i * (n + 1) + j]) if tint[i * (n + 1) + j] > 0 else c.darkened(-tint[i * (n + 1) + j])
 		st.set_color(c)
+		st.set_uv2(Vector2(road, 0.0))
 		st.set_uv(Vector2(x, z) / 5.0)
 		st.add_vertex(Vector3(x, height_at(x, z), z))
 	for i in n:
 		for j in n:
 			for q in [[0, 0], [1, 0], [0, 1], [1, 0], [1, 1], [0, 1]]:
 				vert.call(i + q[0], j + q[1])
+	st.index()
 	st.generate_normals()
+	st.generate_tangents()
 	var mesh := st.commit()
-	var mat := StandardMaterial3D.new()
-	mat.vertex_color_use_as_albedo = true
-	mat.albedo_texture = load("res://assets/textures/ground.png")
-	mat.roughness = 1.0
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://shaders/terrain.gdshader")
+	var layers: Array = theme.get("layers", ["grass", "dirt"])
+	var names := ["base", "road"]
+	for i in 2:
+		mat.set_shader_parameter(names[i] + "_tex", load("res://assets/textures/ground_%s.png" % layers[i]))
+		mat.set_shader_parameter(names[i] + "_n", load("res://assets/textures/ground_%s_n.png" % layers[i]))
+	mat.set_shader_parameter("bump", 0.55 if DB.settings.detail else 0.0)
 	mesh.surface_set_material(0, mat)
 	Meshes.instance(mesh, self)
 	var cs := CollisionShape3D.new()
@@ -154,7 +174,7 @@ func _terrain() -> void:
 	# Distant plain so the world does not end at the border hills.
 	var plain := PlaneMesh.new()
 	plain.size = Vector2(1600, 1600)
-	plain.material = Meshes.flat_material(_tone("plain", "#5c5830"))
+	plain.material = Meshes.flat_material(_tone("plain", "#4c5028"))
 	Meshes.instance(plain, self, Vector3(0, -0.6, 0))
 
 func _collider(center: Vector3, s: Vector3, rot_deg := 0.0, block := true) -> void:
@@ -174,7 +194,68 @@ func _collider(center: Vector3, s: Vector3, rot_deg := 0.0, block := true) -> vo
 ## Appends a part in the object's local space to the merged static mesh.
 func _part(origin: Vector3, rot: float, shape: String, pos: Vector3, s: Vector3, color: Color, tilt := Vector3.ZERO) -> void:
 	var b := Basis(Vector3.UP, deg_to_rad(rot))
-	_statics.append([shape, origin + b * pos, s, color, Vector3(tilt.x, tilt.y + rot, tilt.z)])
+	Meshes.add_part(_statics, [shape, origin + b * pos, s, color, Vector3(tilt.x, tilt.y + rot, tilt.z)], _surface)
+
+func _with(surface: String, origin: Vector3, rot: float, shape: String, pos: Vector3, s: Vector3, color: Color, tilt := Vector3.ZERO) -> void:
+	var keep := _surface
+	_surface = surface
+	_part(origin, rot, shape, pos, s, color, tilt)
+	_surface = keep
+
+## Ground tufts scattered off the roads; one MultiMesh, no collision.
+func _grass() -> void:
+	var kind: String = theme.get("layers", ["grass", "dirt"])[0]
+	if kind == "paving":
+		return
+	var quad := SurfaceTool.new()
+	quad.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for turn in 3:
+		var b := Basis(Vector3.UP, turn * PI / 3.0)
+		for v in [[-0.5, 0.0], [-0.5, 1.0], [0.5, 1.0], [-0.5, 0.0], [0.5, 1.0], [0.5, 0.0]]:
+			quad.set_normal(Vector3.UP)
+			quad.set_uv(Vector2(v[0] + 0.5, 1.0 - v[1]))
+			quad.add_vertex(b * Vector3(v[0], v[1], 0))
+	var mesh := quad.commit()
+	var mat := StandardMaterial3D.new()
+	mat.albedo_texture = load("res://assets/textures/blades.png")
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	mat.alpha_scissor_threshold = 0.5
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.vertex_color_use_as_albedo = true
+	mat.vertex_color_is_srgb = true
+	mat.roughness = 1.0
+	mesh.surface_set_material(0, mat)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var tone := Color("#c8c4a0") if kind == "snow" else _tone("ground", "#8c8a44").lightened(0.3)
+	var count := 900 if kind == "snow" else 9000
+	# chunked so that off-screen and distant tufts are culled
+	var cell := size / 6.0
+	for cx in 6:
+		for cz in 6:
+			var spots: Array = []
+			for i in count / 36:
+				var x := -size * 0.5 + (cx + rng.randf()) * cell
+				var z := -size * 0.5 + (cz + rng.randf()) * cell
+				if not _on_road(x, z) and not nav.is_blocked(Vector3(x, 0, z)):
+					spots.append(Vector3(x, height_at(x, z) - 0.03, z))
+			var mm := MultiMesh.new()
+			mm.transform_format = MultiMesh.TRANSFORM_3D
+			mm.use_colors = true
+			mm.mesh = mesh
+			mm.instance_count = spots.size()
+			var mid := Vector3(-size * 0.5 + (cx + 0.5) * cell, 0, -size * 0.5 + (cz + 0.5) * cell)
+			for i in spots.size():
+				var sc := rng.randf_range(0.25, 0.55)
+				var basis := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(sc * 1.3, sc * rng.randf_range(0.6, 1.0), sc * 1.3))
+				mm.set_instance_transform(i, Transform3D(basis, spots[i] - mid))
+				mm.set_instance_color(i, tone.darkened(rng.randf() * 0.25))
+			var mmi := MultiMeshInstance3D.new()
+			mmi.multimesh = mm
+			mmi.position = mid
+			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mmi.visibility_range_end = 95.0
+			add_child(mmi)
 
 func _solid(origin: Vector3, rot: float, pos: Vector3, s: Vector3, color: Color, block := true) -> void:
 	_part(origin, rot, "box", pos, s, color)
@@ -184,7 +265,12 @@ func _roof(origin: Vector3, rot: float, y: float, w: float, d: float) -> void:
 	var tex: Texture2D = load("res://assets/textures/roof.png")
 	var mat := StandardMaterial3D.new()
 	mat.albedo_texture = tex
-	mat.uv1_scale = Vector3(5, 3, 1)
+	mat.albedo_color = Color("#56606c")
+	mat.normal_enabled = true
+	mat.normal_texture = load("res://assets/textures/roof_n.png")
+	mat.roughness = 0.55
+	mat.metallic = 0.0
+	mat.uv1_scale = Vector3(6, 2, 1)
 	var holder := Node3D.new()
 	holder.position = origin + Vector3(0, y, 0)
 	holder.rotation_degrees.y = rot
@@ -209,6 +295,9 @@ func _object(o: Dictionary) -> void:
 	var wood := Color("#7c2c22")
 	var paper := Color("#d8ccaa")
 	var jade := Color("#2c7c64")
+	_surface = {"hanok": "wood", "gate": "stone", "wall": "stone", "shrine": "stone", "sanctuary": "stone", "obelisk": "metal",
+		"lab": "metal", "radar": "metal", "poster": "wood", "banner": "cloth", "cover": "cloth", "pine": "foliage", "rock": "rock",
+		"temple": "metal", "emerald": "stone", "block": "plaster", "monument": "stone", "pad": "metal", "rail": "metal"}.get(o.type, "default")
 	match o.type:
 		"hanok":
 			_solid(at, rot, Vector3(0, 0.3, 0), Vector3(10, 0.6, 7), stone)
@@ -217,6 +306,17 @@ func _object(o: Dictionary) -> void:
 				_part(at, rot, "cyl", Vector3(px, 2.1, 2.3), Vector3(0.18, 3.0, 8), wood)
 				_part(at, rot, "box", Vector3(px, 2.1, 0.93), Vector3(0.22, 3.0, 0.14), wood)
 			_part(at, rot, "box", Vector3(0, 3.65, 0.4), Vector3(9.4, 0.35, 4.6), jade)
+			# lattice doors and windows, beams and stone steps
+			for bay in [-3.2, -1.07, 1.07, 3.2]:
+				_with("plaster", at, rot, "box", Vector3(bay, 1.85, 0.93), Vector3(1.7, 2.3, 0.06), Color("#efe6cc"))
+				for k in 5:
+					_part(at, rot, "box", Vector3(bay - 0.68 + k * 0.34, 1.85, 0.98), Vector3(0.05, 2.3, 0.04), wood.darkened(0.2))
+				for k in 4:
+					_part(at, rot, "box", Vector3(bay, 0.85 + k * 0.66, 0.98), Vector3(1.7, 0.05, 0.04), wood.darkened(0.2))
+			_part(at, rot, "box", Vector3(0, 3.25, 2.3), Vector3(9.2, 0.22, 0.22), jade.darkened(0.2))
+			for k in 9:
+				_part(at, rot, "box", Vector3(-4.4 + k * 1.1, 3.46, 2.45), Vector3(0.16, 0.16, 0.9), wood)
+			_with("stone", at, rot, "box", Vector3(0, 0.15, 3.9), Vector3(3.0, 0.3, 0.8), stone.darkened(0.1))
 			_roof(at, rot, 3.8, 11.0, 8.4)
 		"gate":
 			# Pavilion on a stone rampart with an open central passage.
@@ -312,11 +412,11 @@ func _object(o: Dictionary) -> void:
 				_part(at, rot, "ball", Vector3(-1.35 + i * 0.9, 1.15, 0), Vector3(0.5, 0.2, 0), bag.lightened(0.1))
 			_solid(at, rot, Vector3(2.5, 0.6, 0.2), Vector3(1.2, 1.2, 1.2), Color("#5c6038"))
 		"rock":
-			var grey := Color("#6c7078")
-			_part(at, rot, "ball", Vector3(0, 0.5, 0), Vector3(1.6, 1.1, 0), grey)
-			_part(at, rot, "ball", Vector3(1.1, 0.3, 0.4), Vector3(0.9, 0.7, 0), grey.darkened(0.15))
+			var grey := Color("#7a7a7e")
+			_statics.ellipsoid("rock", at + Vector3(0, 0.45, 0), Vector3(1.5, 1.1, 1.3), grey, [0, 0, 0.0], 9, 13, 0.22)
+			_statics.ellipsoid("rock", at + Vector3(1.1, 0.25, 0.4), Vector3(0.85, 0.7, 0.9), grey.darkened(0.15), [0, 0, 0.0], 7, 10, 0.25)
 			if theme.get("snow", false):
-				_part(at, rot, "ball", Vector3(0, 1.3, 0), Vector3(1.0, 0.4, 0), Color("#f0f6ff"))
+				_statics.ellipsoid("plaster", at + Vector3(0, 1.25, 0), Vector3(1.05, 0.38, 0.95), Color("#eef2fa"), [0, 0, 0.0], 6, 12, 0.18)
 			_collider(at + Vector3(0, 0.7, 0), Vector3(2.8, 1.6, 2.4), rot)
 		"lake":
 			var disc := CylinderMesh.new()
@@ -399,10 +499,18 @@ func _object(o: Dictionary) -> void:
 				cars.append(["box", Vector3(c * 7.0, 1.8, 0), Vector3(5.6, 0.8, 3.06), Color("#ffe8a0")])
 			Meshes.instance(Meshes.build(cars), _train)
 		"pine":
-			_part(at, rot, "cyl", Vector3(0, 1.3, 0), Vector3(0.25, 2.6, 6), Color("#5c3c24"))
-			var leaf := Color("#2c4c2c")
-			_part(at, rot, "cone", Vector3(0, 3.4, 0), Vector3(2.0, 2.6, 7), leaf)
-			_part(at, rot, "cone", Vector3(0, 4.8, 0), Vector3(1.4, 2.2, 7), Color("#eef4fc") if theme.get("snow", false) else leaf.lightened(0.08))
+			var snow: bool = theme.get("snow", false)
+			var h := 0.85 + 0.35 * absf(sin(x * 1.7 + z * 0.9))
+			var bark := Color("#5c4030")
+			var leaf := Color("#33522c").lerp(Color("#4c6430"), absf(sin(x * 0.31 + z)))
+			_statics.tube("wood", [[at, 0.3 * h, 0.3 * h, bark], [at + Vector3(0.05, 2.4 * h, 0), 0.19 * h, 0.19 * h, bark], [at + Vector3(0, 6.2 * h, 0), 0.03, 0.03, bark]], 8)
+			for i in 6:
+				var y := (1.7 + i * 0.82) * h
+				var r := (2.15 - i * 0.3) * h
+				var c := leaf.lightened(i * 0.025)
+				_statics.tube("foliage", [[at + Vector3(0, y, 0), r, r, c.darkened(0.35)], [at + Vector3(0, y + 0.22 * h, 0), r * 0.78, r * 0.78, c], [at + Vector3(0, y + 1.25 * h, 0), 0.04, 0.04, c.lightened(0.08)]], 13, 0.22)
+				if snow and i % 2 == 1:
+					_statics.tube("plaster", [[at + Vector3(0, y + 0.28 * h, 0), r * 0.76, r * 0.76, Color("#e8eef8")], [at + Vector3(0, y + 1.0 * h, 0), 0.08, 0.08, Color("#f4f8ff")]], 13, 0.22)
 			_collider(at + Vector3(0, 1.3, 0), Vector3(0.6, 2.6, 0.6))
 
 func _process(delta: float) -> void:

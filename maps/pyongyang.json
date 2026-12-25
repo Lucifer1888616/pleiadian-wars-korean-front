@@ -13,7 +13,11 @@
 "fog": "#e8b878",
 "sun": "#ffe0a8",
 "ambient": "#a0909c",
-"snow": false
+"snow": false,
+"layers": [
+"paving",
+"dirt"
+]
 },
 "hills": [],
 "roads": [

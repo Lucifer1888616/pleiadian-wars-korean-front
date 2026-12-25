@@ -18,6 +18,7 @@ func _ready() -> void:
 	add_child(camera)
 	camera.make_current()
 	camera.add_child(_viewmodel)
+	camera.near = 0.08
 	_vm_gun = MeshInstance3D.new()
 	_vm_gun.position = Vector3(0.24, -0.22, -0.45)
 	_viewmodel.add_child(_vm_gun)
@@ -111,8 +112,34 @@ func _process(delta: float) -> void:
 	_viewmodel.visible = fp
 	if fp:
 		_vm_gun.mesh = u.held_mesh()
+		_pose_arms(u)
 		var swing: float = u.weapon().cd / float(u.weapon().def.rate)
 		_vm_gun.rotation = Vector3(-swing, swing * 1.5, 0) if u.weapon().def.type == "melee" else Vector3(swing * 0.06, 0, 0)
+
+## First-person forearms and hands in the soldier's own uniform.
+var _arm_key := ""
+var _vm_arms: MeshInstance3D
+
+func _pose_arms(u: Soldier) -> void:
+	var melee: bool = u.weapon().def.type == "melee"
+	var key: String = u.class_data.name + str(melee)
+	if key == _arm_key:
+		return
+	_arm_key = key
+	if _vm_arms == null:
+		_vm_arms = MeshInstance3D.new()
+		_vm_gun.add_child(_vm_arms)
+	var colors: Dictionary = u.class_data.get("colors", DB.factions[u.faction_id].colors)
+	var sleeve := Color(colors.uniform)
+	var skin := Color(colors.skin)
+	var g := Geo.new()
+	var hands := [[Vector3(0, -0.075, 0.05), Vector3(0.13, -0.28, 0.45)],
+		[Vector3(0, -0.02, 0.14) if melee else Vector3(-0.01, -0.045, -0.25), Vector3(-0.3, -0.3, 0.25)]]
+	for h in hands:
+		var wrist: Vector3 = h[0].lerp(h[1], 0.12)
+		g.ellipsoid("skin", h[0], Vector3(0.036, 0.034, 0.048), skin)
+		g.tube("cloth", [[wrist, 0.032, 0.032, sleeve], [h[0].lerp(h[1], 0.55), 0.05, 0.05, sleeve], [h[1], 0.065, 0.065, sleeve]], 10)
+	_vm_arms.mesh = g.commit()
 
 ## Pull the camera in when a wall is between it and the pivot.
 func _boom(pivot: Vector3, offset: Vector3, exclude: RID) -> Vector3:

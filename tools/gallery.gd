@@ -69,10 +69,9 @@ func _lineup() -> void:
 		add_child(u)
 		u.equip(data, hero)
 		u.set_physics_process(false)
+		u.set_process(false)
 		u.position = pos
-		u.rotation.y = PI + 0.25
-		u._arms[0].rotation = Vector3(1.1, -0.5, 0)
-		u._arms[1].rotation = Vector3(0.9, 0.1, 0)
+		u.rotation.y = PI + 0.65
 		return u
 	var made: Array = []
 	var i := 0
@@ -91,6 +90,10 @@ func _lineup() -> void:
 		u.visible = u.position.z < -35
 	await wait(4)
 	await shot("lineup_factions")
+	cam.fov = 30.0
+	cam.look_at_from_position(Vector3(-4.6, 1.75, -35.2), Vector3(-5.6, 1.15, -40))
+	await wait(3)
+	await shot("closeup")
 	for u in made:
 		u.visible = u.position.z > -35
 	cam.look_at_from_position(Vector3(0, 2.4, -13), Vector3(0, 1.3, -30))

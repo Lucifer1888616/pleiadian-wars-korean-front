@@ -102,20 +102,118 @@ posters = [
 for i, p in enumerate(posters):
     poster(i, *p)
 
-def noise(name, base, amp, size=128):
-    im = Image.new("RGB", (size, size))
-    px = im.load()
-    for y in range(size):
-        for x in range(size):
-            v = random.randint(-amp, amp)
-            px[x, y] = tuple(max(0, min(255, c + v)) for c in base)
-    im.save(f"assets/textures/{name}.png")
+# ------------------------------------------------------------- tileable surfaces
+import numpy as np
+rng = np.random.default_rng(1957)
+N = 256
 
-noise("ground", (225, 225, 225), 30)
-tile = Image.new("RGB", (128, 128), (70, 76, 84))
-d = ImageDraw.Draw(tile)
-for x in range(0, 128, 16):
-    d.line([(x, 0), (x, 128)], fill=(34, 38, 44), width=5)
-    d.line([(x + 8, 0), (x + 8, 128)], fill=(110, 116, 124), width=3)
-tile.save("assets/textures/roof.png")
+def value_noise(cells_x, cells_y=None):
+    """Periodic value noise in [0, 1]."""
+    cells_y = cells_y or cells_x
+    g = rng.random((cells_y, cells_x))
+    y = np.arange(N) * cells_y / N
+    x = np.arange(N) * cells_x / N
+    x0, y0 = x.astype(int), y.astype(int)
+    fx, fy = x - x0, y - y0
+    fx, fy = fx * fx * (3 - 2 * fx), (fy * fy * (3 - 2 * fy))[:, None]
+    x1, y1 = (x0 + 1) % cells_x, (y0 + 1) % cells_y
+    top = g[y0][:, x0] * (1 - fx) + g[y0][:, x1] * fx
+    bot = g[y1][:, x0] * (1 - fx) + g[y1][:, x1] * fx
+    return top * (1 - fy) + bot * fy
+
+def fbm(base, octaves=4):
+    out, amp, total = 0, 1.0, 0
+    for o in range(octaves):
+        out = out + value_noise(base * 2 ** o) * amp
+        total += amp
+        amp *= 0.55
+    return out / total
+
+def stretch(a, lo, hi):
+    a = (a - a.min()) / max(a.max() - a.min(), 1e-6)
+    return lo + a * (hi - lo)
+
+def save(name, rgb):
+    if rgb.ndim == 2:
+        rgb = np.repeat(rgb[:, :, None], 3, axis=2)
+    Image.fromarray(np.clip(rgb * 255, 0, 255).astype(np.uint8)).save(f"assets/textures/{name}.png")
+
+def normal(name, height, strength):
+    dx = (np.roll(height, -1, 1) - np.roll(height, 1, 1)) * strength
+    dy = (np.roll(height, -1, 0) - np.roll(height, 1, 0)) * strength
+    n = np.stack([-dx, dy, np.ones_like(dx)], axis=2)
+    n /= np.linalg.norm(n, axis=2, keepdims=True)
+    save(name, n * 0.5 + 0.5)
+
+yy, xx = np.mgrid[0:N, 0:N]
+
+h = fbm(16)
+save("grain", stretch(h, 0.82, 1.0)); normal("grain_n", h, 3.0)
+
+weave = 0.5 + 0.25 * np.sin(xx * np.pi / 2) + 0.25 * np.sin(yy * np.pi / 2)
+folds = fbm(5)
+save("cloth", stretch(folds, 0.78, 1.0) * (0.9 + 0.1 * weave)); normal("cloth_n", folds * 6 + weave * 0.6, 1.0)
+
+h = fbm(6, 5)
+streak = value_noise(48, 4)
+save("grime", stretch(h * 0.75 + streak * 0.25, 0.7, 1.0))
+
+# scales: offset rows of domes
+row = yy // 16
+sx = (xx + (row % 2) * 10) % 20 - 10
+sy = yy % 16 - 8
+dome = np.clip(1 - (sx / 11.0) ** 2 - (sy / 9.0) ** 2, 0, 1)
+save("scales", stretch(dome, 0.6, 1.0)); normal("scales_n", dome, 4.0)
+
+# stone courses
+bh, bw = 32, 64
+row = yy // bh
+off = (xx + (row % 2) * bw // 2) % bw
+mortar = ((yy % bh) < 3) | (off < 3)
+tone = rng.random((N // bh, N // bw + 1))[row, ((xx + (row % 2) * bw // 2) // bw) % (N // bw)]
+rough = fbm(16)
+height = np.where(mortar, 0.0, 1.0 + rough * 0.6)
+save("stone", np.where(mortar, 0.55, 0.72 + tone * 0.2 + (rough - 0.5) * 0.3)); normal("stone_n", height, 2.5)
+
+grain = value_noise(96, 3) * 0.6 + value_noise(32, 2) * 0.4
+plank = (xx % 64) < 2
+save("wood", np.where(plank, 0.45, stretch(grain, 0.65, 1.0))); normal("wood_n", np.where(plank, 0, grain), 4.0)
+
+clump = fbm(20, 3)
+save("leaves", stretch(clump, 0.45, 1.0)); normal("leaves_n", clump, 14.0)
+
+# roof tiles: rounded ridges with overlapping courses
+ridge = np.abs(np.sin(xx * np.pi / 32))
+course = (yy % 42) / 42.0
+save("roof", 0.35 + ridge * 0.45 + course * 0.2); normal("roof_n", ridge * 3 + course, 3.0)
+
+# ground layers (grey-ish detail that the terrain shader tints)
+tuft = fbm(48, 3); patch = fbm(5, 4)
+save("ground_grass", np.stack([stretch(tuft, .7, 1.0) * stretch(patch, .85, 1.05), stretch(tuft, .72, 1.0), stretch(tuft, .66, .95) * stretch(patch, 1.0, .8)], 2))
+normal("ground_grass_n", tuft, 4.0)
+pebble = np.clip((value_noise(40) - 0.62) * 4, 0, 1)
+dirt = fbm(10, 5)
+save("ground_dirt", stretch(dirt, 0.82, 0.98) + pebble * 0.08); normal("ground_dirt_n", dirt * 2.5 + pebble, 1.4)
+drift = fbm(6, 4); sparkle = (value_noise(128) > 0.82) * 0.06
+save("ground_snow", stretch(drift, 0.86, 0.98) + sparkle); normal("ground_snow_n", drift, 14.0)
+slab = ((xx % 64) < 2) | ((yy % 64) < 2)
+aggregate = fbm(64, 2)
+save("ground_paving", np.where(slab, 0.6, stretch(aggregate, 0.8, 1.0) * stretch(fbm(4), 0.9, 1.05))); normal("ground_paving_n", np.where(slab, -0.5, aggregate * 0.3), 2.0)
+
+# clouds for the sky cover, seamless left to right
+cloud = fbm(4, 6)
+mask = np.clip((cloud - 0.5) * 3.2, 0, 1)
+fade = np.clip(np.sin(np.linspace(0, np.pi, N)), 0, 1)[:, None]
+sky = np.zeros((N, N, 4))
+sky[:, :, :3] = 1.0
+sky[:, :, 3] = mask * fade
+Image.fromarray((sky * 255).astype(np.uint8), "RGBA").resize((1024, 512)).save("assets/textures/clouds.png")
+
+# grass blades on transparency
+blade = Image.new("RGBA", (128, 128), (255, 255, 255, 0))
+d = ImageDraw.Draw(blade)
+for _ in range(46):
+    x = random.uniform(14, 114); top = random.uniform(10, 80); lean = random.uniform(-22, 22); v = random.randint(170, 255)
+    d.polygon([(x - 4, 128), (x + 4, 128), (x + lean, top)], fill=(v, v, v, 255))
+blade.save("assets/textures/blades.png")
 print("textures written")

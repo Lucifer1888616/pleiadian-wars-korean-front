@@ -8,7 +8,7 @@ var vehicles := {}
 var maps := {}
 var lore := {}
 var errors: PackedStringArray = []
-var settings := {"sensitivity": 1.0, "volume": 0.8, "music": 0.5, "invert_y": false}
+var settings := {"sensitivity": 1.0, "volume": 0.8, "music": 0.5, "invert_y": false, "detail": true}
 
 func _ready() -> void:
 	load_all()

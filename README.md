@@ -18,6 +18,10 @@ It is fiction and describes no real government or people.
 **Not built yet:** multiplayer and dedicated servers, campaigns, Galactic Conquest, other game modes, the remaining maps.
 See `documentation/DEVELOPMENT_JOURNAL.md`.
 
+## Graphics
+Settings ▸ Graphics offers **High** (grass, normal maps, split shadows, glow) and **Low (older PCs)**.
+Start on Low if the frame rate struggles; it applies from the next battle.
+
 ## Controls
 WASD move · Shift sprint · Space jump · C crouch · Alt roll · left mouse fire · right mouse zoom ·
 R reload · F swap weapon · G grenade · Q ability · E enter/exit · X switch seat · V view ·

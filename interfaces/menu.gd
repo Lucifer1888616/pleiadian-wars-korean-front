@@ -125,5 +125,6 @@ func show_settings() -> void:
 		s.value_changed.connect(func(v): DB.settings[spec[1]] = v)
 		row.add_child(s)
 	_option("Invert look", ["No", "Yes"], [false, true], DB.settings.invert_y, func(v): DB.settings.invert_y = v)
+	_option("Graphics", ["High (grass, soft shadows)", "Low (older PCs)"], [true, false], DB.settings.detail, func(v): DB.settings.detail = v)
 	Ui.label("WASD move · Shift sprint · Space jump · C crouch · Alt roll\nMouse fire/zoom · R reload · F swap · G grenade · Q ability\nE enter/exit · X switch seat · V first/third person · H hero\nTab scores · Esc pause. Gamepads are mapped as well.", _box, 14)
 	Ui.button("Back", func(): DB.save_settings(); show_main(), _box)

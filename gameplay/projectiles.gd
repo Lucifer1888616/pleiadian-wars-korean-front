@@ -10,7 +10,7 @@ var _query := PhysicsRayQueryParameters3D.new()
 
 func _ready() -> void:
 	var bolt := BoxMesh.new()
-	bolt.size = Vector3(0.09, 0.09, 1.3)
+	bolt.size = Vector3(0.045, 0.045, 1.0)
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.vertex_color_use_as_albedo = true

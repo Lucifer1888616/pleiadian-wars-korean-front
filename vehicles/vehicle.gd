@@ -55,27 +55,62 @@ func _build(s: Vector3) -> void:
 	var turret_y := 1.6
 	match kind:
 		"tank":
+			var track := Color("#262422")
 			for x in [-1.75, 1.75]:
-				hull.append(["box", Vector3(x, 0.55, 0), Vector3(0.8, 0.9, 6.0), Color("#25231f")])
+				# track loop: links along the bottom, top and both ends
+				for i in 17:
+					var tz := -2.7 + i * 0.3375
+					hull.append(["box", Vector3(x, 0.1, tz), Vector3(0.82, 0.12, 0.3), track, Vector3.ZERO, "metal"])
+					hull.append(["box", Vector3(x, 1.0, tz), Vector3(0.82, 0.1, 0.3), track, Vector3.ZERO, "metal"])
+				for end in [-1.0, 1.0]:
+					for k in 5:
+						var ang := deg_to_rad(-72.0 + k * 36.0)
+						hull.append(["box", Vector3(x, 0.55 + sin(ang) * 0.45, end * (2.72 + cos(ang) * 0.42)), Vector3(0.82, 0.3, 0.12), track, Vector3(-end * rad_to_deg(ang), 0, 0), "metal"])
+					hull.append(["cyl", Vector3(x, 0.55, end * 2.72), Vector3(0.4, 0.7, 10), d.lightened(0.05), Vector3(0, 0, 90), "metal"])
 				for i in 5:
-					hull.append(["cyl", Vector3(x * 1.02, 0.45, -2.2 + i * 1.1), Vector3(0.45, 0.84, 8), d, Vector3(0, 0, 90)])
+					hull.append(["cyl", Vector3(x, 0.45, -2.0 + i * 1.0), Vector3(0.36, 0.72, 10), d, Vector3(0, 0, 90), "metal"])
+					hull.append(["cyl", Vector3(x * 1.215, 0.45, -2.0 + i * 1.0), Vector3(0.12, 0.08, 8), v.darkened(0.2), Vector3(0, 0, 90), "metal"])
+				hull.append(["box", Vector3(x, 1.14, 0), Vector3(0.92, 0.09, 6.3), v.darkened(0.12)])
+				hull.append(["box", Vector3(x, 1.3, 1.4), Vector3(0.6, 0.24, 1.6), v.darkened(0.2)])
+				hull.append(["ball", Vector3(x * 0.72, 1.28, -2.72), Vector3(0.14, 0.14, 0), Color("#fff0c0"), Vector3.ZERO, "glow"])
+			for i in 6:
+				hull.append(["box", Vector3(0, 1.47, 1.5 + i * 0.18), Vector3(1.8, 0.05, 0.08), d, Vector3.ZERO, "metal"])
 			hull.append(["box", Vector3(0, 1.05, 0.1), Vector3(3.0, 0.8, 5.4), v])
 			hull.append(["box", Vector3(0, 1.0, -2.8), Vector3(2.8, 0.5, 0.8), v.darkened(0.15), Vector3(25, 0, 0)])
 			hull.append(["ball", Vector3(0, 1.6, 2.1), Vector3(0.55, 0.45, 0), g])
 			top = [["cyl", Vector3(0, 0.35, 0), Vector3(1.35, 0.75, 8), v.lightened(0.08)],
-				["ball", Vector3(0, 0.75, 0.2), Vector3(0.6, 0.35, 0), v], ["box", Vector3(0.9, 0.9, 0.4), Vector3(0.1, 0.9, 0.1), a]]
+				["cyl", Vector3(-0.45, 0.8, 0.3), Vector3(0.38, 0.14, 12), v.darkened(0.12)], ["cyl", Vector3(-0.45, 0.9, 0.3), Vector3(0.28, 0.08, 12), v],
+				["box", Vector3(0, 0.34, -1.3), Vector3(0.8, 0.55, 0.3), v.darkened(0.1)], ["box", Vector3(0.45, 0.82, -0.6), Vector3(0.25, 0.18, 0.3), d, Vector3.ZERO, "metal"],
+				["box", Vector3(0, 0.3, 1.45), Vector3(1.6, 0.45, 0.5), v.darkened(0.18)], ["box", Vector3(0.9, 1.3, 0.4), Vector3(0.04, 1.6, 0.04), d, Vector3.ZERO, "metal"]]
+			barrel.append(["cyl", Vector3(0, 0, -2.9), Vector3(0.23, 0.35, 8), d, Vector3(90, 0, 0), "metal"])
 		"walker":
 			turret_y = 2.9
-			top = [["box", Vector3(0, 0.3, 0), Vector3(2.4, 1.5, 2.4), v], ["box", Vector3(0, 0.55, -1.22), Vector3(1.4, 0.35, 0.1), g],
-				["ball", Vector3(0, 1.1, 0), Vector3(0.9, 0.5, 0), d], ["box", Vector3(1.45, 0.1, -0.3), Vector3(0.5, 0.6, 1.4), a]]
+			top = [["ball", Vector3(0, 0.3, 0), Vector3(1.35, 0.85, 0), v], ["cyl", Vector3(0, -0.35, 0), Vector3(0.9, 0.5, 10), d, Vector3.ZERO, "metal"],
+				["ball", Vector3(0, 0.95, 0.15), Vector3(0.65, 0.38, 0), v.darkened(0.12)], ["cyl", Vector3(0, 1.28, 0.15), Vector3(0.32, 0.12, 10), d],
+				["box", Vector3(0, 0.45, -1.22), Vector3(0.95, 0.24, 0.3), g, Vector3.ZERO, "glow"], ["box", Vector3(0, 0.65, -1.22), Vector3(1.15, 0.14, 0.45), v.darkened(0.2)],
+				["box", Vector3(0, 0.35, 1.3), Vector3(1.3, 0.8, 0.55), v.darkened(0.2)],
+				["cyl", Vector3(-0.35, 0.8, 1.45), Vector3(0.14, 0.7, 8), d, Vector3.ZERO, "metal"], ["cyl", Vector3(0.35, 0.8, 1.45), Vector3(0.14, 0.7, 8), d, Vector3.ZERO, "metal"]]
+			for px in [-1.45, 1.45]:
+				top.append(["cyl", Vector3(px, 0.3, 0), Vector3(0.45, 0.45, 12), v.darkened(0.08), Vector3(0, 0, 90)])
+				top.append(["box", Vector3(px, 0.3, -0.35), Vector3(0.45, 0.5, 1.0), a.darkened(0.45)])
 			barrel = [["cyl", Vector3(-1.45, 0, -1.0), Vector3(0.18, 2.4, 8), d, Vector3(90, 0, 0)], ["cyl", Vector3(1.45, 0, -1.0), Vector3(0.18, 2.4, 8), d, Vector3(90, 0, 0)]]
 			for x in [-1.1, 1.1]:
 				var leg := Node3D.new()
 				leg.position = Vector3(x, 2.5, 0)
 				add_child(leg)
-				Meshes.instance(Meshes.build([["box", Vector3(0, -0.6, 0.25), Vector3(0.5, 1.5, 0.6), d, Vector3(-25, 0, 0)],
-					["box", Vector3(0, -1.75, 0.25), Vector3(0.4, 1.4, 0.45), v, Vector3(20, 0, 0)],
-					["box", Vector3(0, -2.4, -0.1), Vector3(0.9, 0.25, 1.4), d]]), leg)
+				var limb := Geo.new()
+				var knee := Vector3(0, -1.15, 0.55)
+				var ankle := Vector3(0, -2.3, 0)
+				limb.ellipsoid("metal", Vector3.ZERO, Vector3.ONE * 0.36, d)
+				limb.tube("paint", [[Vector3.ZERO, 0.22, 0.24, v], [knee * 0.4, 0.34, 0.36, v], [knee, 0.18, 0.2, v]], 12)
+				limb.ellipsoid("metal", knee, Vector3.ONE * 0.26, d)
+				limb.tube("paint", [[knee, 0.16, 0.18, v], [knee.lerp(ankle, 0.35), 0.27, 0.29, v], [ankle, 0.13, 0.15, v]], 12)
+				limb.tube("metal", [[knee * 0.5 + Vector3(0, 0, 0.3), 0.06, 0.06, d], [knee.lerp(ankle, 0.5) + Vector3(0, 0, 0.25), 0.06, 0.06, d]], 8)
+				limb.ellipsoid("metal", ankle, Vector3.ONE * 0.2, d)
+				limb.box("metal", Vector3(0, -2.45, -0.1), Vector3(0.85, 0.2, 1.3), d, Basis.IDENTITY, 0.09)
+				for toe in [-0.27, 0.0, 0.27]:
+					limb.box("metal", Vector3(toe, -2.48, -0.82), Vector3(0.2, 0.13, 0.35), d.darkened(0.2), Basis.IDENTITY, 0.05)
+				Meshes.instance(limb.commit(), leg)
 				_legs.append(leg)
 		"hover":
 			turret_y = 1.35
@@ -95,7 +130,13 @@ func _build(s: Vector3) -> void:
 			for i in 7:
 				var ang := TAU * i / 7.0
 				disc.append(["ball", Vector3(cos(ang) * 2.75, -0.05, sin(ang) * 2.75), Vector3(0.22, 0.22, 0), g])
-			Meshes.instance(Meshes.build(disc), _rotor)
+			var rim := Geo.new()
+			rim.tube("paint", [[Vector3(0, -0.42, 0), 1.2, 1.2, d], [Vector3(0, -0.22, 0), 2.4, 2.4, d], [Vector3(0, -0.04, 0), 3.25, 3.25, v.darkened(0.1)],
+				[Vector3(0, 0.06, 0), 3.25, 3.25, v], [Vector3(0, 0.28, 0), 2.3, 2.3, v.lightened(0.1)], [Vector3(0, 0.45, 0), 1.25, 1.25, v]], 36)
+			rim.ellipsoid("metal", Vector3(0, 0.45, 0), Vector3(1.05, 0.75, 1.05), g.lightened(0.5), [0, 0, 0.0], 12, 24)
+			rim.tube("metal", [[Vector3(0, 0.44, 0), 1.14, 1.14, d], [Vector3(0, 0.56, 0), 1.08, 1.08, d]], 36)
+			Meshes.instance(rim.commit(), _rotor)
+			Meshes.instance(Meshes.build(disc.slice(4), "glow"), _rotor)
 			barrel = [["cyl", Vector3(0, -0.1, -2.4), Vector3(0.14, 1.8, 6), d, Vector3(90, 0, 0)]]
 		"turret":
 			turret_y = 1.2
@@ -103,16 +144,16 @@ func _build(s: Vector3) -> void:
 			top = [["box", Vector3(0, 0.25, 0.2), Vector3(1.3, 0.7, 1.0), v], ["box", Vector3(0, 0.55, -0.32), Vector3(0.5, 0.15, 0.1), g]]
 	_livery(str(DB.factions[faction_id].get("look", "")), hull, top, c)
 	if hull:
-		Meshes.instance(Meshes.build(hull), self)
+		Meshes.instance(Meshes.build(hull, "paint"), self)
 	_turret = Node3D.new()
 	_turret.position.y = turret_y
 	add_child(_turret)
 	if top:
-		Meshes.instance(Meshes.build(top), _turret)
+		Meshes.instance(Meshes.build(top, "paint"), _turret)
 	_barrel = Node3D.new()
 	_barrel.position.y = 0.3
 	_turret.add_child(_barrel)
-	Meshes.instance(Meshes.build(barrel), _barrel)
+	Meshes.instance(Meshes.build(barrel, "metal"), _barrel)
 
 ## Per-faction ornament, so hulls sharing a chassis still read apart.
 func _livery(look: String, hull: Array, top: Array, c: Dictionary) -> void:

@@ -13,7 +13,11 @@
 "fog": "#c4d0e4",
 "sun": "#fff0dc",
 "ambient": "#8894b4",
-"snow": true
+"snow": true,
+"layers": [
+"snow",
+"dirt"
+]
 },
 "hills": [
 [

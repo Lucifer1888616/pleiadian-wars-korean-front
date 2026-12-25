@@ -95,3 +95,30 @@ No physical gamepad has been used.
 ### Remaining
 Playtest and balance; exports and frame-rate measurement; animation; more maps (Seoul, Incheon, Kumgang,
 occult maps); independent heroes; multiplayer and dedicated server; campaign; Galactic Conquest; other modes.
+
+## Entry 3 — 2026-12-25: graphics and model overhaul
+
+Direction from the author: "improve graphics and models, make them more realistic". Taken as realism within
+the brief's mid-2000s target, not modern photorealism.
+
+### Changed
+- Soldiers: skinned mesh with a 15-bone skeleton, faces, helmets, kit, boots, hands; two-bone IK holds the
+  weapon with both hands; walk, run and crouch cycles. Replaces the box figures.
+- A model per weapon; first-person forearms.
+- Vehicles: track links, road wheels, hatches, lamps, lathed saucer hull.
+- Tileable textures with normal maps, terrain shader with road blending, cloud sky, grass, rebuilt pines and
+  rocks, hanok lattice doors, filmic tone mapping.
+
+### Cost (64 combatants, 1280x720, software OpenGL; relative figures only)
+| | Draw calls | Triangles | ms per frame |
+|---|---|---|---|
+| Before | 600–690 | 0.11 M | ~175 |
+| High | 720–840 | 0.36–0.55 M | ~380 |
+| Low | 470–480 | 0.25–0.35 M | 290–325 |
+
+Soldiers switch to an 800-triangle copy (from 4,500) beyond 16 m and always cast shadows from it.
+Frame rate on a real GPU is still unmeasured. Map load rose from about 0.15 s to 0.6–1.1 s.
+
+### Still unrealistic
+Faces do not animate; corpses tumble rather than ragdoll; hair and cloth are rigid; vehicles of one type share
+a chassis; buildings are simpler than the infantry.

@@ -1,0 +1,110 @@
+class_name WeaponModels
+## One model per weapon, grip at the origin, muzzle towards -Z.
+
+static var _cache := {}
+
+static func mesh(id: String, glow: Color, accent: Color) -> ArrayMesh:
+	var key := id + glow.to_html() + accent.to_html()
+	if _cache.has(key):
+		return _cache[key]
+	var g := Geo.new()
+	var steel := Color("#2c2c30")
+	var dark := Color("#141416")
+	var wood := Color("#6c4020")
+	var tube := func(mat: String, y: float, z0: float, z1: float, r: float, c: Color) -> void:
+		g.tube(mat, [[Vector3(0, y, z0), r, r, c], [Vector3(0, y, z1), r, r, c]], 10)
+	var part := func(mat: String, pos: Vector3, size: Vector3, c: Color, tilt := 0.0) -> void:
+		g.box(mat, pos, size, c, Basis(Vector3.RIGHT, tilt), 0.012)
+	var grip := func() -> void:
+		part.call("leather", Vector3(0, -0.075, 0.05), Vector3(0.036, 0.11, 0.05), dark, -0.3)
+		part.call("metal", Vector3(0, -0.045, -0.005), Vector3(0.012, 0.012, 0.075), steel)
+	match id:
+		"rifle":
+			grip.call()
+			part.call("metal", Vector3(0, 0.0, -0.04), Vector3(0.055, 0.085, 0.3), steel)
+			part.call("wood", Vector3(0, -0.035, 0.22), Vector3(0.044, 0.1, 0.24), wood, -0.22)
+			part.call("wood", Vector3(0, -0.01, -0.28), Vector3(0.056, 0.062, 0.2), wood)
+			tube.call("metal", 0.012, -0.19, -0.68, 0.014, steel)
+			tube.call("metal", 0.043, -0.19, -0.46, 0.011, dark)
+			for i in 4:
+				part.call("metal", Vector3(0, -0.085 - i * 0.035, -0.1 - i * i * 0.008), Vector3(0.034, 0.045, 0.075), dark, i * 0.14)
+			part.call("metal", Vector3(0, 0.055, -0.62), Vector3(0.008, 0.05, 0.012), dark)
+			tube.call("glow", 0.05, -0.02, -0.12, 0.012, glow)
+		"photon", "emerald":
+			var shell := Color("#e8ecf4") if id == "photon" else Color("#146844")
+			grip.call()
+			g.tube("metal", [[Vector3(0, -0.03, 0.3), 0.018, 0.035, shell], [Vector3(0, -0.005, 0.12), 0.036, 0.062, shell], [Vector3(0, 0.005, -0.22), 0.04, 0.055, shell], [Vector3(0, 0.01, -0.44), 0.022, 0.028, accent]], 8)
+			for y in [0.035, -0.02]:
+				tube.call("metal", y, -0.4, -0.66, 0.009, accent)
+			tube.call("glow", 0.008, -0.38, -0.7, 0.008, glow)
+			for i in 3:
+				g.tube("glow", [[Vector3(0, 0.012, -0.08 - i * 0.09), 0.047, 0.064, glow], [Vector3(0, 0.012, -0.095 - i * 0.09), 0.047, 0.064, glow]], 8)
+		"plasma":
+			grip.call()
+			g.tube("metal", [[Vector3(0, -0.01, 0.24), 0.028, 0.05, dark], [Vector3(0, 0.01, 0.0), 0.06, 0.075, steel.darkened(0.3)], [Vector3(0, 0.005, -0.3), 0.048, 0.055, dark], [Vector3(0, 0.0, -0.42), 0.03, 0.03, steel]], 6)
+			for side in [-0.035, 0.035]:
+				g.tube("metal", [[Vector3(side, -0.02, -0.3), 0.014, 0.018, accent], [Vector3(side * 0.5, -0.01, -0.62), 0.004, 0.006, steel]], 6)
+			g.ellipsoid("glow", Vector3(0, 0.055, -0.08), Vector3(0.028, 0.04, 0.08), glow)
+			tube.call("glow", 0.0, -0.4, -0.52, 0.015, glow)
+		"repeater":
+			grip.call()
+			part.call("metal", Vector3(0, 0.005, -0.02), Vector3(0.09, 0.11, 0.34), steel)
+			part.call("wood", Vector3(0, -0.02, 0.22), Vector3(0.05, 0.1, 0.18), wood, -0.15)
+			g.tube("paint", [[Vector3(-0.035, -0.11, -0.08), 0.085, 0.085, Color("#3c4028")], [Vector3(0.035, -0.11, -0.08), 0.085, 0.085, Color("#3c4028")]], 16)
+			tube.call("metal", 0.015, -0.18, -0.52, 0.034, dark)
+			tube.call("metal", 0.015, -0.5, -0.74, 0.016, steel)
+			for i in 5:
+				tube.call("metal", 0.015, -0.24 - i * 0.055, -0.26 - i * 0.055, 0.044, steel)
+			for side in [-0.04, 0.04]:
+				g.tube("metal", [[Vector3(side, -0.01, -0.6), 0.008, 0.008, steel], [Vector3(side * 2.4, -0.2, -0.62), 0.008, 0.008, steel]], 6)
+		"launcher":
+			grip.call()
+			tube.call("paint", 0.075, 0.36, -0.62, 0.072, Color("#4c5434"))
+			tube.call("metal", 0.075, -0.6, -0.68, 0.09, steel)
+			tube.call("metal", 0.075, 0.34, 0.44, 0.098, steel)
+			g.tube("paint", [[Vector3(0, 0.075, -0.68), 0.058, 0.058, Color("#8c2820")], [Vector3(0, 0.075, -0.8), 0.004, 0.004, Color("#8c2820")]], 12)
+			part.call("metal", Vector3(-0.09, 0.13, -0.1), Vector3(0.03, 0.06, 0.12), steel)
+		"marksman":
+			grip.call()
+			part.call("metal", Vector3(0, 0.0, -0.05), Vector3(0.05, 0.075, 0.34), steel)
+			part.call("wood", Vector3(0, -0.04, 0.24), Vector3(0.042, 0.11, 0.28), wood, -0.2)
+			part.call("wood", Vector3(0, -0.012, -0.32), Vector3(0.048, 0.05, 0.24), wood)
+			tube.call("metal", 0.008, -0.22, -0.98, 0.012, dark)
+			tube.call("metal", 0.088, 0.08, -0.2, 0.024, dark)
+			tube.call("metal", 0.088, -0.19, -0.25, 0.033, steel)
+			tube.call("glow", 0.088, -0.25, -0.256, 0.026, glow)
+			for z in [0.02, -0.13]:
+				part.call("metal", Vector3(0, 0.052, z), Vector3(0.016, 0.05, 0.02), steel)
+		"scatter":
+			grip.call()
+			part.call("metal", Vector3(0, 0.0, -0.04), Vector3(0.07, 0.09, 0.24), steel)
+			part.call("wood", Vector3(0, -0.035, 0.18), Vector3(0.048, 0.1, 0.2), wood, -0.25)
+			part.call("wood", Vector3(0, -0.03, -0.27), Vector3(0.072, 0.06, 0.14), wood)
+			for x in [-0.022, 0.022]:
+				g.tube("metal", [[Vector3(x, 0.018, -0.16), 0.022, 0.022, dark], [Vector3(x, 0.018, -0.46), 0.022, 0.022, dark], [Vector3(x, 0.018, -0.5), 0.03, 0.03, accent]], 10)
+		"pistol":
+			part.call("leather", Vector3(0, -0.07, 0.04), Vector3(0.034, 0.11, 0.05), wood, -0.3)
+			part.call("metal", Vector3(0, 0.005, -0.05), Vector3(0.042, 0.06, 0.21), steel)
+			tube.call("metal", 0.012, -0.14, -0.25, 0.012, dark)
+			tube.call("glow", 0.045, 0.0, -0.09, 0.009, glow)
+		"repair":
+			grip.call()
+			part.call("paint", Vector3(0, 0.0, -0.06), Vector3(0.08, 0.1, 0.26), Color("#b07818"))
+			tube.call("metal", 0.0, -0.18, -0.34, 0.022, steel)
+			for i in 3:
+				g.tube("glow", [[Vector3(0, 0, -0.36 - i * 0.035), 0.05 - i * 0.012, 0.05 - i * 0.012, glow], [Vector3(0, 0, -0.372 - i * 0.035), 0.05 - i * 0.012, 0.05 - i * 0.012, glow]], 12)
+		"blade":
+			g.tube("leather", [[Vector3(0, 0, 0.11), 0.022, 0.022, dark], [Vector3(0, 0, -0.07), 0.02, 0.02, dark]], 10)
+			g.ellipsoid("metal", Vector3(0, 0, 0.13), Vector3.ONE * 0.028, accent)
+			part.call("metal", Vector3(0, 0, -0.085), Vector3(0.04, 0.15, 0.025), accent)
+			g.tube("glow", [[Vector3(0, 0, -0.1), 0.008, 0.034, glow.lightened(0.55)], [Vector3(0, 0, -0.85), 0.007, 0.028, glow.lightened(0.35)], [Vector3(0, 0, -1.08), 0.001, 0.001, glow]], 6)
+		"staff":
+			g.tube("metal", [[Vector3(0, 0, 0.6), 0.02, 0.02, accent], [Vector3(0, 0, -0.9), 0.022, 0.022, accent]], 10)
+			for z in [0.55, 0.1, -0.2, -0.86]:
+				tube.call("metal", 0.0, z, z - 0.05, 0.032, accent.darkened(0.3))
+			g.ellipsoid("glow", Vector3(0, 0, -1.04), Vector3.ONE * 0.075, glow.lightened(0.25))
+			for side in [-1.0, 1.0]:
+				g.tube("metal", [[Vector3(side * 0.02, 0, -0.9), 0.016, 0.016, accent], [Vector3(side * 0.13, 0, -1.02), 0.014, 0.014, accent], [Vector3(side * 0.04, 0, -1.19), 0.003, 0.003, accent]], 6)
+	var out := g.commit()
+	_cache[key] = out
+	return out
