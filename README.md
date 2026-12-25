@@ -31,10 +31,14 @@ With Godot 4.5.1 and its export templates installed:
 godot --headless --path . --export-release Linux build/linux/PleiadianWars.x86_64
 ```
 
+## Pace
+**Tactical** (default) has slower movement and capture, tougher soldiers and AI that takes cover. **Arcade**
+restores the faster speed. Choose it in the Instant Action setup; the campaign uses the same choice.
+
 ## Controls
 WASD move · Shift sprint · Space jump · C crouch · Alt roll · left mouse fire · right mouse zoom ·
 R reload · F swap weapon · G grenade · Q ability · E enter/exit · X switch seat · V view ·
-H become hero (at a friendly post; picks your last selected hero) · Tab scores · Esc pause.
+H become hero (at a friendly post; picks your last selected hero) · T order nearby troops to follow · Tab scores · Esc pause.
 In a saucer, Space climbs and C descends.
 
 ## Test

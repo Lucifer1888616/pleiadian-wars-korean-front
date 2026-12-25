@@ -8,7 +8,7 @@ signal match_over(winner: int)
 signal unit_fell(u: Soldier)
 
 var config := {"map": "kaesong", "factions": ["kpa", "rok"], "bots": 32, "difficulty": 1.0,
-	"tickets": 250, "heroes": true, "friendly_fire": false, "respawn": 6.0, "player_team": 0, "spectate": false, "mission": ""}
+	"tickets": 150, "heroes": true, "friendly_fire": false, "respawn": 6.0, "player_team": 0, "spectate": false, "mission": "", "pace": ""}
 var map: BattleMap
 var projectiles: Projectiles
 var effects: Effects
@@ -28,17 +28,28 @@ var director: MissionDirector = null
 var focus := [-1, -1]
 ## Camera shake still to be felt by the player.
 var shake := 0.0
+## How brisk the battle is. Tactical is the default; Arcade is the old speed.
+const PACES := {
+	"tactical": {"speed": 0.78, "sprint": 1.4, "health": 1.6, "capture": 1.6, "respawn": 8.0, "react": 1.0, "vehicle": 0.82},
+	"arcade": {"speed": 1.0, "sprint": 1.55, "health": 1.0, "capture": 1.0, "respawn": 6.0, "react": 0.4, "vehicle": 1.0},
+}
+var pace: Dictionary = PACES.tactical
+const FOLLOWERS := 4
 var preferred_hero := ""
 var _respawns := {}
 var _vehicle_slots: Array = []
 var _bleed := [0.0, 0.0]
 var _wiped := [0.0, 0.0]
 var _think_i := 0
+var _squads := {}
 var _pickups: Node3D
 
 func setup(cfg: Dictionary) -> void:
 	config.merge(cfg, true)
 	friendly_fire = config.friendly_fire
+	pace = PACES.get(str(config.pace), PACES.get(str(DB.settings.pace), PACES.tactical))
+	if not cfg.has("respawn"):
+		config.respawn = pace.respawn
 	tickets = [int(config.tickets), int(config.tickets)]
 	map = BattleMap.new()
 	add_child(map)
@@ -83,7 +94,15 @@ func setup(cfg: Dictionary) -> void:
 			else:
 				# campaign enemies aim a little worse than your own company
 				u.brain = BotBrain.new(u, self, config.difficulty * (0.7 if mission and t == 1 else 1.0))
+				u.brain.squad = i / BotBrain.SQUAD_SIZE
+				u.brain.place = i % BotBrain.SQUAD_SIZE
 				_respawns[u] = 0.05 * i
+	for u in units:
+		if u.brain:
+			var key: int = u.team * 1000 + u.brain.squad
+			if not _squads.has(key):
+				_squads[key] = []
+			_squads[key].append(u)
 	if mission:
 		director = MissionDirector.new()
 		add_child(director)
@@ -281,6 +300,9 @@ func explode(pos: Vector3, radius: float, damage: float, attacker: Soldier, team
 				u.take_damage(damage * (1.0 - d / radius * 0.6), attacker)
 				u.knock = Vector3.ZERO
 	shake_at(pos, radius * 0.07)
+	for u in units:
+		if u.alive and u.global_position.distance_to(pos) < radius * 2.5:
+			u.suppression = minf(u.suppression + 0.5, 1.0)
 	for s in map.structures:
 		if not s.destroyed:
 			var near := s.distance_to(pos)
@@ -367,6 +389,46 @@ func _tick_posts(delta: float) -> void:
 				if u.vehicle == null or u.vehicle.kind != "saucer":
 					count[u.team] += 1
 		p.tick(delta, count[0], count[1])
+
+## The first member of a squad still on foot and alive leads it.
+func squad_leader(t: int, squad: int) -> Soldier:
+	for u in _squads.get(t * 1000 + squad, []):
+		if u.alive and u.vehicle == null and not u.brain.following:
+			return u
+	return null
+
+## True when someone in the squad has fallen well behind its leader.
+func squad_straggles(t: int, squad: int) -> bool:
+	var leader := squad_leader(t, squad)
+	if leader == null:
+		return false
+	for u in _squads.get(t * 1000 + squad, []):
+		if u != leader and u.alive and u.vehicle == null:
+			var d: float = u.global_position.distance_to(leader.global_position)
+			if d > 14.0 and d < 40.0:
+				return true
+	return false
+
+func followers() -> Array:
+	return units.filter(func(u): return u.alive and u.brain and u.brain.following)
+
+## Call nearby friendly infantry to follow the player, or dismiss them.
+func command_squad() -> void:
+	if player == null or not player.alive:
+		return
+	var mine := followers()
+	if mine:
+		for u in mine:
+			u.brain.following = false
+		message.emit("Squad dismissed.")
+		return
+	var near := units.filter(func(u): return u != player and u.alive and u.brain and u.team == player.team and u.vehicle == null and not u.is_hero and u.global_position.distance_to(player.global_position) < 30.0)
+	near.sort_custom(func(a, b): return a.global_position.distance_squared_to(player.global_position) < b.global_position.distance_squared_to(player.global_position))
+	for i in mini(near.size(), FOLLOWERS):
+		near[i].brain.following = true
+		near[i].brain.cover = Vector3.INF
+		near[i].brain.path = []
+	message.emit("Squad, follow me! (%d)" % mini(near.size(), FOLLOWERS) if near else "No one close enough to hear you.")
 
 func finish(who: int) -> void:
 	if over:

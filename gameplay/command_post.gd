@@ -77,7 +77,7 @@ func tick(delta: float, north: int, south: int) -> void:
 	if contested or (north == 0 and south == 0):
 		return
 	var t := 0 if north > 0 else 1
-	var rate := delta / CAPTURE_TIME * minf(1.0 + 0.35 * (maxi(north, south) - 1), 2.5)
+	var rate := delta / (CAPTURE_TIME * float(game.pace.capture)) * minf(1.0 + 0.35 * (maxi(north, south) - 1), 2.5)
 	if owner_team == t:
 		meter = minf(meter + rate, 1.0)
 	elif owner_team >= 0:

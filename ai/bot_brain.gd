@@ -2,6 +2,12 @@ class_name BotBrain
 extends RefCounted
 ## Lightweight decision layer. `think` runs a few times a second (staggered);
 ## `act` turns the cached decisions into soldier commands every tick.
+##
+## Soldiers take a moment to react, fire in aimed bursts, use cover when shot
+## at, advance in squads of four and can be told to follow the player.
+
+const SQUAD_SIZE := 4
+const FORMATION := [Vector3.ZERO, Vector3(-3.0, 0, 2.5), Vector3(3.0, 0, 2.5), Vector3(0, 0, 5.0)]
 
 var u: Soldier
 var game: Game
@@ -14,6 +20,20 @@ var goal := Vector3.ZERO
 var goal_vehicle: Vehicle = null
 var repair_target: Vehicle = null
 var strafe := 1.0
+## Which squad, and place in it.
+var squad := 0
+var place := 0
+## Set while the player has this soldier in tow.
+var following := false
+## A cover spot being used, or Vector3.INF.
+var cover := Vector3.INF
+var _cover_time := 0.0
+var _cover_wait := 0.0
+var _reaction := 0.0
+var _tracking := 0.0
+var _burst := 0.0
+var _rest := 0.0
+var _kneel := false
 var _objective_time := 0.0
 var _last_pos := Vector3.ZERO
 var _stuck := 0.0
@@ -33,11 +53,24 @@ func reset() -> void:
 	path = []
 	goal_vehicle = null
 	repair_target = null
+	cover = Vector3.INF
+	following = false
 	_objective_time = 0.0
+	_cover_wait = 0.0
+
+## Picking up a new target costs a moment before the trigger is pulled.
+func _notice(t: Node3D) -> void:
+	if t == target:
+		return
+	target = t
+	if t:
+		_reaction = randf_range(0.45, 1.0) / skill * float(game.pace.react)
+		_tracking = 0.0
 
 func on_hurt(attacker: Soldier) -> void:
+	u.suppression = minf(u.suppression + 0.3, 1.0)
 	if target == null and attacker.alive and attacker.team != u.team:
-		target = attacker.vehicle if attacker.vehicle else attacker
+		_notice(attacker.vehicle if attacker.vehicle else attacker)
 
 ## Untyped on purpose: a destroyed vehicle leaves a freed reference behind.
 func _valid_target(t) -> bool:
@@ -54,20 +87,36 @@ func think(dt: float) -> void:
 	if not is_instance_valid(repair_target):
 		repair_target = null
 	_objective_time -= dt
+	_cover_time -= dt
+	_cover_wait -= dt
 	_acquire()
-	_aim_error = Vector3(randf_range(-1, 1), randf_range(-0.6, 0.6), randf_range(-1, 1)) * (0.06 / skill)
-	if randf() < 0.15:
+	# aim settles the longer a target is held, and suffers under fire
+	var settle := lerpf(2.6, 1.0, clampf(_tracking / 2.0, 0.0, 1.0)) * (1.0 + u.suppression * 1.5)
+	_aim_error = Vector3(randf_range(-1, 1), randf_range(-0.6, 0.6), randf_range(-1, 1)) * (0.045 / skill * settle)
+	if randf() < 0.08:
 		strafe = -strafe
 	if u.vehicle == null:
 		_infantry_choices()
-	if post == null or _objective_time <= 0.0 or (post.owner_team == u.team and not post.contested and post.present[1 - u.team] == 0 and u.global_position.distance_to(post.global_position) < 8.0):
+		_cover_choices()
+	var leader := game.squad_leader(u.team, squad)
+	var led: bool = leader != null and leader != u and leader.brain.post != null and leader.vehicle == null and u.vehicle == null
+	if led:
+		post = leader.brain.post
+	elif post == null or _objective_time <= 0.0 or (post.owner_team == u.team and not post.contested and post.present[1 - u.team] == 0 and u.global_position.distance_to(post.global_position) < 8.0):
 		_choose_post()
 	var dest := post.global_position + _offset
+	if following and game.player and game.player.alive:
+		dest = game.player.global_position + Basis(Vector3.UP, game.player.rotation.y) * (FORMATION[place % 4] + Vector3(0, 0, 2.5))
+	elif led and u.global_position.distance_to(leader.global_position) > 9.0:
+		# close up on the squad before going on
+		dest = leader.global_position + Basis(Vector3.UP, leader.rotation.y) * FORMATION[place]
 	if goal_vehicle:
 		dest = goal_vehicle.global_position
 	elif repair_target:
 		dest = repair_target.global_position
-	if path.is_empty() or step >= path.size() or goal.distance_to(dest) > 6.0:
+	elif cover != Vector3.INF:
+		dest = cover
+	if path.is_empty() or step >= path.size() or goal.distance_to(dest) > (2.0 if cover != Vector3.INF else 5.0):
 		goal = dest
 		var grid: NavGrid = game.map.vehicle_nav if u.vehicle and u.vehicle.kind != "saucer" else game.map.nav
 		path = grid.path(u.global_position, dest)
@@ -76,11 +125,12 @@ func think(dt: float) -> void:
 	var moved := u.global_position.distance_to(_last_pos)
 	_last_pos = u.global_position
 	var wants := u.move.length() > 0.5
-	_stuck = _stuck + dt if wants and moved < 0.4 else 0.0
+	_stuck = _stuck + dt if wants and moved < 0.25 else 0.0
 	if _stuck > 1.2:
 		u.want_jump = true
 		strafe = -strafe
 		path = []
+		cover = Vector3.INF
 		_offset = Vector3(randf_range(-6, 6), 0, randf_range(-6, 6))
 		if _stuck > 3.0:
 			_stuck = 0.0
@@ -88,11 +138,28 @@ func think(dt: float) -> void:
 			if u.vehicle and u.vehicle.kind in ["tank", "walker", "hover"]:
 				u.vehicle.exit(u)
 
+## Break for cover when fire comes close; leave it after a while.
+func _cover_choices() -> void:
+	if cover != Vector3.INF:
+		if _cover_time <= 0.0 or not _valid_target(target) and u.suppression < 0.1:
+			cover = Vector3.INF
+			_cover_wait = randf_range(3.0, 7.0)
+		return
+	if u.is_hero or repair_target or goal_vehicle or _cover_wait > 0.0 or not _valid_target(target):
+		return
+	if u.suppression < 0.3 and u.health > u.max_health * 0.7:
+		return
+	cover = game.map.find_cover(u.global_position, _point_of(target) + Vector3(0, 0.5, 0))
+	if cover == Vector3.INF:
+		_cover_wait = 2.0
+	else:
+		_cover_time = randf_range(4.0, 9.0)
+		path = []
+
 func _acquire() -> void:
 	if _valid_target(target) and _visible(target) and u.global_position.distance_to(target.global_position) < 90.0:
 		return
-	target = null
-	var reach := 100.0 if u.vehicle or u.class_data.get("id", "") == "marksman" else 65.0
+	var reach := 100.0 if u.vehicle or u.class_data.get("id", "") == "marksman" else 60.0
 	var candidates: Array = []
 	for e in game.units:
 		if e.alive and e.team != u.team and e.vehicle == null:
@@ -108,18 +175,22 @@ func _acquire() -> void:
 	candidates.sort_custom(func(a, b): return a[0] < b[0])
 	for i in mini(candidates.size(), 3):
 		if _visible(candidates[i][1]):
-			target = candidates[i][1]
+			_notice(candidates[i][1])
 			return
+	target = null
 
 func _visible(t: Node3D) -> bool:
 	var from := u.eye()
 	if u.vehicle:
 		from = u.vehicle.aim_origin() + Vector3(0, 1.0, 0)
+	elif cover != Vector3.INF:
+		# peeking: judge sight from standing height
+		from = u.global_position + Vector3(0, 1.6, 0)
 	var q := PhysicsRayQueryParameters3D.create(from, _point_of(t), 1)
 	return u.get_world_3d().direct_space_state.intersect_ray(q).is_empty()
 
 func _choose_post() -> void:
-	_objective_time = randf_range(12.0, 24.0)
+	_objective_time = randf_range(20.0, 40.0)
 	_offset = Vector3(randf_range(-5, 5), 0, randf_range(-5, 5))
 	var best := INF
 	for p in game.posts:
@@ -143,7 +214,9 @@ func _choose_post() -> void:
 func _infantry_choices() -> void:
 	if goal_vehicle and (not is_instance_valid(goal_vehicle) or not goal_vehicle.alive or goal_vehicle.team != u.team or goal_vehicle.occupants.find(null) < 0):
 		goal_vehicle = null
-	if goal_vehicle == null and _likes_vehicles and not u.is_hero:
+	if following:
+		goal_vehicle = null
+	elif goal_vehicle == null and _likes_vehicles and not u.is_hero:
 		for v in game.vehicles:
 			if v.alive and v.team == u.team and v.kind != "relay" and v.driver() == null and u.global_position.distance_squared_to(v.global_position) < 400.0:
 				if v.kind != "turret" or target != null:
@@ -169,7 +242,7 @@ func _infantry_choices() -> void:
 			_: want = target != null and u.global_position.distance_to(target.global_position) < 14.0
 		if want:
 			u.want_ability = true
-	if target and u.grenades > 0 and randf() < 0.03:
+	if target and u.grenades > 0 and _reaction <= 0.0 and randf() < 0.015:
 		var d := u.global_position.distance_to(target.global_position)
 		if d > 8.0 and d < 24.0:
 			u.want_grenade = true
@@ -177,20 +250,38 @@ func _infantry_choices() -> void:
 		var use_launcher: bool = target is Vehicle and (u.weapons[1].mag + u.weapons[1].reserve) > 0
 		u.set_weapon(1 if use_launcher else 0)
 
-func act(_delta: float) -> void:
+## Trigger discipline: a short burst, then a pause to settle the weapon.
+func _trigger(delta: float) -> bool:
+	if _reaction > 0.0:
+		return false
+	if _rest > 0.0:
+		_rest -= delta
+		if _rest <= 0.0:
+			_burst = randf_range(0.3, 0.75) * minf(skill, 1.4)
+		return false
+	_burst -= delta
+	if _burst <= 0.0:
+		_rest = randf_range(0.7, 1.6) / skill
+		_kneel = randf() < 0.55
+	return _burst > 0.0
+
+func act(delta: float) -> void:
 	u.fire = false
 	u.sprint = false
 	u.crouch = false
+	_reaction -= delta
+	if target:
+		_tracking += delta
 	var move := Vector3.ZERO
 	if step < path.size():
 		var to := path[step] - u.global_position
 		to.y = 0.0
-		if to.length() < (4.0 if u.vehicle else 1.2):
+		if to.length() < (4.0 if u.vehicle else 1.0):
 			step += 1
 		else:
 			move = to.normalized()
 	if u.vehicle:
-		_act_vehicle(move)
+		_act_vehicle(delta, move)
 		return
 	if goal_vehicle and is_instance_valid(goal_vehicle) and u.global_position.distance_to(goal_vehicle.global_position) < 5.0:
 		if goal_vehicle.enter(u):
@@ -201,6 +292,10 @@ func act(_delta: float) -> void:
 		u.fire = true
 		u.move = Vector3.ZERO
 		return
+	var holding := post != null and not following and u.global_position.distance_to(post.global_position) < CommandPost.RADIUS - 2.0
+	var in_cover := cover != Vector3.INF and u.global_position.distance_to(cover) < 1.1
+	if following and game.player and u.global_position.distance_to(game.player.global_position) < 6.0 and cover == Vector3.INF:
+		move = Vector3.ZERO
 	if _valid_target(target):
 		var to := _point_of(target) - u.muzzle()
 		var dist := to.length()
@@ -209,33 +304,61 @@ func act(_delta: float) -> void:
 		if wdef.type == "melee":
 			if dist < 16.0:
 				move = Vector3(to.x, 0, to.z).normalized()
-				u.fire = dist < float(wdef.range) + 0.3
+				u.fire = dist < float(wdef.range) + 0.3 and _reaction <= 0.0
 				u.want_jump = dist > 7.0 and randf() < 0.01
 				u.set_weapon(0)
 			else:
 				u.set_weapon(1)
 		elif dist <= float(wdef.get("range", 60)):
-			# Fire in bursts; keep capturing while inside a command post.
-			u.fire = fmod(Time.get_ticks_msec() * 0.001 + u.get_instance_id() % 7, 1.6) < 0.8 * minf(skill, 1.4)
-			var holding := post != null and u.global_position.distance_to(post.global_position) < CommandPost.RADIUS - 2.0
-			var side := Vector3(-to.z, 0, to.x).normalized() * strafe * 0.55
-			if holding or dist < 30.0:
-				move = side
-				u.crouch = wdef.type == "ammo" and dist > 35.0
+			var shooting := _trigger(delta)
+			u.fire = shooting
+			if shooting and target is Soldier:
+				target.suppression = minf(target.suppression + delta * 0.5, 1.0)
+			if cover != Vector3.INF:
+				if in_cover:
+					# down between bursts, up to shoot
+					move = Vector3.ZERO
+					u.crouch = not shooting and _rest > 0.25
+				else:
+					u.sprint = u.global_position.distance_to(cover) > 4.0
+					u.fire = false
+			else:
+				# stop to shoot rather than firing on the run
+				if shooting or holding or dist < 35.0:
+					var side := Vector3(-to.z, 0, to.x).normalized() * strafe * 0.35
+					move = side if not shooting and dist < 20.0 else Vector3.ZERO
+					u.crouch = _kneel
+				else:
+					move *= 0.6
 		if u.is_hero and u.weapon_index == 1 and dist < 14.0:
 			u.set_weapon(0)
 	else:
 		if move.length() > 0.1:
 			u.aim = move
-			u.sprint = post != null and u.global_position.distance_to(post.global_position) > 25.0
+			var far := post != null and u.global_position.distance_to(post.global_position) > 45.0
+			if following:
+				u.sprint = game.player != null and u.global_position.distance_to(game.player.global_position) > 10.0
+			else:
+				u.sprint = far and u.suppression < 0.1
+				# walk the last stretch, watching
+				if not far:
+					move *= 0.7
+		elif following and game.player:
+			u.aim = Vector3(game.player.aim.x, 0, game.player.aim.z).normalized()
+		u.crouch = in_cover or (holding and _kneel)
 		if u.is_hero:
 			u.set_weapon(0)
 		elif u.weapon().def.type == "ammo" and u.weapon().mag < int(u.weapon().def.mag) / 2:
 			u.want_reload = true
+	# a squad leader waits for stragglers
+	if place == 0 and not following and cover == Vector3.INF and not _valid_target(target) and game.squad_straggles(u.team, squad):
+		move *= 0.45
+		u.sprint = false
 	u.move = move
 
-func _act_vehicle(move: Vector3) -> void:
+func _act_vehicle(delta: float, move: Vector3) -> void:
 	var v := u.vehicle
+	cover = Vector3.INF
 	if post == null:
 		_choose_post()
 	u.want_jump = false
@@ -256,7 +379,7 @@ func _act_vehicle(move: Vector3) -> void:
 		var origin := v.aim_origin()
 		var to := _point_of(target) - origin
 		u.aim = (to.normalized() + _aim_error).normalized()
-		u.fire = to.length() < 90.0
+		u.fire = to.length() < 90.0 and _trigger(delta)
 		if u.seat == 0 and v.kind == "tank" and to.length() < 45.0:
 			move = Vector3.ZERO
 	else:

@@ -9,7 +9,7 @@ var _panel: PanelContainer
 var _box: VBoxContainer
 var _t := 0.0
 var _posters: Array[Texture2D] = []
-var choice := {"map": "kaesong", "factions": ["kpa", "rok"], "bots": 32, "difficulty": 1.0, "tickets": 250, "heroes": true, "friendly_fire": false, "player_team": 0}
+var choice := {"map": "kaesong", "factions": ["kpa", "rok"], "bots": 32, "difficulty": 1.0, "tickets": 150, "heroes": true, "friendly_fire": false, "player_team": 0}
 
 func _ready() -> void:
 	theme = Ui.theme()
@@ -110,7 +110,8 @@ func show_setup() -> void:
 	_option("Fight for", ["Northern Radiant Alliance", "Southern Obsidian Alliance"], [0, 1], choice.player_team, func(v): choice.player_team = v)
 	_option("Combatants", ["16", "32", "64", "128"], [16, 32, 64, 128], choice.bots, func(v): choice.bots = v)
 	_option("Difficulty", ["Recruit", "Veteran", "Elite"], [0.6, 1.0, 1.7], choice.difficulty, func(v): choice.difficulty = v)
-	_option("Reinforcements", ["100", "250", "500"], [100, 250, 500], choice.tickets, func(v): choice.tickets = v)
+	_option("Pace", ["Tactical (slower)", "Arcade (fast)"], ["tactical", "arcade"], DB.settings.pace, func(v): DB.settings.pace = v; DB.save_settings())
+	_option("Reinforcements", ["75", "150", "300"], [75, 150, 300], choice.tickets, func(v): choice.tickets = v)
 	_option("Heroes", ["On", "Off"], [true, false], choice.heroes, func(v): choice.heroes = v)
 	_option("Friendly fire", ["Off", "On"], [false, true], choice.friendly_fire, func(v): choice.friendly_fire = v)
 	Ui.button("BEGIN BATTLE", func(): start_battle.emit(choice.duplicate(true)), _box)
@@ -155,5 +156,5 @@ func show_settings() -> void:
 		row.add_child(s)
 	_option("Invert look", ["No", "Yes"], [false, true], DB.settings.invert_y, func(v): DB.settings.invert_y = v)
 	_option("Graphics", ["PS2 classic", "Enhanced (heavier)"], ["ps2", "enhanced"], DB.settings.style, func(v): DB.settings.style = v)
-	Ui.label("WASD move · Shift sprint · Space jump · C crouch · Alt roll\nMouse fire/zoom · R reload · F swap · G grenade · Q ability\nE enter/exit · X switch seat · V first/third person · H hero\nTab scores · Esc pause. Gamepads are mapped as well.", _box, 14)
+	Ui.label("WASD move · Shift sprint · Space jump · C crouch · Alt roll\nMouse fire/zoom · R reload · F swap · G grenade · Q ability\nE enter/exit · X switch seat · V first/third person · H hero\nTab scores · T squad follow · Esc pause. Gamepads are mapped as well.", _box, 14)
 	Ui.button("Back", func(): DB.save_settings(); show_main(), _box)

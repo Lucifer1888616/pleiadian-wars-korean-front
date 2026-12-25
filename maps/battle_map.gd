@@ -21,6 +21,8 @@ var structures: Array[Structure] = []
 ## Where an object's extra nodes (such as a turning dish) are parented.
 var _holder: Node3D
 var _nav_dirty := false
+## Standing places beside solid things, for soldiers to shelter at.
+var cover_points: PackedVector3Array = []
 
 func build(d: Dictionary) -> void:
 	data = d
@@ -46,8 +48,125 @@ func build(d: Dictionary) -> void:
 		_snowfall()
 	nav.build(size, blockers, 0.6)
 	vehicle_nav.build(size, blockers, 2.4)
+	_find_cover_points()
 	if DisplayServer.get_name() != "headless":
 		_grass()
+
+func _find_cover_points() -> void:
+	cover_points = PackedVector3Array()
+	for r in blockers:
+		var mid: Vector2 = r.get_center()
+		var half: Vector2 = r.size * 0.5 + Vector2(1.1, 1.1)
+		var spots := [mid + Vector2(half.x, 0), mid - Vector2(half.x, 0), mid + Vector2(0, half.y), mid - Vector2(0, half.y)]
+		for s in spots:
+			var p := Vector3(s.x, height_at(s.x, s.y), s.y)
+			if not nav.is_blocked(p):
+				cover_points.append(p)
+
+## A nearby spot from which `threat` cannot see a crouching soldier, preferring
+## one that can be fired over when standing. Vector3.INF if there is none.
+func find_cover(from: Vector3, threat: Vector3, reach := 14.0) -> Vector3:
+	var near: Array = []
+	for p in cover_points:
+		var d := from.distance_squared_to(p)
+		if d < reach * reach:
+			near.append([d, p])
+	near.sort_custom(func(a, b): return a[0] < b[0])
+	var space := get_world_3d().direct_space_state
+	var best := Vector3.INF
+	var best_score := INF
+	for i in mini(near.size(), 14):
+		var p: Vector3 = near[i][1]
+		# not toward the enemy
+		if p.distance_to(threat) < from.distance_to(threat) - 8.0:
+			continue
+		var low := PhysicsRayQueryParameters3D.create(p + Vector3(0, 0.8, 0), threat, 1)
+		if space.intersect_ray(low).is_empty():
+			continue
+		var high := PhysicsRayQueryParameters3D.create(p + Vector3(0, 1.65, 0), threat, 1)
+		var score: float = sqrt(near[i][0]) + (0.0 if space.intersect_ray(high).is_empty() else 7.0)
+		if score < best_score:
+			best_score = score
+			best = p
+	return best
+
+## A breastwork of individual bags laid in staggered courses. The collider is a
+## plain box, as before.
+func _sandbags(at: Vector3, rot: float) -> void:
+	var turn := Basis(Vector3.UP, deg_to_rad(rot))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(at.x * 37.0 + at.z * 91.0)
+	for course in 5:
+		var count := 5 if course % 2 == 0 else 4
+		var depth: Array = [-0.2, 0.2] if course < 3 else [0.0]
+		for z in depth:
+			for k in count:
+				var x := (k - (count - 1) * 0.5) * 0.73 + rng.randf_range(-0.04, 0.04)
+				var y := 0.11 + course * 0.215
+				var c := Color("#9a8862").darkened(rng.randf_range(0.0, 0.22))
+				var sag := rng.randf_range(-0.02, 0.02)
+				var mid := at + turn * Vector3(x, y + sag, z + rng.randf_range(-0.03, 0.03))
+				var along := turn * Vector3(0.37, 0, rng.randf_range(-0.03, 0.03))
+				_statics.tube("cloth", [[mid - along, 0.04, 0.05, c.darkened(0.2)], [mid - along * 0.8, 0.19, 0.11, c], [mid, 0.21, 0.125, c.lightened(0.05)],
+					[mid + along * 0.8, 0.19, 0.11, c], [mid + along, 0.04, 0.05, c.darkened(0.2)]], 9)
+	_collider(at + Vector3(0, 0.55, 0), Vector3(3.6, 1.1, 0.9), rot)
+
+## A plank crate with corner battens and a diagonal brace.
+func _crate(at: Vector3, rot: float, local: Vector3, size_: float, wood_: Color) -> void:
+	_part(at, rot, "box", local, Vector3.ONE * (size_ - 0.06), wood_.darkened(0.12))
+	var h := size_ * 0.5
+	for side in [-1.0, 1.0]:
+		for edge in [-1.0, 1.0]:
+			_part(at, rot, "box", local + Vector3(edge * (h - 0.06), 0, side * h), Vector3(0.11, size_, 0.04), wood_)
+			_part(at, rot, "box", local + Vector3(0, edge * (h - 0.06), side * h), Vector3(size_, 0.11, 0.04), wood_)
+			_part(at, rot, "box", local + Vector3(side * h, edge * (h - 0.06), 0), Vector3(0.04, 0.11, size_), wood_)
+			_part(at, rot, "box", local + Vector3(side * h, 0, edge * (h - 0.06)), Vector3(0.04, size_, 0.11), wood_)
+		_part(at, rot, "box", local + Vector3(0, 0, side * (h + 0.005)), Vector3(size_ * 1.22, 0.09, 0.03), wood_.lightened(0.06), Vector3(0, 0, 45))
+	_collider(at + Basis(Vector3.UP, deg_to_rad(rot)) * local, Vector3.ONE * size_, rot)
+
+## A cargo truck: sloped bonnet, glazed cab, mudguards and a ribbed canvas back.
+func _truck(at: Vector3, rot: float) -> void:
+	var turn := Basis(Vector3.UP, deg_to_rad(rot))
+	var paint := Color("#56603a")
+	var dark := Color("#1c1a16")
+	var side := func(width: float, x: float, profile: Array, c: Color, mat: String) -> void:
+		_statics.prism(mat, at + turn * Vector3(x, 0, 0), width, profile, c, turn)
+	side.call(1.5, 0.0, [Vector2(-3.3, 0.7), Vector2(-3.3, 0.95), Vector2(2.9, 0.95), Vector2(2.9, 0.7)], dark, "metal")
+	# bonnet and cab
+	side.call(1.35, 0.0, [Vector2(-3.45, 0.85), Vector2(-3.35, 1.55), Vector2(-2.45, 1.7), Vector2(-2.45, 0.85)], paint, "paint")
+	side.call(2.15, 0.0, [Vector2(-2.45, 0.95), Vector2(-2.45, 1.75), Vector2(-2.12, 2.45), Vector2(-1.0, 2.5), Vector2(-0.95, 0.95)], paint.lightened(0.05), "paint")
+	side.call(1.85, 0.0, [Vector2(-2.43, 1.82), Vector2(-2.15, 2.35), Vector2(-2.08, 2.35), Vector2(-2.36, 1.82)], Color("#6c8894"), "metal")
+	for x in [-1.09, 1.09]:
+		side.call(0.03, x, [Vector2(-2.15, 1.75), Vector2(-1.98, 2.32), Vector2(-1.2, 2.34), Vector2(-1.2, 1.75)], Color("#54707c"), "metal")
+		_part(at, rot, "box", Vector3(x, 1.55, -1.25), Vector3(0.05, 0.07, 0.2), dark)
+		_part(at, rot, "box", Vector3(x * 1.2, 1.95, -2.3), Vector3(0.06, 0.3, 0.18), dark)
+	for k in 7:
+		_part(at, rot, "box", Vector3(-0.45 + k * 0.15, 1.22, -3.43), Vector3(0.05, 0.5, 0.06), dark)
+	_part(at, rot, "box", Vector3(0, 0.72, -3.55), Vector3(2.3, 0.2, 0.16), dark)
+	for x in [-0.95, 0.95]:
+		# mudguards arched over the front wheels
+		side.call(0.56, x, [Vector2(-3.4, 0.95), Vector2(-3.15, 1.32), Vector2(-2.3, 1.34), Vector2(-1.95, 0.95), Vector2(-2.3, 1.2), Vector2(-3.1, 1.18)] if false else [Vector2(-3.35, 1.1), Vector2(-3.0, 1.3), Vector2(-2.3, 1.3), Vector2(-1.98, 1.1)], paint.darkened(0.15), "paint")
+		_with("glow", at, rot, "ball", Vector3(x * 0.75, 1.3, -3.38), Vector3(0.12, 0.12, 0), Color("#f0e4b0"))
+		for wz in [-2.65, 0.75, 2.05]:
+			_with("leather", at, rot, "cyl", Vector3(x * 1.1, 0.55, wz), Vector3(0.55, 0.38, 14), dark, Vector3(0, 0, 90))
+			_with("metal", at, rot, "cyl", Vector3(x * 1.31, 0.55, wz), Vector3(0.28, 0.06, 10), paint.darkened(0.1), Vector3(0, 0, 90))
+			_with("metal", at, rot, "cyl", Vector3(x * 1.36, 0.55, wz), Vector3(0.1, 0.06, 8), dark, Vector3(0, 0, 90))
+		_part(at, rot, "box", Vector3(x * 1.12, 1.35, 1.0), Vector3(0.1, 0.7, 3.6), paint.darkened(0.1))
+		for post in 4:
+			_part(at, rot, "box", Vector3(x * 1.19, 1.35, -0.6 + post * 1.1), Vector3(0.05, 0.72, 0.1), paint.darkened(0.28))
+	_part(at, rot, "box", Vector3(0, 1.02, 1.0), Vector3(2.2, 0.14, 3.7), Color("#5c4830"))
+	_part(at, rot, "box", Vector3(0, 1.35, 2.82), Vector3(2.2, 0.7, 0.1), paint.darkened(0.1))
+	# canvas tilt over hoops
+	var canvas := Color("#86764e")
+	var arch := [Vector2(-1.14, 1.65), Vector2(-1.1, 2.35), Vector2(-0.72, 2.72), Vector2(0.0, 2.85), Vector2(0.72, 2.72), Vector2(1.1, 2.35), Vector2(1.14, 1.65)]
+	for k in arch.size() - 1:
+		var a: Vector2 = arch[k]
+		var b: Vector2 = arch[k + 1]
+		var mid := (a + b) * 0.5
+		_with("cloth", at, rot, "box", Vector3(mid.x, mid.y, 1.0), Vector3(a.distance_to(b) + 0.04, 0.05, 3.55), canvas.darkened(0.04 * (k % 2)), Vector3(0, 0, rad_to_deg((b - a).angle())))
+		for hoop in 4:
+			_with("cloth", at, rot, "box", Vector3(mid.x * 1.02, mid.y + 0.015, -0.7 + hoop * 1.13), Vector3(a.distance_to(b) + 0.05, 0.06, 0.09), canvas.darkened(0.25), Vector3(0, 0, rad_to_deg((b - a).angle())))
+	_collider(at + Vector3(0, 1.4, 0) + turn * Vector3(0, 0, -0.2), Vector3(2.4, 2.6, 6.4), rot)
 
 ## Flat battle area, rolling hills near the border and any hills the map lists
 ## as [x, z, radius, height].
@@ -391,6 +510,7 @@ func rebuild_navigation() -> void:
 	_nav_dirty = false
 	nav.build(size, blockers, 0.6)
 	vehicle_nav.build(size, blockers, 2.4)
+	_find_cover_points()
 
 func _physics_process(_delta: float) -> void:
 	if _nav_dirty:
@@ -516,11 +636,8 @@ func _shape_object(o: Dictionary) -> void:
 			_part(at, rot, "box", Vector3(0.95, 6.2, 0), Vector3(1.8, 3.2, 0.08), red)
 			_part(at, rot, "cyl", Vector3(0.95, 6.6, 0), Vector3(0.45, 0.12, 7), Color("#f0d060"), Vector3(90, 0, 0))
 		"cover":
-			var bag := Color("#96845c")
-			_solid(at, rot, Vector3(0, 0.55, 0), Vector3(3.6, 1.1, 0.9), bag)
-			for i in 4:
-				_part(at, rot, "ball", Vector3(-1.35 + i * 0.9, 1.15, 0), Vector3(0.5, 0.2, 0), bag.lightened(0.1))
-			_solid(at, rot, Vector3(2.5, 0.6, 0.2), Vector3(1.2, 1.2, 1.2), Color("#5c6038"))
+			_sandbags(at, rot)
+			_crate(at, rot, Vector3(2.5, 0.6, 0.2), 1.2, Color("#6c6c44"))
 		"tree":
 			var bark := Color("#4c3828")
 			var h := 0.85 + 0.4 * absf(sin(x * 1.3 + z))
@@ -541,21 +658,7 @@ func _shape_object(o: Dictionary) -> void:
 			for k in 3:
 				_statics.ellipsoid("foliage", at + Vector3(cos(k * 2.4) * 0.5, 0.28, sin(k * 2.4) * 0.5), Vector3(0.65, 0.5, 0.65) * (1.0 - k * 0.15), leaf.darkened(k * 0.08), [0, 0, 0.0], 4, 8, 0.35)
 		"truck":
-			var paint := Color("#56603a")
-			var dark := Color("#24221e")
-			_part(at, rot, "box", Vector3(0, 0.85, 0.2), Vector3(1.6, 0.25, 5.4), dark)
-			_part(at, rot, "box", Vector3(0, 1.55, -1.7), Vector3(2.2, 1.25, 1.6), paint)
-			_part(at, rot, "box", Vector3(0, 1.3, -2.95), Vector3(1.6, 0.8, 0.9), paint.darkened(0.08))
-			_with("metal", at, rot, "box", Vector3(0, 1.85, -2.52), Vector3(1.9, 0.5, 0.05), Color("#7c98a8"))
-			for wx in [-1.05, 1.05]:
-				for wz in [-2.6, 0.7, 2.2]:
-					_part(at, rot, "cyl", Vector3(wx, 0.55, wz), Vector3(0.55, 0.42, 10), dark, Vector3(0, 0, 90))
-					_part(at, rot, "cyl", Vector3(wx * 1.2, 0.55, wz), Vector3(0.22, 0.1, 8), paint.darkened(0.2), Vector3(0, 0, 90))
-				_part(at, rot, "box", Vector3(wx, 1.45, 1.1), Vector3(0.12, 0.75, 3.4), paint.darkened(0.12))
-			_with("cloth", at, rot, "cyl", Vector3(0, 1.75, 1.1), Vector3(1.05, 3.3, 10), Color("#8c7c56"), Vector3(90, 0, 0))
-			for hx in [-0.55, 0.55]:
-				_with("glow", at, rot, "ball", Vector3(hx, 1.35, -3.42), Vector3(0.13, 0.13, 0), Color("#f0e4b0"))
-			_collider(at + Vector3(0, 1.4, 0) + Basis(Vector3.UP, deg_to_rad(rot)) * Vector3(0, 0, -0.2), Vector3(2.4, 2.6, 6.2), rot)
+			_truck(at, rot)
 		"barrels":
 			var steel := Color("#5c6048")
 			for spot in [Vector3(0, 0.6, 0), Vector3(0.82, 0.6, 0.15), Vector3(0.35, 0.6, -0.72)]:

@@ -8,7 +8,7 @@ var vehicles := {}
 var maps := {}
 var lore := {}
 var errors: PackedStringArray = []
-var settings := {"sensitivity": 1.0, "volume": 0.8, "music": 0.5, "invert_y": false, "style": "ps2"}
+var settings := {"sensitivity": 1.0, "volume": 0.8, "music": 0.5, "invert_y": false, "style": "ps2", "pace": "tactical"}
 
 func _ready() -> void:
 	load_all()
@@ -112,12 +112,12 @@ func _setup_input() -> void:
 		"forward": [KEY_W], "back": [KEY_S], "left": [KEY_A], "right": [KEY_D],
 		"jump": [KEY_SPACE], "sprint": [KEY_SHIFT], "crouch": [KEY_C, KEY_CTRL], "roll": [KEY_ALT],
 		"reload": [KEY_R], "grenade": [KEY_G], "ability": [KEY_Q], "use": [KEY_E],
-		"view": [KEY_V], "swap": [KEY_F], "seat": [KEY_X], "scores": [KEY_TAB], "hero": [KEY_H], "menu": [KEY_ESCAPE],
+		"view": [KEY_V], "swap": [KEY_F], "order": [KEY_T], "seat": [KEY_X], "scores": [KEY_TAB], "hero": [KEY_H], "menu": [KEY_ESCAPE],
 		"fire": [], "zoom": []}
 	var buttons := {"jump": JOY_BUTTON_A, "crouch": JOY_BUTTON_B, "reload": JOY_BUTTON_X, "use": JOY_BUTTON_Y,
 		"grenade": JOY_BUTTON_RIGHT_SHOULDER, "ability": JOY_BUTTON_LEFT_SHOULDER, "sprint": JOY_BUTTON_LEFT_STICK,
 		"view": JOY_BUTTON_RIGHT_STICK, "scores": JOY_BUTTON_BACK, "menu": JOY_BUTTON_START,
-		"swap": JOY_BUTTON_DPAD_UP, "roll": JOY_BUTTON_DPAD_DOWN, "hero": JOY_BUTTON_DPAD_RIGHT, "seat": JOY_BUTTON_DPAD_LEFT}
+		"swap": JOY_BUTTON_DPAD_UP, "roll": JOY_BUTTON_DPAD_DOWN, "hero": JOY_BUTTON_DPAD_RIGHT, "seat": JOY_BUTTON_DPAD_LEFT, "order": JOY_BUTTON_MISC1}
 	var axes := {"forward": [JOY_AXIS_LEFT_Y, -1.0], "back": [JOY_AXIS_LEFT_Y, 1.0], "left": [JOY_AXIS_LEFT_X, -1.0],
 		"right": [JOY_AXIS_LEFT_X, 1.0], "fire": [JOY_AXIS_TRIGGER_RIGHT, 1.0], "zoom": [JOY_AXIS_TRIGGER_LEFT, 1.0]}
 	for a in keys:

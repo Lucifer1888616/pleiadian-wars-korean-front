@@ -45,6 +45,7 @@ func _ready() -> void:
 		await test_campaign_ui()
 		await test_ragdoll_and_wrecks()
 		await test_destruction()
+		await test_tactics()
 		await test_mods()
 		await test_player_input()
 		await test_gamepad_menu()
@@ -70,16 +71,16 @@ func test_navigation() -> void:
 func test_posts() -> void:
 	await new_game({"bots": 0, "spectate": true})
 	var p := game.posts[1]
-	for i in 700:
+	for i in 1100:
 		p.tick(1.0 / 60.0, 1, 0)
 	check(p.owner_team == 0, "neutral post captured")
 	var before := p.meter
 	p.tick(1.0, 1, 1)
 	check(p.meter == before and p.contested, "contested post freezes")
-	for i in 700:
+	for i in 1100:
 		p.tick(1.0 / 60.0, 0, 1)
 	check(p.owner_team == -1 or p.owner_team == 1, "post neutralised by enemy")
-	for i in 700:
+	for i in 1100:
 		p.tick(1.0 / 60.0, 0, 1)
 	check(p.owner_team == 1, "post recaptured by enemy")
 
@@ -607,6 +608,63 @@ func test_destruction() -> void:
 	drum.take_damage(100, u)
 	await frames(5)
 	check(drum.destroyed and foe.health < hp, "barrels explode and hurt those nearby")
+
+func test_tactics() -> void:
+	await new_game({"bots": 16, "spectate": true})
+	check(game.map.cover_points.size() > 100, "map has cover points")
+	check(game.pace == Game.PACES.tactical, "tactical pace by default")
+	var u := game.units[0]
+	var foe := game.units[8]
+	for x in game.units:
+		if x != u and x != foe:
+			x.brain = null
+	var brain: BotBrain = u.brain
+	foe.brain = null
+	game._respawns.clear()
+	game.deploy(u, game.posts[0], DB.factions.kpa.classes[0])
+	game.deploy(foe, game.posts[4], DB.factions.rok.classes[0])
+	u.brain = brain
+	check(is_equal_approx(u.max_health, 160.0), "tactical soldiers are tougher")
+	# a threat beyond a sandbag wall: there is somewhere to hide from it
+	var threat := Vector3(-20, 1.5, -20)
+	var spot := game.map.find_cover(Vector3(-20, 0, -64), threat)
+	check(spot != Vector3.INF, "cover is found near a position")
+	if spot != Vector3.INF:
+		check(ray_blocked(spot + Vector3(0, 0.8, 0), threat) != null, "cover hides a crouching soldier")
+	u.global_position = Vector3(0, 0.1, -75)
+	foe.global_position = Vector3(0, 0.1, -48)
+	await frames(2)
+	brain.target = null
+	brain._notice(foe)
+	brain.act(1.0 / 60.0)
+	check(not u.fire, "a soldier takes a moment to react")
+	var shots := 0
+	for i in 600:
+		brain.act(1.0 / 60.0)
+		shots += 1 if u.fire else 0
+	check(shots > 30 and shots < 330, "fire comes in bursts with pauses (%d of 600 ticks)" % shots)
+	# followers
+	await new_game({"bots": 12})
+	var p := game.player
+	game.deploy(p, game.posts[0], DB.factions.kpa.classes[0])
+	await frames(30)
+	var home := p.global_position
+	for x in game.units:
+		if x != p and x.team == 0 and x.alive:
+			x.global_position = home + Vector3(randf_range(-8, 8), 0.2, randf_range(3, 10))
+	game.command_squad()
+	var mine := game.followers()
+	check(mine.size() > 0 and mine.size() <= 4, "up to four troops answer the order")
+	p.global_position = Vector3(0, 0.2, -62)
+	p.health = 1e6
+	for i in 600:
+		p.health = 1e6
+		await get_tree().physics_frame
+	var alive := mine.filter(func(x): return is_instance_valid(x) and x.alive and x.brain.following)
+	var close := alive.filter(func(x): return x.global_position.distance_to(p.global_position) < 14.0)
+	check(alive.is_empty() or close.size() * 2 >= alive.size(), "followers keep up (%d of %d)" % [close.size(), alive.size()])
+	game.command_squad()
+	check(game.followers().is_empty(), "the order can be withdrawn")
 
 ## Drives the real application through menu, deployment, controls, pause and quit.
 func test_player_input() -> void:

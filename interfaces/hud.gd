@@ -174,6 +174,8 @@ func _vitals(u: Soldier, w: float, h: float) -> void:
 		_bar(Rect2(26, h - 62, 260, 5), u.shield / 200.0, Color("#70c8ff"))
 	_bar(Rect2(26, h - 54, 260, 8), u.stamina, Color("#c8a030"))
 	_text(Vector2(26, h - 26), "Grenades %d     Score %d     Kills %d" % [u.grenades, u.score, u.kills], 14)
+	var squad := game.followers().size()
+	_text(Vector2(26, h - 6), "[T] squad following: %d" % squad if squad else "[T] order nearby troops to follow", 12, BRASS if squad else PAPER)
 	if u.is_hero:
 		_text(Vector2(26, h - 120), "HERO  %ds" % int(u.hero_time), 18, BRASS)
 	draw_rect(Rect2(w - 306, h - 110, 290, 96), INK)

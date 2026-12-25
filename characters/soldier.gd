@@ -50,6 +50,8 @@ var thin_time := 0.0
 var knock := Vector3.ZERO
 ## Seconds for which the weapon stays raised after the last shot.
 var alert := 0.0
+## Rises when fire comes close; spoils aim and sends soldiers to cover.
+var suppression := 0.0
 ## Which of the four faces and builds this soldier has.
 var variant := 0
 var _field_time := 0.0
@@ -81,7 +83,7 @@ func equip(data: Dictionary, hero := false) -> void:
 	class_data = data
 	is_hero = hero
 	var f: Dictionary = DB.factions[faction_id]
-	max_health = data.health
+	max_health = float(data.health) * float(game.pace.health)
 	health = max_health
 	weapons = []
 	for id in data.weapons:
@@ -147,6 +149,7 @@ func spawn_at(pos: Vector3) -> void:
 	_body.position = Vector3.ZERO
 	_corpse_time = 0.0
 	knock = Vector3.ZERO
+	suppression = 0.0
 	model.stop_ragdoll()
 	set_model_visible(true)
 
@@ -165,12 +168,12 @@ func _physics_process(delta: float) -> void:
 		return
 	if brain == null and not is_player:
 		return
-	var speed: float = class_data.speed
+	var speed: float = float(class_data.speed) * float(game.pace.speed)
 	var moving := move.length() > 0.1
 	if crouch:
 		speed *= 0.45
 	elif sprint and moving and stamina > 0.05:
-		speed *= 1.55
+		speed *= float(game.pace.sprint)
 		stamina = maxf(stamina - delta * 0.22, 0.0)
 	if not sprint:
 		stamina = minf(stamina + delta * 0.18, 1.0)
@@ -203,6 +206,7 @@ func _physics_process(delta: float) -> void:
 func _tick_timers(delta: float) -> void:
 	_ability_cd = maxf(_ability_cd - delta, 0.0)
 	alert = maxf(alert - delta, 0.0)
+	suppression = maxf(suppression - delta * 0.3, 0.0)
 	_grenade_cd = maxf(_grenade_cd - delta, 0.0)
 	rally_time = maxf(rally_time - delta, 0.0)
 	thin_time = maxf(thin_time - delta, 0.0)

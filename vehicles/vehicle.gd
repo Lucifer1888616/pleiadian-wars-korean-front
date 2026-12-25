@@ -221,7 +221,7 @@ func _drive(d: Soldier, delta: float) -> void:
 		rotation.y = _heading
 		var fwd := -global_basis.z
 		var align := maxf(absf(fwd.dot(want.normalized())), 0.25)
-		target = fwd * float(def.speed) * want.length() * align * (-0.6 if reverse else 1.0)
+		target = fwd * float(def.speed) * float(game.pace.vehicle) * want.length() * align * (-0.6 if reverse else 1.0)
 	var accel := float(def.speed) * (1.6 if kind != "tank" else 0.9)
 	velocity.x = move_toward(velocity.x, target.x, accel * delta)
 	velocity.z = move_toward(velocity.z, target.z, accel * delta)

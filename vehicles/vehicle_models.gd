@@ -376,8 +376,10 @@ static func _tracks(hull: Array, v: Color, half_width: float, skirt: bool) -> vo
 				hull.append(["box", Vector3(x, 0.55 + sin(ang) * 0.45, end * (2.72 + cos(ang) * 0.42)), Vector3(0.82, 0.3, 0.12), track, Vector3(-end * rad_to_deg(ang), 0, 0), "metal"])
 			hull.append(["cyl", Vector3(x, 0.55, end * 2.72), Vector3(0.4, 0.7, 10), d.lightened(0.05), Vector3(0, 0, 90), "metal"])
 		for i in 5:
-			hull.append(["cyl", Vector3(x, 0.45, -2.0 + i), Vector3(0.36, 0.72, 10), d, Vector3(0, 0, 90), "metal"])
-			hull.append(["cyl", Vector3(x * 1.215, 0.45, -2.0 + i), Vector3(0.12, 0.08, 8), v.darkened(0.2), Vector3(0, 0, 90), "metal"])
+			# rubber tyre, dished hub and cap
+			hull.append(["cyl", Vector3(x, 0.45, -2.0 + i), Vector3(0.43, 0.6, 12), Color("#1a1816"), Vector3(0, 0, 90), "leather"])
+			hull.append(["cyl", Vector3(x, 0.45, -2.0 + i), Vector3(0.3, 0.74, 10), v.darkened(0.12), Vector3(0, 0, 90), "paint"])
+			hull.append(["cyl", Vector3(x * 1.22, 0.45, -2.0 + i), Vector3(0.11, 0.1, 8), d, Vector3(0, 0, 90), "metal"])
 		if skirt:
 			for i in 4:
 				hull.append(["box", Vector3(x * 1.25, 0.82, -2.1 + i * 1.4), Vector3(0.08, 0.6, 1.3), v.darkened(0.08)])
@@ -482,4 +484,7 @@ static func _build_tank(look: String, c: Dictionary, hull: Array, top: Array, ba
 			barrel.append(["cyl", Vector3(0, 0, -3.1), Vector3(0.27, 0.4, 8), d, Vector3(90, 0, 0), "metal"])
 	for x in [-1.25, 1.25]:
 		hull.append(["ball", Vector3(x, 1.3, -2.75), Vector3(0.14, 0.14, 0), lamp, Vector3.ZERO, "glow"])
+		for bar in [-0.18, 0.18]:
+			_rod(hull, Vector3(x + bar, 1.2, -2.72), Vector3(x + bar, 1.5, -2.95), 0.025, d)
+		_rod(hull, Vector3(x - 0.18, 1.5, -2.95), Vector3(x + 0.18, 1.5, -2.95), 0.025, d)
 	return 1.6

@@ -37,7 +37,9 @@ func _unhandled_input(e: InputEvent) -> void:
 	var u := game.player
 	if u == null or not u.alive:
 		return
-	if e.is_action_pressed("view"):
+	if e.is_action_pressed("order"):
+		game.command_squad()
+	elif e.is_action_pressed("view"):
 		first_person = not first_person
 	elif e.is_action_pressed("use"):
 		_use(u)

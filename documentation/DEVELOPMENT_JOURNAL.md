@@ -277,3 +277,25 @@ Direction: keep making the models more realistic.
 ### Verification
 408 headless checks, 0 failures. Poses inspected with `tools/gallery.tscn` (`stance`, `hands`).
 Rendering cost unchanged within measurement noise (Kaesong, 64 combatants, software OpenGL, ~131–138 ms).
+
+## Entry 12 — 2026-12-25: slower pace, squad AI, field models
+
+Direction: keep improving the models, and the enemy and friendly AI so that gameplay is slower.
+
+### AI (both sides)
+- Reaction delay before firing; short bursts with pauses; aim that settles while a target is held.
+- Suppression from incoming fire, hits and blasts; soldiers break for cover, crouch there and rise to shoot.
+- Squads of four move together and the leader waits for stragglers; they stop to shoot instead of firing on the run.
+- **T** (gamepad misc button) orders up to four nearby friendlies to follow, and dismisses them.
+
+### Pace
+Tactical (default): movement ×0.78, health ×1.6, capture time ×1.6, respawn 8 s, vehicles ×0.82.
+Arcade keeps the earlier values. Default reinforcements lowered from 250 to 150.
+
+### Models
+Sandbags as individual bags; plank crates; trucks with sloped bonnet, glazed cab, mudguards and hooped canvas;
+tank tyres, hubs and headlamp guards.
+
+### Measured
+In the 32-soldier test battle, casualties per second roughly halved (about 1.6 to 0.8) and the match ran
+164 s in place of about 90 s.
