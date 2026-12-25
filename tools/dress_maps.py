@@ -31,7 +31,7 @@ def clear(m, x, z, room):
     for s in mission_spots.get(m["id"], []):
         if math.hypot(x - s[0], z - s[1]) < 7: return False
     for o in m["objects"]:
-        big = {"block": 15, "rail": 0, "lake": o.get("radius", 20), "shrine": 9, "sanctuary": 8, "temple": 8, "hanok": 8, "gate": 14, "pad": 7}
+        big = {"block": 15, "rail": 0, "lake": o.get("radius", 20), "shrine": 9, "sanctuary": 8, "temple": 8, "hanok": 8, "gate": 14, "pad": 7, "colossus": 5, "obelisk": 3}
         need = big.get(o["type"], 2.0)
         if o["type"] == "rail":
             if abs(z - o["pos"][1]) < 6: return False

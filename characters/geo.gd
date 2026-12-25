@@ -204,6 +204,23 @@ func card(mat: String, corners: Array, normal: Vector3, color: Color, shade := 0
 		st.set_uv(uvs[k])
 		st.add_vertex(corners[k])
 
+## A tapering four-sided block: `bottom` and `top` are half widths (x, z).
+func frustum(mat: String, base: Vector3, bottom: Vector2, top: Vector2, height: float, color: Color, rot := Basis.IDENTITY) -> void:
+	var ring := func(h: Vector2, y: float) -> Array:
+		return [Vector3(-h.x, y, -h.y), Vector3(h.x, y, -h.y), Vector3(h.x, y, h.y), Vector3(-h.x, y, h.y)]
+	var low: Array = ring.call(bottom, 0.0)
+	var high: Array = ring.call(top, height)
+	for i in 4:
+		var j := (i + 1) % 4
+		var n: Vector3 = rot * (low[j] - low[i]).cross(high[i] - low[i]).normalized()
+		if n.dot(rot * ((low[i] + low[j]) * 0.5)) < 0.0:
+			n = -n
+		_grid(mat, [[[base + rot * low[i], n, color, [0, 0, 0.0]], [base + rot * low[j], n, color, [0, 0, 0.0]]],
+			[[base + rot * high[i], n, color, [0, 0, 0.0]], [base + rot * high[j], n, color, [0, 0, 0.0]]]])
+	var up: Vector3 = rot * Vector3.UP
+	_grid(mat, [[[base + rot * high[0], up, color, [0, 0, 0.0]], [base + rot * high[1], up, color, [0, 0, 0.0]]],
+		[[base + rot * high[3], up, color, [0, 0, 0.0]], [base + rot * high[2], up, color, [0, 0, 0.0]]]])
+
 ## One surface with the given material (used for atlas-textured models).
 func commit_with(material: Material) -> ArrayMesh:
 	var mesh := ArrayMesh.new()

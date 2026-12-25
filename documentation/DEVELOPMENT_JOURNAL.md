@@ -343,3 +343,13 @@ Direction: keep improving models.
   taller, as the books describe. Appearance only; hit capsules are unchanged.
 
 418 checks pass. Inspected with `tools/aliens.tscn`.
+
+## Entry 16 — 2026-12-25: ruins and monuments
+
+- Martian monoliths with carved, glowing script; the research works as a ribbed, rusting vault; two colossi of
+  Martian explorers holding a star disc and a farming tool, after Vol. II ch. 92.
+- The sanctuary as seven crystal pylons (two broken) about an inlaid floor; the Seven Star Temple as a tiered
+  crystal pavilion; the Emerald Watch on a lotus footing with a solar crown.
+- The Atomic Dawn monument with a fluted column, bronze reliefs and three bronze figures.
+
+Collision footprints are unchanged apart from the two new colossi, so mission routes are unaffected (tested).

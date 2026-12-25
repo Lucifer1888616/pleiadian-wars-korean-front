@@ -236,6 +236,277 @@ func _statue(at: Vector3, rot: float) -> void:
 	model.rotation.y = deg_to_rad(rot) + PI
 	model.scale = Vector3.ONE * 2.6
 
+# ------------------------------------------------------ ruins and monuments
+
+func _turn(rot: float) -> Basis:
+	return Basis(Vector3.UP, deg_to_rad(rot))
+
+## A faceted crystal; `broken` ones end in a jagged slope.
+func _crystal(base: Vector3, radius: float, height: float, color: Color, broken := false, lean := Vector3.ZERO) -> void:
+	var top := base + Vector3(0, height, 0) + lean
+	var rings: Array = [[base, radius * 1.1, radius * 1.1, color.darkened(0.3)], [base.lerp(top, 0.18), radius, radius, color], [base.lerp(top, 0.8), radius * 0.86, radius * 0.86, color.lightened(0.2)]]
+	if broken:
+		rings[2] = [base.lerp(top, 0.8), radius * 0.9, radius * 0.9, color]
+		rings.append([top, radius * 0.45, radius * 0.45, color.lightened(0.45)])
+	else:
+		rings.append([top, 0.01, 0.01, Color.WHITE])
+	_statics.tube("metal", rings, 6, 0.3 if broken else 0.0)
+
+## Fallen blocks and slabs strewn about a ruin. Scenery only.
+func _fallen(at: Vector3, spread: float, count: int, color: Color) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(at.x * 19.0 + at.z * 83.0)
+	for i in count:
+		var a := rng.randf() * TAU
+		var p := at + Vector3(cos(a), 0, sin(a)) * rng.randf_range(spread * 0.45, spread)
+		p.y = height_at(p.x, p.z) + 0.08
+		var s := Vector3(rng.randf_range(0.25, 1.1), rng.randf_range(0.12, 0.35), rng.randf_range(0.2, 0.7))
+		_statics.box("rock", p, s, color.darkened(rng.randf_range(0.0, 0.35)), Basis.from_euler(Vector3(rng.randf_range(-0.3, 0.3), rng.randf() * TAU, rng.randf_range(-0.3, 0.3))), 0.06)
+
+## A Martian monolith: stepped footing, worn tapering shaft and bands of script.
+func _obelisk(at: Vector3, rot: float) -> void:
+	var turn := _turn(rot)
+	var stone := Color("#2c2634")
+	var script := Color("#c060ff")
+	for step_i in 3:
+		var w := 1.5 - step_i * 0.24
+		_statics.box("stone", at + Vector3(0, 0.12 + step_i * 0.22, 0), Vector3(w * 2.0, 0.24, w * 2.0), Color("#5c545c").darkened(step_i * 0.12), turn, 0.05)
+	_statics.frustum("stone", at + Vector3(0, 0.6, 0), Vector2(0.78, 0.78), Vector2(0.5, 0.5), 5.4, stone, turn)
+	_statics.frustum("metal", at + Vector3(0, 6.0, 0), Vector2(0.56, 0.56), Vector2(0.62, 0.62), 0.18, Color("#8c6c34"), turn)
+	_statics.frustum("stone", at + Vector3(0, 6.18, 0), Vector2(0.52, 0.52), Vector2(0.02, 0.02), 1.1, stone.darkened(0.2), turn)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(at.x * 7.0 + at.z * 3.0)
+	# columns of glyphs cut into each face
+	for face in 4:
+		var side := turn * Basis(Vector3.UP, face * PI * 0.5)
+		for row in 13:
+			var y := 1.15 + row * 0.36
+			var half := lerpf(0.78, 0.5, (y - 0.6) / 5.4)
+			for k in rng.randi_range(2, 3):
+				var x := -0.24 + k * 0.22 + rng.randf_range(-0.04, 0.04)
+				var mark := Vector3(rng.randf_range(0.05, 0.14), rng.randf_range(0.04, 0.2), 0.02)
+				_statics.box("glow" if rng.randf() < 0.55 else "metal", at + side * Vector3(x, y, half + 0.004), mark, script.darkened(rng.randf_range(0.0, 0.45)), side)
+	_fallen(at, 2.6, 9, Color("#4c444c"))
+	_collider(at + Vector3(0, 3.0, 0), Vector3(1.6, 6.0, 1.6), rot)
+
+## The abandoned research works: a ribbed vault of rusting plate, tanks, pipes
+## and a row of dim windows.
+func _lab(at: Vector3, rot: float) -> void:
+	var turn := _turn(rot)
+	var plate := Color("#646a70")
+	var rust := Color("#80543c")
+	_solid(at, rot, Vector3(0, 0.3, 0), Vector3(9.2, 0.6, 6.2), Color("#6c685e"), false)
+	_solid(at, rot, Vector3(0, 1.4, 0), Vector3(9, 2.0, 6), plate.darkened(0.15))
+	for k in 7:
+		var a := deg_to_rad(12.0 + k * 26.0)
+		var b := deg_to_rad(38.0 + k * 26.0)
+		if k == 6:
+			break
+		var p := Vector2(cos(a) * 3.0, sin(a) * 2.2)
+		var q := Vector2(cos(b) * 3.0, sin(b) * 2.2)
+		var mid := (p + q) * 0.5
+		var c := rust if k in [1, 4] else plate.darkened(0.05 * (k % 3))
+		_statics.box("paint", at + turn * Vector3(0, 2.3 + mid.y, mid.x), Vector3(9.0, 0.1, p.distance_to(q) + 0.06), c, turn * Basis(Vector3.RIGHT, -(q - p).angle() + PI), 0.02)
+		for rib in 5:
+			_statics.box("metal", at + turn * Vector3(-4.4 + rib * 2.2, 2.34 + mid.y, mid.x), Vector3(0.16, 0.14, p.distance_to(q) + 0.1), Color("#34383c"), turn * Basis(Vector3.RIGHT, -(q - p).angle() + PI), 0.02)
+	for x in [-4.45, 4.45]:
+		for h in [0.4, 1.0, 1.6]:
+			var w := 2.9 * sqrt(1.0 - pow(h / 2.25, 2.0))
+			_statics.box("paint", at + turn * Vector3(x, 2.3 + h, 0), Vector3(0.08, 0.62, w * 2.0), plate.darkened(0.3), turn, 0.02)
+	for k in 6:
+		var lit := k in [1, 4]
+		_part(at, rot, "box", Vector3(-3.4 + k * 1.36, 1.75, 3.02), Vector3(0.9, 0.65, 0.06), Color("#20282c"))
+		_with("glow" if lit else "metal", at, rot, "box", Vector3(-3.4 + k * 1.36, 1.75, 3.05), Vector3(0.74, 0.5, 0.04), Color("#70e8b0") if lit else Color("#48585c"))
+		_part(at, rot, "box", Vector3(-3.4 + k * 1.36, 1.75, 3.08), Vector3(0.05, 0.56, 0.03), Color("#20282c"))
+	_part(at, rot, "box", Vector3(0, 1.3, -3.03), Vector3(1.5, 1.9, 0.08), Color("#302820"))
+	for x in [-3.2, 3.2]:
+		_with("paint", at, rot, "cyl", Vector3(x, 1.7, -3.7), Vector3(0.62, 2.8, 12), rust)
+		_with("metal", at, rot, "ball", Vector3(x, 3.1, -3.7), Vector3(0.62, 0.35, 0), rust.darkened(0.2))
+		_statics.tube("metal", [[at + turn * Vector3(x, 3.3, -3.7), 0.11, 0.11, plate], [at + turn * Vector3(x, 4.3, -3.0), 0.11, 0.11, plate], [at + turn * Vector3(x * 0.6, 4.5, -1.6), 0.11, 0.11, plate]], 8)
+	_part(at, rot, "cyl", Vector3(2.4, 5.0, -0.6), Vector3(0.3, 2.2, 10), rust.darkened(0.25))
+	_part(at, rot, "cyl", Vector3(2.4, 6.15, -0.6), Vector3(0.4, 0.18, 10), Color("#34383c"))
+
+## Vaelith's forgotten sanctuary: seven crystal pylons, some broken, round an
+## inlaid floor and a stone that still hangs in the air.
+func _sanctuary(at: Vector3, rot: float) -> void:
+	var turn := _turn(rot)
+	var pale := Color("#d4d8e0")
+	var ice := Color("#8cc8f0")
+	_statics.tube("stone", [[at, 5.4, 5.4, pale.darkened(0.2)], [at + Vector3(0, 0.25, 0), 5.3, 5.3, pale], [at + Vector3(0, 0.3, 0), 5.0, 5.0, pale.darkened(0.08)]], 21)
+	for i in 7:
+		var a := TAU * i / 7.0
+		var b := TAU * (i + 3) / 7.0
+		var from := at + turn * Vector3(cos(a) * 3.6, 0.33, sin(a) * 3.6)
+		var to := at + turn * Vector3(cos(b) * 3.6, 0.33, sin(b) * 3.6)
+		_statics.tube("glow", [[from, 0.06, 0.012, ice.darkened(0.2)], [to, 0.06, 0.012, ice.darkened(0.2)]], 4)
+		var p := turn * Vector3(cos(a) * 4.0, 0, sin(a) * 4.0)
+		var broken := i in [2, 5]
+		_crystal(at + p + Vector3(0, 0.3, 0), 0.48, 2.4 if broken else 5.4, ice, broken, -p.normalized() * (0.1 if broken else 0.35))
+		for k in 2:
+			_crystal(at + p + turn * Vector3(0.6 - k * 1.1, 0.25, 0.35), 0.16, 1.0 + k * 0.4, ice.lightened(0.15), false, Vector3(0.25 - k * 0.5, 0, 0.2))
+		_collider(at + p + Vector3(0, 2.4, 0), Vector3(0.8, 4.2, 0.8), rot)
+	_crystal(at + Vector3(0, 2.6, 0), 0.55, 1.3, ice.lightened(0.3))
+	_statics.tube("metal", [[at + Vector3(0, 2.6, 0), 0.55, 0.55, ice], [at + Vector3(0, 1.7, 0), 0.01, 0.01, Color.WHITE]], 6)
+	_fallen(at, 7.0, 14, pale)
+
+## The Seven Star Temple: a stepped crystal pavilion beneath a tiered spire.
+func _temple(at: Vector3, rot: float) -> void:
+	var turn := _turn(rot)
+	var pale := Color("#c8ccda")
+	var ice := Color("#a0d0f4")
+	var gold := Color("#d8b458")
+	for step_i in 3:
+		var w := 5.1 - step_i * 0.3
+		_statics.box("stone", at + Vector3(0, 0.1 + step_i * 0.18, 0), Vector3(w * 2.0, 0.2, w * 2.0), pale.darkened(0.2 - step_i * 0.08), turn, 0.04)
+	for px in [-3.2, 3.2]:
+		for pz in [-3.2, 3.2]:
+			var foot := at + turn * Vector3(px, 0, pz)
+			_statics.frustum("stone", foot + Vector3(0, 0.55, 0), Vector2(0.7, 0.7), Vector2(0.55, 0.55), 0.4, pale, turn)
+			_crystal_column(foot + Vector3(0, 0.95, 0), 0.36, 3.9, ice)
+			_statics.frustum("metal", foot + Vector3(0, 4.85, 0), Vector2(0.42, 0.42), Vector2(0.64, 0.64), 0.35, gold, turn)
+			_collider(at + turn * Vector3(px, 2.8, pz), Vector3(0.9, 4.4, 0.9), rot)
+	_statics.box("stone", at + Vector3(0, 5.45, 0), Vector3(8.2, 0.5, 8.2), pale, turn, 0.06)
+	_statics.box("metal", at + Vector3(0, 5.72, 0), Vector3(8.6, 0.12, 8.6), gold, turn, 0.04)
+	var y := 5.78
+	for tier in 3:
+		var w := 3.7 - tier * 1.05
+		_statics.frustum("metal", at + Vector3(0, y, 0), Vector2(w, w), Vector2(w * 0.55, w * 0.55), 0.95, ice.darkened(0.15 - tier * 0.1), turn)
+		_statics.box("metal", at + Vector3(0, y + 1.0, 0), Vector3(w * 1.2, 0.12, w * 1.2), gold, turn, 0.03)
+		y += 1.06
+	_crystal(at + Vector3(0, y, 0), 0.4, 2.2, ice.lightened(0.3))
+	for i in 7:
+		var a := TAU * i / 7.0
+		_statics.ellipsoid("glow", at + turn * Vector3(cos(a) * 2.2, 3.9 + sin(i * 2.0) * 0.2, sin(a) * 2.2), Vector3.ONE * 0.14, Color("#fff0c0"), [0, 0, 0.0], 5, 8)
+
+func _crystal_column(base: Vector3, radius: float, height: float, color: Color) -> void:
+	_statics.tube("metal", [[base, radius * 1.2, radius * 1.2, color.darkened(0.25)], [base + Vector3(0, height * 0.5, 0), radius, radius, color.lightened(0.1)],
+		[base + Vector3(0, height, 0), radius * 1.15, radius * 1.15, color]], 6)
+
+## The Emerald Watch: an obelisk of the Commonwealth on a lotus footing.
+func _emerald(at: Vector3, rot: float) -> void:
+	var turn := _turn(rot)
+	var stone := Color("#d8d0b8")
+	var green := Color("#12885a")
+	var gold := Color("#e0b448")
+	_solid(at, rot, Vector3(0, 0.3, 0), Vector3(4.2, 0.6, 4.2), stone.darkened(0.12), false)
+	_solid(at, rot, Vector3(0, 0.9, 0), Vector3(3.2, 0.6, 3.2), stone, false)
+	for i in 14:
+		var a := TAU * i / 14.0
+		var out := turn * Vector3(cos(a), 0, sin(a))
+		var side := out.cross(Vector3.UP) * 0.3
+		var root := at + Vector3(0, 1.2, 0) + out * 0.85
+		var tip := root + out * 0.75 + Vector3(0, 0.55, 0)
+		_statics.tube("stone", [[root, 0.3, 0.1, gold if i % 2 else stone], [(root + tip) * 0.5, 0.24, 0.07, stone], [tip, 0.01, 0.01, gold]], 6)
+	_statics.frustum("metal", at + Vector3(0, 1.2, 0), Vector2(0.9, 0.9), Vector2(0.55, 0.55), 7.4, green, turn)
+	for k in 4:
+		var y := 2.4 + k * 1.6
+		var w := lerpf(0.92, 0.57, (y - 1.2) / 7.4)
+		_statics.box("metal", at + Vector3(0, y, 0), Vector3(w * 2.0, 0.12, w * 2.0), gold, turn, 0.02)
+		for face in 4:
+			var b := turn * Basis(Vector3.UP, face * PI * 0.5)
+			_statics.ellipsoid("glow", at + Vector3(0, y + 0.55, 0) + b * Vector3(0, 0, w - 0.02), Vector3(0.11, 0.17, 0.11), Color("#60ffb0"), [0, 0, 0.0], 5, 8)
+	_statics.frustum("metal", at + Vector3(0, 8.6, 0), Vector2(0.55, 0.55), Vector2(0.02, 0.02), 1.2, gold, turn)
+	_statics.tube("metal", [[at + Vector3(0, 10.55, 0) - turn * Vector3(0, 0, 0.09), 0.95, 0.95, gold], [at + Vector3(0, 10.55, 0) + turn * Vector3(0, 0, 0.09), 0.95, 0.95, gold]], 24)
+	for side in [-1.0, 1.0]:
+		_statics.tube("metal", [[at + turn * Vector3(side * 0.3, 9.7, 0), 0.1, 0.1, gold], [at + turn * Vector3(side * 1.3, 10.5, 0), 0.08, 0.08, gold], [at + turn * Vector3(side * 0.75, 11.7, 0), 0.02, 0.02, gold]], 8)
+	_collider(at + Vector3(0, 0.6, 0), Vector3(4, 1.2, 4), rot)
+
+## A stone or bronze figure made from a soldier model, set wholly in one material.
+func _figure(look: Dictionary, at: Vector3, yaw: float, scale_by: float, surface: Color, class_id: String, pose: String) -> SoldierModel:
+	var model := SoldierModel.new()
+	add_child(model)
+	model.setup(str(look.key), look.colors, look.helmet, class_id, str(look.look), int(look.get("variant", 0)))
+	if pose == "raise":
+		model.animate(0.0, Vector3.ZERO, 0.95, false, -1.0, false)
+	else:
+		model.bless()
+	var mat := Meshes.flat_material(surface)
+	mat.albedo_texture = load("res://assets/textures/grime.png")
+	mat.uv1_triplanar = true
+	mat.uv1_scale = Vector3.ONE * 1.4
+	if not DB.ps2():
+		mat.roughness = 0.6
+		mat.metallic = 0.3
+	for n in model.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if mi.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY or mi == model._blob:
+			continue
+		mi.material_override = mat
+		mi.visibility_range_end = 0.0 if mi.visibility_range_begin <= 0.0 else mi.visibility_range_end
+		if mi.visibility_range_begin > 0.0:
+			mi.visible = false
+	if model._blob:
+		model._blob.visible = false
+	model.position = at
+	model.rotation.y = yaw
+	model.scale = Vector3.ONE * scale_by
+	return model
+
+## A colossus of the Oceanic Age: a Martian explorer, not a warlord, holding an
+## instrument. Figures alternate between a farming tool and a star disc.
+func _colossus(at: Vector3, rot: float) -> void:
+	var turn := _turn(rot)
+	var stone := Color("#9c8c78")
+	_solid(at, rot, Vector3(0, 0.5, 0), Vector3(3.4, 1.0, 3.4), stone.darkened(0.3))
+	_solid(at, rot, Vector3(0, 1.2, 0), Vector3(2.6, 0.4, 2.6), stone.darkened(0.15), false)
+	var look := {"key": "kharzathi", "colors": DB.factions.kharzathi.colors, "helmet": "reptile", "look": "kharzathi"}
+	_figure(look, at + Vector3(0, 1.4, 0), deg_to_rad(rot), 3.1, stone, "rifleman", "bless")
+	var disc := int(absf(at.x)) % 2 == 0
+	var hand := at + turn * Vector3(1.55, 0, -0.45)
+	_statics.tube("rock", [[hand + Vector3(0, 1.4, 0), 0.11, 0.11, stone], [hand + Vector3(0, 7.2, 0), 0.09, 0.09, stone]], 8)
+	if disc:
+		for k in 12:
+			var a := TAU * k / 12.0
+			var b := TAU * (k + 1) / 12.0
+			_statics.tube("rock", [[hand + turn * Vector3(cos(a) * 0.75, 8.0 + sin(a) * 0.75, 0), 0.09, 0.09, stone], [hand + turn * Vector3(cos(b) * 0.75, 8.0 + sin(b) * 0.75, 0), 0.09, 0.09, stone]], 6)
+		_statics.ellipsoid("glow", hand + Vector3(0, 8.0, 0), Vector3.ONE * 0.18, Color("#c060ff"))
+	else:
+		for k in 5:
+			var x := -0.6 + k * 0.3
+			_statics.tube("rock", [[hand + Vector3(0, 6.9, 0), 0.08, 0.08, stone], [hand + turn * Vector3(x, 7.45, 0), 0.07, 0.07, stone], [hand + turn * Vector3(x, 8.2, 0), 0.01, 0.01, stone]], 6)
+	_fallen(at, 4.0, 10, stone)
+
+## The Atomic Dawn: a stepped plinth with bronze figures of the trades beneath a
+## fluted column and the orbiting atom.
+func _monument(at: Vector3, rot: float) -> void:
+	var turn := _turn(rot)
+	var granite := Color("#d8d0c0")
+	var bronze := Color("#8c6c38")
+	_solid(at, rot, Vector3(0, 0.4, 0), Vector3(7, 0.8, 7), granite.darkened(0.2))
+	_solid(at, rot, Vector3(0, 1.2, 0), Vector3(5.6, 0.8, 5.6), granite.darkened(0.08), false)
+	_statics.frustum("stone", at + Vector3(0, 1.6, 0), Vector2(1.7, 1.7), Vector2(1.35, 1.35), 2.2, granite, turn)
+	_statics.box("stone", at + Vector3(0, 3.95, 0), Vector3(3.2, 0.3, 3.2), granite.darkened(0.1), turn, 0.05)
+	_statics.frustum("stone", at + Vector3(0, 4.1, 0), Vector2(0.95, 0.95), Vector2(0.55, 0.55), 12.4, granite, turn)
+	for face in 4:
+		var b := turn * Basis(Vector3.UP, face * PI * 0.5)
+		for x in [-0.32, 0.0, 0.32]:
+			_statics.tube("stone", [[at + Vector3(0, 4.3, 0) + b * Vector3(x, 0, 0.93), 0.09, 0.09, granite.darkened(0.12)], [at + Vector3(0, 16.2, 0) + b * Vector3(x * 0.55, 0, 0.56), 0.05, 0.05, granite.darkened(0.12)]], 6)
+		_statics.box("metal", at + Vector3(0, 2.7, 0) + b * Vector3(0, 0, 1.56), Vector3(1.9, 1.3, 0.08), bronze, b, 0.03)
+		for k in 7:
+			var a := PI * (0.12 + k * 0.127)
+			_statics.tube("metal", [[at + Vector3(0, 2.3, 0) + b * Vector3(0, 0, 1.62), 0.05, 0.02, Color("#e0b448")], [at + Vector3(0, 2.3, 0) + b * Vector3(cos(a) * 0.85, sin(a) * 0.85, 1.62), 0.01, 0.01, Color("#e0b448")]], 4)
+	_statics.frustum("metal", at + Vector3(0, 16.5, 0), Vector2(0.75, 0.75), Vector2(0.95, 0.95), 0.4, Color("#c89838"), turn)
+	_statics.frustum("metal", at + Vector3(0, 16.9, 0), Vector2(0.8, 0.8), Vector2(0.02, 0.02), 2.2, Color("#e8b848"), turn)
+	var kpa := {"key": "kpa", "colors": DB.factions.kpa.colors, "helmet": "steel", "look": "kpa"}
+	var spots := [[Vector3(0, 1.6, 2.25), PI, "rifleman", 0], [Vector3(2.25, 1.6, 0), -PI * 0.5, "engineer", 1], [Vector3(-2.25, 1.6, 0), PI * 0.5, "support", 2]]
+	for spot in spots:
+		kpa.variant = spot[3]
+		_figure(kpa, at + turn * (spot[0] as Vector3), float(spot[1]) + deg_to_rad(rot), 1.55, bronze, str(spot[2]), "raise")
+	var holder := Node3D.new()
+	holder.position = at + Vector3(0, 22.0, 0)
+	add_child(holder)
+	var orbit := Geo.new()
+	orbit.ellipsoid("glow", Vector3.ZERO, Vector3.ONE, Color("#ff5030"))
+	for tilt in [0.0, 60.0, -60.0]:
+		var b := Basis.from_euler(Vector3(0, 0, deg_to_rad(tilt)))
+		for k in 36:
+			var a := TAU * k / 36.0
+			var c := TAU * (k + 1) / 36.0
+			orbit.tube("glow", [[b * Vector3(cos(a) * 3.6, 0, sin(a) * 3.6), 0.06, 0.06, Color("#ffd860")], [b * Vector3(cos(c) * 3.6, 0, sin(c) * 3.6), 0.06, 0.06, Color("#ffd860")]], 5)
+		orbit.ellipsoid("glow", b * Vector3(3.6, 0, 0), Vector3.ONE * 0.26, Color("#fff0b0"))
+	Meshes.instance(orbit.commit(), holder)
+	_rings.append(holder)
+
 ## Flat battle area, rolling hills near the border and any hills the map lists
 ## as [x, z, radius, height].
 func height_at(x: float, z: float) -> float:
@@ -595,7 +866,7 @@ func _shape_object(o: Dictionary) -> void:
 	var jade := Color("#2c7c64")
 	_surface = {"hanok": "wood", "gate": "stone", "wall": "stone", "shrine": "stone", "sanctuary": "stone", "obelisk": "metal",
 		"lab": "metal", "radar": "metal", "poster": "wood", "banner": "cloth", "cover": "cloth", "pine": "foliage", "rock": "rock",
-		"temple": "metal", "tree": "foliage", "bush": "foliage", "truck": "paint", "barrels": "metal", "crates": "wood", "pole": "wood", "emerald": "stone", "block": "plaster", "monument": "stone", "pad": "metal", "rail": "metal"}.get(o.type, "default")
+		"temple": "metal", "colossus": "rock", "tree": "foliage", "bush": "foliage", "truck": "paint", "barrels": "metal", "crates": "wood", "pole": "wood", "emerald": "stone", "block": "plaster", "monument": "stone", "pad": "metal", "rail": "metal"}.get(o.type, "default")
 	match o.type:
 		"hanok":
 			_solid(at, rot, Vector3(0, 0.3, 0), Vector3(10, 0.6, 7), stone)
@@ -642,25 +913,11 @@ func _shape_object(o: Dictionary) -> void:
 			_solid(at, rot, Vector3(0, 1.05, -3.0), Vector3(2.6, 0.5, 2.0), Color("#b8ac90"), false)
 			_statue(at + Basis(Vector3.UP, deg_to_rad(rot)) * Vector3(0, 1.3, -3.0), rot)
 		"sanctuary":
-			var ice := Color("#b8e0f8")
-			_solid(at, rot, Vector3(0, 0.3, 0), Vector3(10, 0.6, 10), Color("#e0e4ea"), false)
-			for i in 7:
-				var ang := TAU * i / 7.0
-				var p := Vector3(cos(ang) * 4.0, 2.4, sin(ang) * 4.0)
-				_solid(at, rot, p, Vector3(0.8, 4.2, 0.8), ice)
-				_part(at, rot, "cone", p + Vector3(0, 2.7, 0), Vector3(0.6, 1.2, 6), ice.lightened(0.4))
+			_sanctuary(at, rot)
 		"obelisk":
-			_solid(at, rot, Vector3(0, 3.0, 0), Vector3(1.6, 6.0, 1.6), Color("#1a1622"))
-			_part(at, rot, "cone", Vector3(0, 6.8, 0), Vector3(1.15, 1.6, 4), Color("#1a1622"), Vector3(0, 45, 0))
-			for i in 3:
-				_part(at, rot, "box", Vector3(0, 1.5 + i * 1.5, 0), Vector3(1.66, 0.12, 1.66), Color("#c050ff"))
+			_obelisk(at, rot)
 		"lab":
-			var metal := Color("#565a66")
-			_solid(at, rot, Vector3(0, 2.0, 0), Vector3(9, 4, 6), metal)
-			_part(at, rot, "ball", Vector3(0, 4.0, 0), Vector3(2.6, 2.0, 0), metal.lightened(0.15))
-			_part(at, rot, "box", Vector3(0, 2.4, 3.02), Vector3(7, 0.5, 0.05), Color("#80ffc0"))
-			for px in [-3.5, 3.5]:
-				_part(at, rot, "cyl", Vector3(px, 5.2, -1.5), Vector3(0.45, 2.6, 8), Color("#8a5a30"))
+			_lab(at, rot)
 		"radar":
 			var steel := Color("#70767c")
 			_solid(at, rot, Vector3(0, 4.0, 0), Vector3(1.4, 8.0, 1.4), steel)
@@ -752,18 +1009,9 @@ func _shape_object(o: Dictionary) -> void:
 			disc.material = ice
 			Meshes.instance(disc, self, at + Vector3(0, 0.03, 0))
 		"temple":
-			var crystal := Color("#a8d8f8")
-			_solid(at, rot, Vector3(0, 0.3, 0), Vector3(9, 0.6, 9), Color("#c8ccd8"), false)
-			for px in [-3.2, 3.2]:
-				for pz in [-3.2, 3.2]:
-					_solid(at, rot, Vector3(px, 2.8, pz), Vector3(0.9, 4.4, 0.9), crystal)
-			_part(at, rot, "box", Vector3(0, 5.3, 0), Vector3(8.4, 0.6, 8.4), Color("#d8dce8"))
-			_part(at, rot, "cone", Vector3(0, 7.6, 0), Vector3(3.6, 4.0, 7), crystal.lightened(0.3))
+			_temple(at, rot)
 		"emerald":
-			var green := Color("#10905c")
-			_solid(at, rot, Vector3(0, 0.6, 0), Vector3(4, 1.2, 4), Color("#d8d0b8"))
-			_part(at, rot, "cone", Vector3(0, 5.2, 0), Vector3(1.5, 8.0, 4), green)
-			_part(at, rot, "cyl", Vector3(0, 9.8, 0), Vector3(1.1, 0.2, 16), Color("#f0c040"), Vector3(90, 0, 0))
+			_emerald(at, rot)
 		"block":
 			var bw: float = o.get("w", 18.0)
 			var bh: float = o.get("h", 16.0)
@@ -789,21 +1037,7 @@ func _shape_object(o: Dictionary) -> void:
 				_part(at, rot, "box", Vector3(-bw * 0.5 + 0.6 + k * (bw - 1.2) / 6.0, bh * 0.5, bd * 0.5 + 0.2), Vector3(0.5, bh, 0.4), sand.lightened(0.1))
 			_part(at, rot, "box", Vector3(bw * 0.25, bh * 0.55, bd * 0.5 + 0.45), Vector3(2.4, bh * 0.6, 0.1), Color("#b01818"))
 		"monument":
-			var white := Color("#e4dccc")
-			_solid(at, rot, Vector3(0, 0.8, 0), Vector3(7, 1.6, 7), white.darkened(0.15))
-			_solid(at, rot, Vector3(0, 9.0, 0), Vector3(2.2, 15.0, 2.2), white)
-			_part(at, rot, "cone", Vector3(0, 18.0, 0), Vector3(1.6, 3.0, 4), Color("#e0a830"))
-			var holder := Node3D.new()
-			holder.position = at + Vector3(0, 22.0, 0)
-			add_child(holder)
-			var orbit: Array = [["ball", Vector3.ZERO, Vector3(1.0, 1.0, 0), Color("#ff5030")]]
-			for tilt in [0.0, 60.0, -60.0]:
-				for k in 24:
-					var ang := TAU * k / 24.0
-					var p := Basis.from_euler(Vector3(0, 0, deg_to_rad(tilt))) * Vector3(cos(ang) * 3.6, 0, sin(ang) * 3.6)
-					orbit.append(["ball", p, Vector3(0.18, 0.18, 0), Color("#ffd860")])
-			Meshes.instance(Meshes.build(orbit), holder)
-			_rings.append(holder)
+			_monument(at, rot)
 		"pad":
 			var metal := Color("#787c88")
 			_solid(at, rot, Vector3(0, 0.3, 0), Vector3(10, 0.6, 10), metal.darkened(0.2), false)
@@ -832,6 +1066,8 @@ func _shape_object(o: Dictionary) -> void:
 			Meshes.instance(Meshes.build(cars), _train)
 		"pine":
 			_pine(at)
+		"colossus":
+			_colossus(at, rot)
 
 ## Painted mountain ranges standing beyond the play area, hazed with distance.
 func _horizon() -> void:
