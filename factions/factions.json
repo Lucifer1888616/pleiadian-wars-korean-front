@@ -13,7 +13,6 @@
    "glow": "#ff6040"
   },
   "helmet": "steel",
-  "hero": "moshe",
   "classes": [
    {
     "id": "rifleman",
@@ -113,7 +112,13 @@
    "hover": "Taedong Hover Tank",
    "saucer": "Liberation-Class Saucer",
    "turret": "Defense Turret"
-  }
+  },
+  "heroes": [
+   "moshe",
+   "jacob",
+   "sean"
+  ],
+  "look": "kpa"
  },
  "rok": {
   "name": "Republic of Korea Armed Forces",
@@ -129,7 +134,6 @@
    "glow": "#b060ff"
   },
   "helmet": "steel",
-  "hero": "khar_zevan",
   "classes": [
    {
     "id": "rifleman",
@@ -229,7 +233,12 @@
    "hover": "Thunderbolt Hover Transport",
    "saucer": "Martian Hybrid Assault Saucer",
    "turret": "Defense Turret"
-  }
+  },
+  "heroes": [
+   "yun",
+   "khar_zevan"
+  ],
+  "look": "rok"
  },
  "pleiadian": {
   "name": "Pleiadian Commonwealth",
@@ -245,7 +254,6 @@
    "glow": "#80d0ff"
   },
   "helmet": "crest",
-  "hero": "aelion",
   "classes": [
    {
     "id": "rifleman",
@@ -345,7 +353,13 @@
    "hover": "Harmonic Assault Transport",
    "saucer": "Celestial Reconnaissance Saucer",
    "turret": "Defense Turret"
-  }
+  },
+  "heroes": [
+   "aelion",
+   "kaelen",
+   "seraya"
+  ],
+  "look": "pleiadian"
  },
  "minhapi": {
   "name": "Commonwealth of Min-Hapi",
@@ -361,7 +375,6 @@
    "glow": "#40ffa0"
   },
   "helmet": "nemes",
-  "hero": "moshe",
   "classes": [
    {
     "id": "rifleman",
@@ -461,7 +474,14 @@
    "hover": "Lotus Hover Chariot",
    "saucer": "Emerald Disc Gunship",
    "turret": "Defense Turret"
-  }
+  },
+  "heroes": [
+   "minhapi",
+   "moshe",
+   "jacob",
+   "sean"
+  ],
+  "look": "minhapi"
  },
  "kharzathi": {
   "name": "Amphibinoid Kharzathi Empire",
@@ -477,7 +497,6 @@
    "glow": "#e040ff"
   },
   "helmet": "reptile",
-  "hero": "khar_zevan",
   "classes": [
    {
     "id": "rifleman",
@@ -577,6 +596,12 @@
    "hover": "Tidebreaker Hover Tank",
    "saucer": "Abyssal Assault Saucer",
    "turret": "Defense Turret"
-  }
+  },
+  "heroes": [
+   "varkhul",
+   "zharakk",
+   "khar_zevan"
+  ],
+  "look": "kharzathi"
  }
 }

@@ -21,6 +21,8 @@ var over := false
 var winner := -1
 var elapsed := 0.0
 var hero_out: Array = [null, null]
+var hero_used := {}
+var preferred_hero := ""
 var _respawns := {}
 var _vehicle_slots: Array = []
 var _bleed := [0.0, 0.0]
@@ -87,13 +89,25 @@ func owned_posts(t: int) -> Array:
 func class_unlocked(u: Soldier, data: Dictionary) -> bool:
 	return u.score >= int(data.get("unlock_score", 0))
 
-func hero_data(t: int) -> Dictionary:
-	return DB.heroes[DB.factions[config.factions[t]].hero]
+func heroes_for(t: int) -> Array:
+	return DB.factions[config.factions[t]].heroes
 
-func hero_available(u: Soldier) -> bool:
+func hero_data(t: int, id := "") -> Dictionary:
+	return DB.heroes[id if id != "" else str(heroes_for(t)[0])]
+
+## One hero per side at a time; `once` heroes manifest a single time per battle.
+func hero_ready(u: Soldier, id: String) -> bool:
 	var h = hero_out[u.team]
 	var free: bool = h == null or not is_instance_valid(h) or not h.alive or not h.is_hero
-	return config.heroes and free and u.score >= int(hero_data(u.team).unlock_score)
+	var d: Dictionary = DB.heroes[id]
+	var spent: bool = d.get("once", false) and hero_used.has("%d/%s" % [u.team, id])
+	return config.heroes and free and not spent and u.score >= int(d.unlock_score)
+
+func ready_heroes(u: Soldier) -> Array:
+	return heroes_for(u.team).filter(func(id): return hero_ready(u, id))
+
+func hero_available(u: Soldier) -> bool:
+	return not ready_heroes(u).is_empty()
 
 ## Place a soldier at an owned command post as the given class (or hero).
 func deploy(u: Soldier, post: CommandPost, data: Dictionary, hero := false) -> bool:
@@ -110,6 +124,9 @@ func deploy(u: Soldier, post: CommandPost, data: Dictionary, hero := false) -> b
 	u.spawn_at(spot)
 	if hero:
 		hero_out[u.team] = u
+		for id in DB.heroes:
+			if DB.heroes[id].name == data.name:
+				hero_used["%d/%s" % [u.team, id]] = true
 		message.emit("%s has entered the battle." % data.name)
 	if u.brain:
 		u.brain.reset()
@@ -139,7 +156,7 @@ func _spawn_bot(u: Soldier) -> void:
 			score = s
 			best = p
 	if hero_available(u) and randf() < 0.5:
-		deploy(u, best, hero_data(u.team), true)
+		deploy(u, best, hero_data(u.team, ready_heroes(u).pick_random()), true)
 		return
 	var classes: Array = DB.factions[u.faction_id].classes.filter(func(c): return class_unlocked(u, c))
 	var weights := {"rifleman": 5, "heavy": 2, "engineer": 2, "marksman": 1, "support": 2, "officer": 1, "special": 1}

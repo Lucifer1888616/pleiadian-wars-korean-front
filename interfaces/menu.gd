@@ -46,6 +46,7 @@ func _draw() -> void:
 	draw_string(font, Vector2(62, size.y - 20), "Alternate-history fiction. Early playable build.", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("#a89878"))
 
 func _clear() -> void:
+	(func(): Ui.focus_first(_box)).call_deferred()
 	for c in _box.get_children():
 		_box.remove_child(c)
 		c.queue_free()

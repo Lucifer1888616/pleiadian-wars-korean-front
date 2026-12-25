@@ -9,11 +9,16 @@ var vehicle_nav := NavGrid.new()
 var blockers: Array = []
 var _spinners: Array[Node3D] = []
 var _statics: Array = []
+var theme: Dictionary = {}
+var _train: Node3D
+var _snow: CPUParticles3D
+var _rings: Array[Node3D] = []
 var _body := StaticBody3D.new()
 
 func build(d: Dictionary) -> void:
 	data = d
 	size = d.get("size", 240.0)
+	theme = d.get("theme", {})
 	_body.collision_layer = 1
 	add_child(_body)
 	_environment()
@@ -27,32 +32,72 @@ func build(d: Dictionary) -> void:
 		_collider(Vector3(x, 2.4, z), Vector3(0.5, 4.8, 0.5), 0.0, false)
 	if _statics:
 		Meshes.instance(Meshes.build(_statics), self)
+	if theme.get("snow", false) and DisplayServer.get_name() != "headless":
+		_snowfall()
 	nav.build(size, blockers, 0.6)
 	vehicle_nav.build(size, blockers, 2.4)
 
-## Flat battle area, rolling hills near the border.
+## Flat battle area, rolling hills near the border and any hills the map lists
+## as [x, z, radius, height].
 func height_at(x: float, z: float) -> float:
 	var half := size * 0.5
 	var edge := maxf(absf(x), absf(z))
 	var t := clampf((edge - (half - 16.0)) / 16.0, 0.0, 1.0)
-	return t * t * (11.0 + 4.0 * sin(x * 0.09) * cos(z * 0.07))
+	var y := t * t * (11.0 + 4.0 * sin(x * 0.09) * cos(z * 0.07))
+	for h in data.get("hills", []):
+		var d := Vector2(x - float(h[0]), z - float(h[1])).length()
+		if d < float(h[2]):
+			y += float(h[3]) * (0.5 + 0.5 * cos(PI * d / float(h[2])))
+	return y
+
+func _tone(key: String, fallback: String) -> Color:
+	return Color(str(theme.get(key, fallback)))
+
+## Road segments are [x1, z1, x2, z2, half_width].
+func _on_road(x: float, z: float) -> bool:
+	if not data.has("roads"):
+		return absf(x) < 6.0 or (absf(z - x * 0.32) < 5.0 and absf(x) < 80.0)
+	var p := Vector2(x, z)
+	for r in data.roads:
+		var on := Geometry2D.get_closest_point_to_segment(p, Vector2(r[0], r[1]), Vector2(r[2], r[3]))
+		if p.distance_to(on) < float(r[4]):
+			return true
+	return false
+
+func _snowfall() -> void:
+	var flake := BoxMesh.new()
+	flake.size = Vector3.ONE * 0.06
+	flake.material = Meshes.flat_material(Color.WHITE, true)
+	_snow = CPUParticles3D.new()
+	_snow.mesh = flake
+	_snow.amount = 600
+	_snow.lifetime = 6.0
+	_snow.preprocess = 6.0
+	_snow.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	_snow.emission_box_extents = Vector3(30, 1, 30)
+	_snow.direction = Vector3(0.3, -1, 0.1)
+	_snow.spread = 12.0
+	_snow.gravity = Vector3.ZERO
+	_snow.initial_velocity_min = 2.0
+	_snow.initial_velocity_max = 3.5
+	add_child(_snow)
 
 func _environment() -> void:
 	var env := Environment.new()
 	var sky := Sky.new()
 	var mat := ProceduralSkyMaterial.new()
-	mat.sky_top_color = Color("#3c5c96")
-	mat.sky_horizon_color = Color("#f0b060")
-	mat.ground_horizon_color = Color("#c08858")
+	mat.sky_top_color = _tone("sky_top", "#3c5c96")
+	mat.sky_horizon_color = _tone("sky_horizon", "#f0b060")
+	mat.ground_horizon_color = _tone("sky_horizon", "#c08858").darkened(0.2)
 	mat.ground_bottom_color = Color("#40342c")
 	sky.sky_material = mat
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("#9a8c98")
+	env.ambient_light_color = _tone("ambient", "#9a8c98")
 	env.ambient_light_energy = 0.75
 	env.fog_enabled = true
-	env.fog_light_color = Color("#d8a878")
+	env.fog_light_color = _tone("fog", "#d8a878")
 	env.fog_density = 0.004
 	env.fog_sky_affect = 0.15
 	env.glow_enabled = true
@@ -62,7 +107,7 @@ func _environment() -> void:
 	add_child(we)
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-32, 48, 0)
-	sun.light_color = Color("#ffd8a0")
+	sun.light_color = _tone("sun", "#ffd8a0")
 	sun.light_energy = 1.15
 	sun.shadow_enabled = true
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
@@ -82,12 +127,11 @@ func _terrain() -> void:
 	var vert := func(i: int, j: int) -> void:
 		var x := -size * 0.5 + i * step
 		var z := -size * 0.5 + j * step
-		var c := Color("#7a7438")
-		# packed-earth roads along the two axes
-		if absf(x) < 6.0 or (absf(z - x * 0.32) < 5.0 and absf(x) < 80.0):
-			c = Color("#a08460")
+		var c := _tone("ground", "#7a7438")
+		if _on_road(x, z):
+			c = _tone("road", "#a08460")
 		elif height_at(x, z) > 4.0:
-			c = Color("#4c5c30")
+			c = _tone("high", "#4c5c30")
 		c = c.lightened(tint[i * (n + 1) + j]) if tint[i * (n + 1) + j] > 0 else c.darkened(-tint[i * (n + 1) + j])
 		st.set_color(c)
 		st.set_uv(Vector2(x, z) / 5.0)
@@ -110,7 +154,7 @@ func _terrain() -> void:
 	# Distant plain so the world does not end at the border hills.
 	var plain := PlaneMesh.new()
 	plain.size = Vector2(1600, 1600)
-	plain.material = Meshes.flat_material(Color("#5c5830"))
+	plain.material = Meshes.flat_material(_tone("plain", "#5c5830"))
 	Meshes.instance(plain, self, Vector3(0, -0.6, 0))
 
 func _collider(center: Vector3, s: Vector3, rot_deg := 0.0, block := true) -> void:
@@ -267,13 +311,108 @@ func _object(o: Dictionary) -> void:
 			for i in 4:
 				_part(at, rot, "ball", Vector3(-1.35 + i * 0.9, 1.15, 0), Vector3(0.5, 0.2, 0), bag.lightened(0.1))
 			_solid(at, rot, Vector3(2.5, 0.6, 0.2), Vector3(1.2, 1.2, 1.2), Color("#5c6038"))
+		"rock":
+			var grey := Color("#6c7078")
+			_part(at, rot, "ball", Vector3(0, 0.5, 0), Vector3(1.6, 1.1, 0), grey)
+			_part(at, rot, "ball", Vector3(1.1, 0.3, 0.4), Vector3(0.9, 0.7, 0), grey.darkened(0.15))
+			if theme.get("snow", false):
+				_part(at, rot, "ball", Vector3(0, 1.3, 0), Vector3(1.0, 0.4, 0), Color("#f0f6ff"))
+			_collider(at + Vector3(0, 0.7, 0), Vector3(2.8, 1.6, 2.4), rot)
+		"lake":
+			var disc := CylinderMesh.new()
+			disc.top_radius = o.get("radius", 20.0)
+			disc.bottom_radius = disc.top_radius
+			disc.height = 0.04
+			disc.radial_segments = 36
+			var ice := Meshes.flat_material(Color("#6c98c8"))
+			ice.roughness = 0.15
+			disc.material = ice
+			Meshes.instance(disc, self, at + Vector3(0, 0.03, 0))
+		"temple":
+			var crystal := Color("#a8d8f8")
+			_solid(at, rot, Vector3(0, 0.3, 0), Vector3(9, 0.6, 9), Color("#c8ccd8"), false)
+			for px in [-3.2, 3.2]:
+				for pz in [-3.2, 3.2]:
+					_solid(at, rot, Vector3(px, 2.8, pz), Vector3(0.9, 4.4, 0.9), crystal)
+			_part(at, rot, "box", Vector3(0, 5.3, 0), Vector3(8.4, 0.6, 8.4), Color("#d8dce8"))
+			_part(at, rot, "cone", Vector3(0, 7.6, 0), Vector3(3.6, 4.0, 7), crystal.lightened(0.3))
+		"emerald":
+			var green := Color("#10905c")
+			_solid(at, rot, Vector3(0, 0.6, 0), Vector3(4, 1.2, 4), Color("#d8d0b8"))
+			_part(at, rot, "cone", Vector3(0, 5.2, 0), Vector3(1.5, 8.0, 4), green)
+			_part(at, rot, "cyl", Vector3(0, 9.8, 0), Vector3(1.1, 0.2, 16), Color("#f0c040"), Vector3(90, 0, 0))
+		"block":
+			var bw: float = o.get("w", 18.0)
+			var bh: float = o.get("h", 16.0)
+			var bd: float = o.get("d", 10.0)
+			var sand := Color("#c4b49c")
+			_solid(at, rot, Vector3(0, bh * 0.5, 0), Vector3(bw, bh, bd), sand)
+			_part(at, rot, "box", Vector3(0, bh + 0.4, 0), Vector3(bw + 1.2, 0.8, bd + 1.2), sand.darkened(0.25))
+			_part(at, rot, "box", Vector3(0, bh + 2.0, 0), Vector3(bw * 0.4, 2.6, bd * 0.5), sand.darkened(0.1))
+			_part(at, rot, "cyl", Vector3(0, bh + 4.6, 0), Vector3(1.0, 0.2, 5), Color("#d82020"), Vector3(90, 0, 0))
+			for floor_i in int((bh - 3.0) / 3.0):
+				for face in [-1.0, 1.0]:
+					_part(at, rot, "box", Vector3(0, 3.6 + floor_i * 3.0, face * (bd * 0.5 + 0.03)), Vector3(bw - 2.0, 1.4, 0.05), Color("#3c4c68"))
+			for k in 7:
+				_part(at, rot, "box", Vector3(-bw * 0.5 + 0.6 + k * (bw - 1.2) / 6.0, bh * 0.5, bd * 0.5 + 0.2), Vector3(0.5, bh, 0.4), sand.lightened(0.1))
+			_part(at, rot, "box", Vector3(bw * 0.25, bh * 0.55, bd * 0.5 + 0.45), Vector3(2.4, bh * 0.6, 0.1), Color("#b01818"))
+		"monument":
+			var white := Color("#e4dccc")
+			_solid(at, rot, Vector3(0, 0.8, 0), Vector3(7, 1.6, 7), white.darkened(0.15))
+			_solid(at, rot, Vector3(0, 9.0, 0), Vector3(2.2, 15.0, 2.2), white)
+			_part(at, rot, "cone", Vector3(0, 18.0, 0), Vector3(1.6, 3.0, 4), Color("#e0a830"))
+			var holder := Node3D.new()
+			holder.position = at + Vector3(0, 22.0, 0)
+			add_child(holder)
+			var orbit: Array = [["ball", Vector3.ZERO, Vector3(1.0, 1.0, 0), Color("#ff5030")]]
+			for tilt in [0.0, 60.0, -60.0]:
+				for k in 24:
+					var ang := TAU * k / 24.0
+					var p := Basis.from_euler(Vector3(0, 0, deg_to_rad(tilt))) * Vector3(cos(ang) * 3.6, 0, sin(ang) * 3.6)
+					orbit.append(["ball", p, Vector3(0.18, 0.18, 0), Color("#ffd860")])
+			Meshes.instance(Meshes.build(orbit), holder)
+			_rings.append(holder)
+		"pad":
+			var metal := Color("#787c88")
+			_solid(at, rot, Vector3(0, 0.3, 0), Vector3(10, 0.6, 10), metal.darkened(0.2), false)
+			_part(at, rot, "cyl", Vector3(0, 0.66, 0), Vector3(4.6, 0.12, 20), Color("#e0c040"))
+			_part(at, rot, "cyl", Vector3(0, 0.72, 0), Vector3(4.0, 0.12, 20), metal)
+			for px in [-4.6, 4.6]:
+				_part(at, rot, "cyl", Vector3(px, 2.6, -4.6), Vector3(0.16, 4.0, 6), metal)
+				_part(at, rot, "ball", Vector3(px, 4.8, -4.6), Vector3(0.35, 0.35, 0), Color("#60ffc0"))
+		"rail":
+			var length: float = o.get("length", 200.0)
+			var steel := Color("#54505c")
+			var k := -length * 0.5
+			while k <= length * 0.5:
+				# leave the avenue and side streets clear
+				if absf(k) > 12.0 and absf(absf(k) - 60.0) > 6.0:
+					_solid(at, rot, Vector3(k, 3.8, 0), Vector3(1.2, 7.6, 1.2), steel)
+				k += 16.0
+			_solid(at, rot, Vector3(0, 8.0, 0), Vector3(length, 0.8, 4.0), steel.lightened(0.1), false)
+			_train = Node3D.new()
+			_train.position = at + Vector3(0, 8.4, 0)
+			add_child(_train)
+			var cars: Array = []
+			for c in 4:
+				cars.append(["box", Vector3(c * 7.0, 1.4, 0), Vector3(6.4, 2.6, 3.0), Color("#a82820")])
+				cars.append(["box", Vector3(c * 7.0, 1.8, 0), Vector3(5.6, 0.8, 3.06), Color("#ffe8a0")])
+			Meshes.instance(Meshes.build(cars), _train)
 		"pine":
 			_part(at, rot, "cyl", Vector3(0, 1.3, 0), Vector3(0.25, 2.6, 6), Color("#5c3c24"))
 			var leaf := Color("#2c4c2c")
 			_part(at, rot, "cone", Vector3(0, 3.4, 0), Vector3(2.0, 2.6, 7), leaf)
-			_part(at, rot, "cone", Vector3(0, 4.8, 0), Vector3(1.4, 2.2, 7), leaf.lightened(0.08))
+			_part(at, rot, "cone", Vector3(0, 4.8, 0), Vector3(1.4, 2.2, 7), Color("#eef4fc") if theme.get("snow", false) else leaf.lightened(0.08))
 			_collider(at + Vector3(0, 1.3, 0), Vector3(0.6, 2.6, 0.6))
 
 func _process(delta: float) -> void:
 	for s in _spinners:
 		s.rotation.y += delta * 0.8
+	for r in _rings:
+		r.rotation.y += delta * 0.5
+	if _train:
+		_train.position.x = wrapf(_train.position.x + delta * 16.0, -size * 0.5, size * 0.5 - 28.0)
+	if _snow:
+		var cam := get_viewport().get_camera_3d()
+		if cam:
+			_snow.global_position = cam.global_position + Vector3(0, 12, 0)

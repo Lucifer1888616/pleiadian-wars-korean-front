@@ -1,0 +1,1035 @@
+{
+"id": "pyongyang",
+"name": "Pyongyang — City of the Atomic Dawn",
+"size": 240,
+"description": "A fictional monumental capital: broad avenues, atomic monuments, saucer pads and an elevated line.",
+"theme": {
+"sky_top": "#40548c",
+"sky_horizon": "#ffc870",
+"ground": "#8c8880",
+"road": "#58565c",
+"high": "#70806c",
+"plain": "#6c6860",
+"fog": "#e8b878",
+"sun": "#ffe0a8",
+"ambient": "#a0909c",
+"snow": false
+},
+"hills": [],
+"roads": [
+[
+0,
+-110,
+0,
+110,
+9
+],
+[
+-110,
+0,
+110,
+0,
+8
+],
+[
+-60,
+-110,
+-60,
+110,
+4
+],
+[
+60,
+-110,
+60,
+110,
+4
+]
+],
+"posts": [
+{
+"name": "People's Assembly Square",
+"pos": [
+0,
+-92
+],
+"owner": 0
+},
+{
+"name": "Chollima Plaza",
+"pos": [
+-60,
+0
+],
+"owner": -1
+},
+{
+"name": "Atomic Dawn Monument",
+"pos": [
+0,
+0
+],
+"owner": -1
+},
+{
+"name": "Saucer Terminus",
+"pos": [
+60,
+0
+],
+"owner": -1
+},
+{
+"name": "Southern Rail Yard",
+"pos": [
+0,
+92
+],
+"owner": 1
+}
+],
+"vehicles": [
+{
+"kind": "tank",
+"post": 0,
+"offset": [
+-14,
+-4
+]
+},
+{
+"kind": "walker",
+"post": 0,
+"offset": [
+14,
+-4
+]
+},
+{
+"kind": "hover",
+"post": 0,
+"offset": [
+-24,
+4
+]
+},
+{
+"kind": "saucer",
+"post": 0,
+"offset": [
+26,
+-8
+]
+},
+{
+"kind": "turret",
+"post": 0,
+"offset": [
+8,
+12
+]
+},
+{
+"kind": "tank",
+"post": 4,
+"offset": [
+14,
+4
+]
+},
+{
+"kind": "walker",
+"post": 4,
+"offset": [
+-14,
+4
+]
+},
+{
+"kind": "hover",
+"post": 4,
+"offset": [
+24,
+-4
+]
+},
+{
+"kind": "saucer",
+"post": 4,
+"offset": [
+-26,
+8
+]
+},
+{
+"kind": "turret",
+"post": 4,
+"offset": [
+-8,
+-12
+]
+},
+{
+"kind": "hover",
+"post": 1,
+"offset": [
+-12,
+10
+]
+},
+{
+"kind": "turret",
+"post": 2,
+"offset": [
+13,
+2
+]
+},
+{
+"kind": "hover",
+"post": 3,
+"offset": [
+12,
+-10
+]
+}
+],
+"objects": [
+{
+"type": "monument",
+"pos": [
+0,
+-18
+],
+"rot": 0
+},
+{
+"type": "block",
+"pos": [
+-30,
+-64
+],
+"rot": 90,
+"w": 20,
+"h": 16,
+"d": 10
+},
+{
+"type": "block",
+"pos": [
+-30,
+-34
+],
+"rot": 90,
+"w": 20,
+"h": 22,
+"d": 10
+},
+{
+"type": "block",
+"pos": [
+-30,
+34
+],
+"rot": 90,
+"w": 20,
+"h": 20,
+"d": 10
+},
+{
+"type": "block",
+"pos": [
+-30,
+64
+],
+"rot": 90,
+"w": 20,
+"h": 14,
+"d": 10
+},
+{
+"type": "block",
+"pos": [
+-88,
+-52
+],
+"rot": 90,
+"w": 24,
+"h": 18,
+"d": 10
+},
+{
+"type": "block",
+"pos": [
+-88,
+52
+],
+"rot": 90,
+"w": 24,
+"h": 18,
+"d": 10
+},
+{
+"type": "block",
+"pos": [
+-52,
+-96
+],
+"rot": 0,
+"w": 18,
+"h": 26,
+"d": 10
+},
+{
+"type": "block",
+"pos": [
+-52,
+96
+],
+"rot": 180,
+"w": 18,
+"h": 12,
+"d": 10
+},
+{
+"type": "block",
+"pos": [
+30,
+-64
+],
+"rot": -90,
+"w": 20,
+"h": 16,
+"d": 10
+},
+{
+"type": "block",
+"pos": [
+30,
+-34
+],
+"rot": -90,
+"w": 20,
+"h": 22,
+"d": 10
+},
+{
+"type": "block",
+"pos": [
+30,
+34
+],
+"rot": -90,
+"w": 20,
+"h": 20,
+"d": 10
+},
+{
+"type": "block",
+"pos": [
+30,
+64
+],
+"rot": -90,
+"w": 20,
+"h": 14,
+"d": 10
+},
+{
+"type": "block",
+"pos": [
+88,
+-52
+],
+"rot": -90,
+"w": 24,
+"h": 18,
+"d": 10
+},
+{
+"type": "block",
+"pos": [
+88,
+52
+],
+"rot": -90,
+"w": 24,
+"h": 18,
+"d": 10
+},
+{
+"type": "block",
+"pos": [
+52,
+-96
+],
+"rot": 0,
+"w": 18,
+"h": 26,
+"d": 10
+},
+{
+"type": "block",
+"pos": [
+52,
+96
+],
+"rot": 180,
+"w": 18,
+"h": 12,
+"d": 10
+},
+{
+"type": "rail",
+"pos": [
+0,
+46
+],
+"rot": 0,
+"length": 230
+},
+{
+"type": "pad",
+"pos": [
+84,
+-22
+],
+"rot": 0
+},
+{
+"type": "pad",
+"pos": [
+84,
+22
+],
+"rot": 0
+},
+{
+"type": "radar",
+"pos": [
+-32,
+-108
+],
+"rot": 0
+},
+{
+"type": "radar",
+"pos": [
+32,
+108
+],
+"rot": 0
+},
+{
+"type": "poster",
+"pos": [
+-15,
+-70
+],
+"rot": 90,
+"art": 0
+},
+{
+"type": "poster",
+"pos": [
+15,
+-40
+],
+"rot": -90,
+"art": 1
+},
+{
+"type": "poster",
+"pos": [
+-15,
+40
+],
+"rot": 90,
+"art": 2
+},
+{
+"type": "poster",
+"pos": [
+15,
+70
+],
+"rot": -90,
+"art": 3
+},
+{
+"type": "poster",
+"pos": [
+-42,
+-18
+],
+"rot": 0,
+"art": 4
+},
+{
+"type": "poster",
+"pos": [
+42,
+18
+],
+"rot": 180,
+"art": 5
+},
+{
+"type": "poster",
+"pos": [
+-78,
+18
+],
+"rot": 45,
+"art": 6
+},
+{
+"type": "banner",
+"pos": [
+-11,
+-76
+],
+"rot": 0,
+"side": 0
+},
+{
+"type": "banner",
+"pos": [
+11,
+-76
+],
+"rot": 0,
+"side": 0
+},
+{
+"type": "banner",
+"pos": [
+-11,
+-56
+],
+"rot": 0,
+"side": 0
+},
+{
+"type": "banner",
+"pos": [
+11,
+-56
+],
+"rot": 0,
+"side": 0
+},
+{
+"type": "banner",
+"pos": [
+-11,
+-36
+],
+"rot": 0,
+"side": 0
+},
+{
+"type": "banner",
+"pos": [
+11,
+-36
+],
+"rot": 0,
+"side": 0
+},
+{
+"type": "banner",
+"pos": [
+-11,
+36
+],
+"rot": 0,
+"side": 1
+},
+{
+"type": "banner",
+"pos": [
+11,
+36
+],
+"rot": 0,
+"side": 1
+},
+{
+"type": "banner",
+"pos": [
+-11,
+56
+],
+"rot": 0,
+"side": 1
+},
+{
+"type": "banner",
+"pos": [
+11,
+56
+],
+"rot": 0,
+"side": 1
+},
+{
+"type": "banner",
+"pos": [
+-11,
+76
+],
+"rot": 0,
+"side": 1
+},
+{
+"type": "banner",
+"pos": [
+11,
+76
+],
+"rot": 0,
+"side": 1
+},
+{
+"type": "cover",
+"pos": [
+-8,
+-44
+],
+"rot": 0
+},
+{
+"type": "cover",
+"pos": [
+8,
+-30
+],
+"rot": 0
+},
+{
+"type": "cover",
+"pos": [
+-8,
+24
+],
+"rot": 0
+},
+{
+"type": "cover",
+"pos": [
+8,
+40
+],
+"rot": 0
+},
+{
+"type": "cover",
+"pos": [
+-24,
+-8
+],
+"rot": 90
+},
+{
+"type": "cover",
+"pos": [
+24,
+8
+],
+"rot": 90
+},
+{
+"type": "cover",
+"pos": [
+-42,
+6
+],
+"rot": 90
+},
+{
+"type": "cover",
+"pos": [
+42,
+-6
+],
+"rot": 90
+},
+{
+"type": "cover",
+"pos": [
+-60,
+-26
+],
+"rot": 0
+},
+{
+"type": "cover",
+"pos": [
+60,
+26
+],
+"rot": 0
+},
+{
+"type": "cover",
+"pos": [
+-60,
+30
+],
+"rot": 0
+},
+{
+"type": "cover",
+"pos": [
+60,
+-30
+],
+"rot": 0
+},
+{
+"type": "cover",
+"pos": [
+-18,
+76
+],
+"rot": 0
+},
+{
+"type": "cover",
+"pos": [
+18,
+-76
+],
+"rot": 0
+},
+{
+"type": "cover",
+"pos": [
+0,
+22
+],
+"rot": 0
+},
+{
+"type": "pine",
+"pos": [
+-81.9,
+98.4
+],
+"rot": 202
+},
+{
+"type": "pine",
+"pos": [
+-81.9,
+76.6
+],
+"rot": 281
+},
+{
+"type": "pine",
+"pos": [
+-74.0,
+-106.8
+],
+"rot": 151
+},
+{
+"type": "pine",
+"pos": [
+-102.4,
+17.1
+],
+"rot": 218
+},
+{
+"type": "pine",
+"pos": [
+105.8,
+95.7
+],
+"rot": 175
+},
+{
+"type": "pine",
+"pos": [
+-84.3,
+-105.2
+],
+"rot": 223
+},
+{
+"type": "pine",
+"pos": [
+-107.2,
+-60.5
+],
+"rot": 79
+},
+{
+"type": "pine",
+"pos": [
+-85.1,
+-19.5
+],
+"rot": 100
+},
+{
+"type": "pine",
+"pos": [
+105.2,
+21.9
+],
+"rot": 204
+},
+{
+"type": "pine",
+"pos": [
+-95.4,
+77.9
+],
+"rot": 201
+},
+{
+"type": "pine",
+"pos": [
+77.8,
+-50.2
+],
+"rot": 162
+},
+{
+"type": "pine",
+"pos": [
+79.9,
+60.1
+],
+"rot": 239
+},
+{
+"type": "pine",
+"pos": [
+-77.2,
+-65.7
+],
+"rot": 309
+},
+{
+"type": "pine",
+"pos": [
+-108.5,
+47.2
+],
+"rot": 2
+},
+{
+"type": "pine",
+"pos": [
+-81.3,
+-96.1
+],
+"rot": 321
+},
+{
+"type": "pine",
+"pos": [
+108.2,
+85.1
+],
+"rot": 277
+},
+{
+"type": "pine",
+"pos": [
+92.8,
+27.8
+],
+"rot": 181
+},
+{
+"type": "pine",
+"pos": [
+-84.2,
+39.4
+],
+"rot": 229
+},
+{
+"type": "pine",
+"pos": [
+-87.5,
+-87.8
+],
+"rot": 252
+},
+{
+"type": "pine",
+"pos": [
+-80.0,
+63.4
+],
+"rot": 325
+},
+{
+"type": "pine",
+"pos": [
+90.7,
+62.6
+],
+"rot": 104
+},
+{
+"type": "pine",
+"pos": [
+-97.8,
+-84.4
+],
+"rot": 81
+},
+{
+"type": "pine",
+"pos": [
+109.4,
+32.5
+],
+"rot": 336
+},
+{
+"type": "pine",
+"pos": [
+75.2,
+-106.4
+],
+"rot": 100
+},
+{
+"type": "pine",
+"pos": [
+105.3,
+106.5
+],
+"rot": 98
+},
+{
+"type": "pine",
+"pos": [
+82.3,
+91.6
+],
+"rot": 248
+},
+{
+"type": "pine",
+"pos": [
+-100.0,
+38.0
+],
+"rot": 8
+},
+{
+"type": "pine",
+"pos": [
+-102.8,
+-15.4
+],
+"rot": 208
+},
+{
+"type": "pine",
+"pos": [
+102.1,
+50.1
+],
+"rot": 231
+},
+{
+"type": "pine",
+"pos": [
+-90.2,
+15.2
+],
+"rot": 327
+},
+{
+"type": "pine",
+"pos": [
+108.1,
+65.3
+],
+"rot": 316
+},
+{
+"type": "pine",
+"pos": [
+79.4,
+-71.3
+],
+"rot": 107
+},
+{
+"type": "pine",
+"pos": [
+-98.1,
+-27.3
+],
+"rot": 313
+},
+{
+"type": "pine",
+"pos": [
+88.6,
+-96.1
+],
+"rot": 90
+},
+{
+"type": "pine",
+"pos": [
+-103.4,
+82.3
+],
+"rot": 155
+},
+{
+"type": "pine",
+"pos": [
+73.0,
+-80.7
+],
+"rot": 278
+},
+{
+"type": "pine",
+"pos": [
+84.5,
+-40.4
+],
+"rot": 60
+},
+{
+"type": "pine",
+"pos": [
+76.5,
+-28.2
+],
+"rot": 294
+},
+{
+"type": "pine",
+"pos": [
+97.5,
+-89.8
+],
+"rot": 218
+},
+{
+"type": "pine",
+"pos": [
+72.5,
+68.3
+],
+"rot": 272
+}
+]
+}

@@ -101,6 +101,7 @@ func _build(s: Vector3) -> void:
 			turret_y = 1.2
 			hull = [["cyl", Vector3(0, 0.35, 0), Vector3(1.0, 0.7, 8), d], ["cyl", Vector3(0, 0.9, 0), Vector3(0.45, 0.5, 8), v]]
 			top = [["box", Vector3(0, 0.25, 0.2), Vector3(1.3, 0.7, 1.0), v], ["box", Vector3(0, 0.55, -0.32), Vector3(0.5, 0.15, 0.1), g]]
+	_livery(str(DB.factions[faction_id].get("look", "")), hull, top, c)
 	if hull:
 		Meshes.instance(Meshes.build(hull), self)
 	_turret = Node3D.new()
@@ -112,6 +113,44 @@ func _build(s: Vector3) -> void:
 	_barrel.position.y = 0.3
 	_turret.add_child(_barrel)
 	Meshes.instance(Meshes.build(barrel), _barrel)
+
+## Per-faction ornament, so hulls sharing a chassis still read apart.
+func _livery(look: String, hull: Array, top: Array, c: Dictionary) -> void:
+	if kind == "turret":
+		return
+	var a := Color(c.accent)
+	var g := Color(c.glow)
+	var w := float(def.size[0]) * 0.5
+	var l := float(def.size[2]) * 0.5
+	var y := 0.9 if kind != "walker" else 0.7
+	var deck: Array = top if kind in ["walker", "saucer"] else hull
+	var h := {"tank": 1.5, "walker": 1.45, "hover": 1.15, "saucer": 0.75}[kind] as float
+	match look:
+		"kpa":
+			for px in [-1.0, 1.0]:
+				deck.append(["cyl", Vector3(px * w * 0.72, y, l * 0.2), Vector3(0.34, 0.06, 5), Color("#d01818"), Vector3(0, 0, 90)])
+			deck.append(["box", Vector3(-w * 0.5, h + 0.7, l * 0.6), Vector3(0.05, 1.5, 0.05), Color("#303030")])
+			deck.append(["box", Vector3(-w * 0.5 + 0.32, h + 1.25, l * 0.6), Vector3(0.6, 0.38, 0.03), Color("#d01818")])
+		"rok":
+			for px in [-1.0, 1.0]:
+				deck.append(["box", Vector3(px * w * 0.6, h + 0.25, l * 0.6), Vector3(0.08, 0.7, 0.9), Color("#3858b0"), Vector3(-25, 0, px * -12)])
+			deck.append(["cyl", Vector3(0, h + 0.55, l * 0.45), Vector3(0.45, 0.07, 10), a, Vector3(60, 0, 0)])
+		"pleiadian":
+			for i in 3:
+				deck.append(["cone", Vector3((i - 1) * w * 0.45, h + 0.45, l * 0.55), Vector3(0.18, 1.1 - absf(i - 1) * 0.3, 5), g.lightened(0.4)])
+			for px in [-1.0, 1.0]:
+				deck.append(["box", Vector3(px * w * 0.95, y + 0.25, 0), Vector3(0.08, 0.14, l * 1.3), a])
+		"minhapi":
+			# sphinx head at the prow and a solar disc astern
+			var z := -l * 0.75
+			deck.append(["ball", Vector3(0, h + 0.25, z), Vector3(0.34, 0.38, 0), a])
+			deck.append(["box", Vector3(0, h + 0.1, z + 0.14), Vector3(0.95, 0.55, 0.22), Color("#108860")])
+			deck.append(["cyl", Vector3(0, h + 0.8, l * 0.7), Vector3(0.6, 0.08, 14), a, Vector3(90, 0, 0)])
+		"kharzathi":
+			for i in 4:
+				for px in [-1.0, 1.0]:
+					deck.append(["cone", Vector3(px * w * 0.8, h - 0.1, -l * 0.6 + i * l * 0.4), Vector3(0.16, 0.8, 4), a, Vector3(0, 0, px * -35)])
+			deck.append(["box", Vector3(0, h + 0.55, l * 0.5), Vector3(0.6, 0.6, 0.6), Color("#08060c"), Vector3(45, 45, 0)])
 
 func set_heading(h: float) -> void:
 	_heading = h

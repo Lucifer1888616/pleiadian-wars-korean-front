@@ -134,7 +134,7 @@ func _vitals(u: Soldier, w: float, h: float) -> void:
 	_bar(Rect2(26, h - 80, 260, 16), u.health / u.max_health, Color("#c03028"))
 	_text(Vector2(30, h - 67), "%d" % ceili(u.health), 13)
 	if u.shield > 0.0:
-		_bar(Rect2(26, h - 62, 260, 5), u.shield / 120.0, Color("#70c8ff"))
+		_bar(Rect2(26, h - 62, 260, 5), u.shield / 200.0, Color("#70c8ff"))
 	_bar(Rect2(26, h - 54, 260, 8), u.stamina, Color("#c8a030"))
 	_text(Vector2(26, h - 26), "Grenades %d     Score %d     Kills %d" % [u.grenades, u.score, u.kills], 14)
 	if u.is_hero:

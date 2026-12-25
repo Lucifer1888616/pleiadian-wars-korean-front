@@ -39,8 +39,8 @@ func load_all() -> void:
 	heroes = read_json("res://heroes/heroes.json")
 	vehicles = read_json("res://vehicles/vehicles.json")
 	lore = read_json("res://lore/database.json")
-	var kaesong: Dictionary = read_json("res://maps/kaesong.json")
-	maps = {kaesong.get("id", "kaesong"): kaesong}
+	maps = {}
+	_load_maps("res://maps")
 	for root in ["res://mods", "user://mods"]:
 		_load_mods(root)
 	validate()
@@ -58,13 +58,19 @@ func _load_mods(root: String) -> void:
 				var data: Variant = read_json(p)
 				if data is Dictionary:
 					pair[1].merge(data, true)
-		var md := DirAccess.open(base + "/maps")
-		if md:
-			for f in md.get_files():
-				if f.ends_with(".json"):
-					var m: Dictionary = read_json(base + "/maps/" + f)
-					if m.has("id"):
-						maps[m["id"]] = m
+		_load_maps(base + "/maps")
+
+func _load_maps(path: String) -> void:
+	var dir := DirAccess.open(path)
+	if dir == null:
+		return
+	var files := Array(dir.get_files())
+	files.sort()
+	for f in files:
+		if f.ends_with(".json"):
+			var m: Dictionary = read_json(path + "/" + f)
+			if m.has("id"):
+				maps[m["id"]] = m
 
 func validate() -> void:
 	for fid in factions:
@@ -73,8 +79,11 @@ func validate() -> void:
 			for w in c.get("weapons", []):
 				if not weapons.has(w):
 					errors.append("%s/%s: unknown weapon %s" % [fid, c.get("id"), w])
-		if not heroes.has(f.get("hero", "")):
-			errors.append("%s: unknown hero" % fid)
+		if f.get("heroes", []).is_empty():
+			errors.append("%s: no heroes" % fid)
+		for h in f.get("heroes", []):
+			if not heroes.has(h):
+				errors.append("%s: unknown hero %s" % [fid, h])
 	for hid in heroes:
 		for w in heroes[hid].get("weapons", []):
 			if not weapons.has(w):
@@ -90,6 +99,11 @@ func validate() -> void:
 		push_warning(e)
 
 func _setup_input() -> void:
+	for pair in [["ui_accept", JOY_BUTTON_A], ["ui_cancel", JOY_BUTTON_B]]:
+		var j := InputEventJoypadButton.new()
+		j.button_index = pair[1]
+		if not InputMap.action_has_event(pair[0], j):
+			InputMap.action_add_event(pair[0], j)
 	var keys := {
 		"forward": [KEY_W], "back": [KEY_S], "left": [KEY_A], "right": [KEY_D],
 		"jump": [KEY_SPACE], "sprint": [KEY_SHIFT], "crouch": [KEY_C, KEY_CTRL], "roll": [KEY_ALT],

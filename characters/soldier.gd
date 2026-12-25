@@ -45,6 +45,10 @@ var _grenade_cd := 0.0
 var rally_time := 0.0
 var shield := 0.0
 var hero_time := 0.0
+var thin_time := 0.0
+var _field_time := 0.0
+var _field_pos := Vector3.ZERO
+var _field_tick := 0.0
 var _anim := 0.0
 var _body: Node3D
 var _legs: Array[Node3D] = []
@@ -84,6 +88,8 @@ func equip(data: Dictionary, hero := false) -> void:
 	hero_time = float(data.get("duration", 0.0))
 	_ability_cd = 0.0
 	shield = 0.0
+	thin_time = 0.0
+	_field_time = 0.0
 	if _body:
 		_body.free()
 	_legs.clear()
@@ -92,7 +98,8 @@ func equip(data: Dictionary, hero := false) -> void:
 	add_child(_body)
 	var colors: Dictionary = data.get("colors", f.colors)
 	var key: String = data.name if hero else faction_id
-	_meshes = Meshes.soldier(key, colors, data.get("helmet", f.helmet), "hero" if hero else data.id)
+	_meshes = Meshes.soldier(key, colors, data.get("helmet", f.helmet), "hero" if hero else data.id,
+		data.get("look", "") if hero else str(f.get("look", "")))
 	Meshes.instance(_meshes.torso, _body)
 	for side in [-1, 1]:
 		var leg := Node3D.new()
@@ -112,7 +119,13 @@ func equip(data: Dictionary, hero := false) -> void:
 
 func _refresh_gun() -> void:
 	if _gun and not weapons.is_empty():
-		_gun.mesh = _meshes.blade if weapon().def.type == "melee" else _meshes.gun
+		_gun.mesh = held_mesh()
+
+func held_mesh() -> Mesh:
+	var d: Dictionary = weapon().def
+	if d.type != "melee":
+		return _meshes.gun
+	return _meshes.staff if d.get("model", "") == "staff" else _meshes.blade
 
 func weapon() -> Dictionary:
 	return weapons[weapon_index]
@@ -200,6 +213,9 @@ func _tick_timers(delta: float) -> void:
 	_ability_cd = maxf(_ability_cd - delta, 0.0)
 	_grenade_cd = maxf(_grenade_cd - delta, 0.0)
 	rally_time = maxf(rally_time - delta, 0.0)
+	thin_time = maxf(thin_time - delta, 0.0)
+	if _field_time > 0.0:
+		_tick_field(delta)
 	shield = maxf(shield - delta * 6.0, 0.0)
 	for w in weapons:
 		w.cd = maxf(w.cd - delta, 0.0)
@@ -293,13 +309,70 @@ func use_ability() -> bool:
 				if u.alive and u.team != team and u.vehicle == null and u.global_position.distance_to(global_position) < 9.0:
 					u.velocity += (u.global_position - global_position).normalized() * 14.0 + Vector3(0, 6, 0)
 					u.take_damage(55.0, self)
+		"ward":
+			_ability_cd = 20.0
+			shield = 200.0
+			for u in _allies(10.0):
+				u.shield = maxf(u.shield, 70.0)
+			game.effects.burst(global_position + Vector3.UP, Color("#ffd040"), 30, 8.0)
+		"relational":
+			_ability_cd = 18.0
+			for u in _allies(16.0):
+				u.shield = maxf(u.shield, 100.0)
+				u.rally_time = 6.0
+			game.effects.burst(global_position + Vector3.UP, Color("#60e0ff"), 40, 14.0)
+		"sacred_field":
+			_ability_cd = 22.0
+			_field_time = 8.0
+			_field_pos = global_position
+			_field_tick = 0.0
+		"dominion":
+			_ability_cd = 16.0
+			for u in _enemies(11.0):
+				u.take_damage(45.0, self)
+				health = minf(health + 45.0, max_health)
+				game.effects.burst(u.global_position + Vector3.UP, Color("#d040ff"), 8, 4.0)
+		"sevenfold":
+			_ability_cd = 20.0
+			# Seven bolts seek the nearest foes; casting leaves the manifestation thin.
+			var foes := _enemies(30.0)
+			foes.sort_custom(func(a, b): return a.global_position.distance_squared_to(global_position) < b.global_position.distance_squared_to(global_position))
+			for i in mini(foes.size(), 7):
+				game.effects.burst(foes[i].global_position + Vector3.UP, Color("#50ffb0"), 16, 6.0)
+				foes[i].take_damage(90.0, self)
+			for u in _allies(14.0):
+				u.health = u.max_health if u != self else minf(health + 60.0, max_health)
+			thin_time = 4.0
 		_:
 			return false
 	return true
 
+func _allies(reach: float) -> Array:
+	return game.units.filter(func(u): return u.alive and u.team == team and u.global_position.distance_to(global_position) < reach)
+
+func _enemies(reach: float) -> Array:
+	return game.units.filter(func(u): return u.alive and u.team != team and u.vehicle == null and u.global_position.distance_to(global_position) < reach)
+
+## Master Sean's consecrated ground: mends allies and burns intruders.
+func _tick_field(delta: float) -> void:
+	_field_time -= delta
+	_field_tick -= delta
+	if _field_tick > 0.0:
+		return
+	_field_tick = 1.0
+	game.effects.burst(_field_pos + Vector3(0, 0.4, 0), Color("#60ffc0"), 40, 7.0)
+	for u in game.units:
+		if u.alive and u.global_position.distance_to(_field_pos) < 8.0:
+			if u.team == team:
+				u.health = minf(u.health + 15.0, u.max_health)
+			elif u.vehicle == null:
+				u.take_damage(18.0, self)
+
 func take_damage(amount: float, attacker: Soldier) -> void:
 	if not alive:
 		return
+	if thin_time > 0.0:
+		amount *= 2.0
 	if shield > 0.0 and amount < 1e8:
 		var absorbed := minf(shield, amount)
 		shield -= absorbed

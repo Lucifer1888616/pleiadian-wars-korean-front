@@ -73,8 +73,8 @@ static func instance(mesh: Mesh, parent: Node3D, pos := Vector3.ZERO) -> MeshIns
 	return mi
 
 ## Returns {torso, leg, arm, gun, blade} meshes for a look. Cached per key.
-static func soldier(key: String, colors: Dictionary, helmet: String, class_id: String) -> Dictionary:
-	var k := key + "/" + class_id
+static func soldier(key: String, colors: Dictionary, helmet: String, class_id: String, look := "") -> Dictionary:
+	var k := key + "/" + class_id + "/" + look
 	if _cache.has(k):
 		return _cache[k]
 	var u := Color(colors.uniform)
@@ -113,6 +113,15 @@ static func soldier(key: String, colors: Dictionary, helmet: String, class_id: S
 			torso.append(["box", Vector3(0.15, 1.75, -0.02), Vector3(0.09, 0.09, 0.12), s.lightened(0.15)])
 			torso.append(["box", Vector3(0, 1.86, 0.06), Vector3(0.05, 0.12, 0.24), a])
 			torso.append(["box", Vector3(0, 1.2, 0.2), Vector3(0.1, 0.45, 0.1), s])
+		"hair":
+			torso.append(["ball", Vector3(0, 1.73, 0.04), Vector3(0.2, 0.19, 0), Color("#e8d088")])
+			torso.append(["box", Vector3(0, 1.52, 0.15), Vector3(0.28, 0.38, 0.08), Color("#e8d088")])
+		"atef":
+			torso.append(["cyl", Vector3(0, 2.02, 0), Vector3(0.09, 0.42, 8), Color("#f4f0e4")])
+			torso.append(["ball", Vector3(0, 2.25, 0), Vector3(0.07, 0.07, 0), t])
+			for px in [-0.15, 0.15]:
+				torso.append(["box", Vector3(px, 2.02, 0), Vector3(0.07, 0.42, 0.04), t, Vector3(0, 0, -px * 70)])
+	_add_look(torso, look, colors)
 	if class_id in ["engineer", "support", "heavy"]:
 		torso.append(["box", Vector3(0, 1.2, 0.27), Vector3(0.38, 0.42, 0.2), boot.lightened(0.15)])
 		torso.append(["cyl", Vector3(0.12, 1.48, 0.27), Vector3(0.05, 0.2, 6), g])
@@ -131,7 +140,79 @@ static func soldier(key: String, colors: Dictionary, helmet: String, class_id: S
 		"gun": build([["box", Vector3(0, 0, -gun_len * 0.4), Vector3(0.09, 0.13, gun_len), Color("#26221e")],
 			["box", Vector3(0, -0.04, 0.05), Vector3(0.08, 0.16, 0.24), Color("#5a3a20")],
 			["box", Vector3(0, 0.08, -gun_len * 0.45), Vector3(0.05, 0.05, gun_len * 0.4), g]]),
+		"staff": build([["cyl", Vector3(0, 0, -0.45), Vector3(0.03, 1.9, 6), t, Vector3(90, 0, 0)],
+			["ball", Vector3(0, 0, -1.45), Vector3(0.11, 0.11, 0), g.lightened(0.3)],
+			["cyl", Vector3(0, 0, -1.33), Vector3(0.14, 0.03, 8), t, Vector3(90, 0, 0)]]),
 		"blade": build([["box", Vector3(0, 0, -0.62), Vector3(0.05, 0.05, 1.05), g.lightened(0.4)],
 			["box", Vector3(0, 0, -0.04), Vector3(0.09, 0.09, 0.2), t]])}
 	_cache[k] = out
 	return out
+
+## Faction and hero silhouettes, so sides read apart at a distance.
+static func _add_look(torso: Array, look: String, colors: Dictionary) -> void:
+	var u := Color(colors.uniform)
+	var a := Color(colors.armor)
+	var s := Color(colors.skin)
+	var t := Color(colors.accent)
+	var g := Color(colors.glow)
+	match look:
+		"kpa":
+			# long greatcoat skirt, red collar tabs, chest belt
+			torso.append(["box", Vector3(0, 0.66, 0), Vector3(0.56, 0.34, 0.34), u.darkened(0.08)])
+			torso.append(["box", Vector3(0, 1.43, -0.17), Vector3(0.3, 0.07, 0.03), a])
+			torso.append(["box", Vector3(0, 1.17, -0.185), Vector3(0.07, 0.66, 0.02), Color("#4a2c18"), Vector3(0, 0, 38)])
+		"rok":
+			# broad squared pauldrons and a whip aerial
+			for px in [-0.34, 0.34]:
+				torso.append(["box", Vector3(px, 1.48, 0), Vector3(0.24, 0.1, 0.34), a])
+			torso.append(["box", Vector3(0.18, 1.75, 0.2), Vector3(0.025, 0.75, 0.025), Color("#202020")])
+			torso.append(["ball", Vector3(0.18, 2.13, 0.2), Vector3(0.04, 0.04, 0), g])
+		"pleiadian":
+			torso.append(["box", Vector3(0, 1.74, 0.11), Vector3(0.32, 0.22, 0.1), Color("#e8d088")])
+			for px in [-0.33, 0.33]:
+				torso.append(["cone", Vector3(px, 1.6, 0.02), Vector3(0.09, 0.3, 5), g.lightened(0.4), Vector3(0, 0, -px * 80)])
+			torso.append(["ball", Vector3(0, 1.3, -0.19), Vector3(0.06, 0.06, 0), g])
+		"minhapi":
+			if colors.skin != "#1e8a62":
+				torso.append(["box", Vector3(0, 0.66, 0), Vector3(0.54, 0.34, 0.34), Color("#f0ece0")])
+				torso.append(["box", Vector3(0, 0.66, -0.19), Vector3(0.14, 0.36, 0.02), t])
+				torso.append(["cyl", Vector3(0, 1.45, -0.02), Vector3(0.27, 0.04, 12), t])
+			else:
+				_goddess(torso, s, t)
+		"kharzathi":
+			# heavy tail, jutting snout, dorsal spines
+			torso.append(["box", Vector3(0, 0.66, 0.34), Vector3(0.18, 0.18, 0.62), s, Vector3(32, 0, 0)])
+			torso.append(["box", Vector3(0, 0.38, 0.72), Vector3(0.11, 0.11, 0.44), s.darkened(0.15), Vector3(18, 0, 0)])
+			torso.append(["box", Vector3(0, 1.57, -0.3), Vector3(0.18, 0.08, 0.12), s])
+			for i in 3:
+				torso.append(["cone", Vector3(0, 1.45 - i * 0.2, 0.22), Vector3(0.07, 0.22, 4), a.lightened(0.2), Vector3(60, 0, 0)])
+		"shield":
+			torso.append(["cyl", Vector3(-0.58, 1.1, -0.28), Vector3(0.42, 0.07, 12), t, Vector3(90, 0, 0)])
+			torso.append(["ball", Vector3(-0.58, 1.1, -0.32), Vector3(0.12, 0.08, 0), g])
+		"cape":
+			torso.append(["box", Vector3(0, 0.95, 0.28), Vector3(0.66, 1.2, 0.05), a.darkened(0.25), Vector3(8, 0, 0)])
+			_add_look(torso, "kharzathi", colors)
+
+## Min-Hapi: long black hair, golden eyes, Wesekh collar, white linen and five
+## arms here; with the two animated arms she has exactly seven.
+static func _goddess(torso: Array, skin: Color, gold: Color) -> void:
+	var linen := Color("#f4f0e4")
+	var hair := Color("#0a0808")
+	torso.append(["box", Vector3(0, 1.73, 0.08), Vector3(0.38, 0.3, 0.2), hair])
+	torso.append(["box", Vector3(0, 1.32, 0.2), Vector3(0.34, 0.66, 0.08), hair])
+	for px in [-0.06, 0.06]:
+		torso.append(["box", Vector3(px, 1.68, -0.182), Vector3(0.055, 0.032, 0.012), Color("#ffd030")])
+		torso.append(["box", Vector3(px * 1.9, 1.68, -0.17), Vector3(0.05, 0.014, 0.012), hair])
+	torso.append(["cyl", Vector3(0, 1.45, -0.02), Vector3(0.3, 0.05, 14), gold])
+	torso.append(["cyl", Vector3(0, 1.43, -0.02), Vector3(0.24, 0.07, 14), Color("#2090a0")])
+	torso.append(["box", Vector3(0, 0.62, 0), Vector3(0.56, 0.44, 0.36), linen])
+	var arms := [[-1, 35.0], [1, 35.0], [-1, -10.0], [1, -10.0], [0, 90.0]]
+	for spec in arms:
+		var side: int = spec[0]
+		var ang := deg_to_rad(spec[1])
+		var dir := Vector3(cos(ang) * side, sin(ang), 0)
+		var root := Vector3(0.22 * side, 1.32 if side else 1.75, 0.18)
+		var roll: float = spec[1] * side if side else 90.0
+		torso.append(["box", root + dir * 0.38, Vector3(0.7, 0.1, 0.1), skin, Vector3(0, 0, roll)])
+		torso.append(["box", root + dir * 0.6, Vector3(0.07, 0.13, 0.13), gold, Vector3(0, 0, roll)])
+		torso.append(["ball", root + dir * 0.78, Vector3(0.08, 0.08, 0), skin])

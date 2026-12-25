@@ -6,7 +6,7 @@ signal deploy_requested(post: CommandPost, data: Dictionary, hero: bool)
 
 var game: Game
 var class_index := 0
-var hero := false
+var hero := ""
 var post_index := -1
 var _classes: VBoxContainer
 var _map: Control
@@ -28,36 +28,62 @@ func _ready() -> void:
 	row.add_child(right)
 	Ui.label("Select a command post", right, 18, Color("#d8b05a"))
 	_map = Control.new()
-	_map.custom_minimum_size = Vector2(380, 380)
+	_map.custom_minimum_size = Vector2(360, 360)
 	_map.draw.connect(_draw_map)
 	_map.gui_input.connect(_map_input)
 	right.add_child(_map)
 	_status = Ui.label("", right, 15)
+	Ui.button("Next command post", _cycle_post, right)
 	_deploy = Ui.button("DEPLOY", _on_deploy, right)
 
 func refresh() -> void:
 	for c in _classes.get_children():
+		_classes.remove_child(c)
 		c.queue_free()
 	var u := game.player
 	var f: Dictionary = DB.factions[u.faction_id]
 	Ui.label(f.name, _classes, 20, Color("#d8b05a"))
+	var selected: Button = null
 	for i in f.classes.size():
 		var c: Dictionary = f.classes[i]
 		var locked: bool = not game.class_unlocked(u, c)
 		var text: String = c.name + ("  (score %d)" % c.unlock_score if locked else "")
-		var b := Ui.button(("▶ " if i == class_index and not hero else "") + text, func(): class_index = i; hero = false; refresh(), _classes, 330)
+		var on: bool = i == class_index and hero == ""
+		var b := Ui.button(("▶ " if on else "") + text, func(): class_index = i; hero = ""; refresh(), _classes, 330)
 		b.disabled = locked
-	var h := game.hero_data(u.team)
-	var hb := Ui.button(("▶ " if hero else "") + "HERO: " + h.name, func(): hero = true; refresh(), _classes, 330)
-	hb.disabled = not game.hero_available(u)
-	if hb.disabled:
-		hero = false
-	var chosen: Dictionary = h if hero else f.classes[class_index]
+		if on:
+			selected = b
+	Ui.label("Heroes", _classes, 14, Color("#d8b05a"))
+	if hero != "" and not game.hero_ready(u, hero):
+		hero = ""
+	for id in game.heroes_for(u.team):
+		var h: Dictionary = DB.heroes[id]
+		var ready := game.hero_ready(u, id)
+		var note := "" if ready else ("  (score %d)" % h.unlock_score if u.score < int(h.unlock_score) else "  (unavailable)")
+		var b := Ui.button(("▶ " if hero == id else "") + h.name + note, func(): hero = id; game.preferred_hero = id; refresh(), _classes, 330)
+		b.disabled = not ready
+		b.tooltip_text = h.title
+		if hero == id:
+			selected = b
+	var chosen: Dictionary = DB.heroes[hero] if hero != "" else f.classes[class_index]
 	var names: Array = chosen.weapons.map(func(w): return DB.weapons[w].name)
-	Ui.label("%s\nHealth %d   Grenades %d" % [", ".join(names), chosen.health, chosen.grenades], _classes, 14)
+	Ui.label("%s\nHealth %d   Grenades %d" % [", ".join(names), chosen.health, chosen.grenades], _classes, 13)
+	if selected and visible:
+		selected.grab_focus.call_deferred()
 	var mine := game.owned_posts(u.team)
 	if post_index < 0 or game.posts[post_index].owner_team != u.team:
 		post_index = mine[0].index if mine.size() else -1
+
+## Controller-friendly alternative to clicking the map.
+func _cycle_post() -> void:
+	var mine := game.owned_posts(game.player.team)
+	if mine.is_empty():
+		return
+	var at := 0
+	for i in mine.size():
+		if mine[i].index == post_index:
+			at = i
+	post_index = mine[(at + 1) % mine.size()].index
 
 func _to_map(p: Vector3) -> Vector2:
 	return (Vector2(p.x, p.z) / game.map.size + Vector2(0.5, 0.5)) * _map.size
@@ -84,8 +110,8 @@ func _on_deploy() -> void:
 	var u := game.player
 	if post_index < 0 or game.respawn_left(u) > 0.0:
 		return
-	var data: Dictionary = game.hero_data(u.team) if hero else DB.factions[u.faction_id].classes[class_index]
-	deploy_requested.emit(game.posts[post_index], data, hero)
+	var data: Dictionary = DB.heroes[hero] if hero != "" else DB.factions[u.faction_id].classes[class_index]
+	deploy_requested.emit(game.posts[post_index], data, hero != "")
 
 func _process(delta: float) -> void:
 	if not visible or game.player == null:

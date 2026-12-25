@@ -1,0 +1,118 @@
+extends Node
+## Renders line-ups and battlefield views into the folder given after `--`.
+
+var out := "user://"
+
+func shot(name: String) -> void:
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(out + "/" + name + ".png")
+	print("saved ", name)
+
+func wait(n: int) -> void:
+	for i in n:
+		await get_tree().process_frame
+
+func _ready() -> void:
+	seed(7)
+	if OS.get_cmdline_user_args().size():
+		out = OS.get_cmdline_user_args()[0]
+	await _lineup()
+	var app: Node = load("res://interfaces/main.tscn").instantiate()
+	add_child(app)
+	await wait(3)
+	for id in ["paektu", "pyongyang"]:
+		app.start_battle({"map": id, "bots": 32})
+		var g: Game = app.game
+		Engine.max_physics_steps_per_frame = 60
+		while g.elapsed < 14.0:
+			await get_tree().process_frame
+		if id == "paektu":
+			app.spawn.visible = true
+			app.spawn.refresh()
+			await wait(4)
+			await shot("spawn")
+		app._on_deploy(g.posts[0], DB.factions.kpa.classes[0], false)
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		g.player.max_health = 1e7
+		g.player.health = 1e7
+		g.player.global_position = Vector3(4, 4.0, -30)
+		app.pc.face(Vector3(-0.1, 0, 1))
+		await wait(10)
+		await shot(id + "_ground")
+		app.pc.enabled = false
+		app.hud.visible = false
+		app.spawn.visible = false
+		app.pc.camera.global_position = Vector3(62, 46, -100)
+		app.pc.camera.look_at(Vector3(0, 0, -8))
+		await wait(3)
+		await shot(id + "_overview")
+		app.show_menu()
+		await wait(3)
+	get_tree().quit()
+
+func _lineup() -> void:
+	var g := Game.new()
+	add_child(g)
+	g.setup({"bots": 0, "spectate": true})
+	g.set_physics_process(false)
+	for v in g.vehicles:
+		v.queue_free()
+	g.vehicles.clear()
+	var cam := Camera3D.new()
+	cam.fov = 40.0
+	add_child(cam)
+	cam.make_current()
+	var place := func(fid: String, data: Dictionary, hero: bool, pos: Vector3) -> Soldier:
+		var u := Soldier.new()
+		u.game = g
+		u.faction_id = fid
+		add_child(u)
+		u.equip(data, hero)
+		u.set_physics_process(false)
+		u.position = pos
+		u.rotation.y = PI + 0.25
+		u._arms[0].rotation = Vector3(1.1, -0.5, 0)
+		u._arms[1].rotation = Vector3(0.9, 0.1, 0)
+		return u
+	var made: Array = []
+	var i := 0
+	for fid in DB.factions:
+		made.append(place.call(fid, DB.factions[fid].classes[0], false, Vector3(-8 + i * 1.7, 0, -40)))
+		made.append(place.call(fid, DB.factions[fid].classes[5], false, Vector3(1 + i * 1.7, 0, -40)))
+		i += 1
+	i = 0
+	for id in DB.heroes:
+		made.append(place.call("kpa", DB.heroes[id], true, Vector3(-10 + i * 2.2, 0, -30)))
+		i += 1
+	cam.position = Vector3(0.4, 2.6, -22)
+	cam.look_at_from_position(cam.position, Vector3(0.4, 1.2, -40))
+	cam.fov = 30.0
+	for u in made:
+		u.visible = u.position.z < -35
+	await wait(4)
+	await shot("lineup_factions")
+	for u in made:
+		u.visible = u.position.z > -35
+	cam.look_at_from_position(Vector3(0, 2.4, -13), Vector3(0, 1.3, -30))
+	cam.fov = 46.0
+	await wait(3)
+	await shot("lineup_heroes")
+	for u in made:
+		u.queue_free()
+	i = 0
+	for fid in DB.factions:
+		var v := Vehicle.new()
+		v.game = g
+		add_child(v)
+		v.setup("tank", fid, 0)
+		v.set_physics_process(false)
+		v.position = Vector3(-18 + i * 9.0, 0, -40)
+		v.rotation.y = PI + 0.6
+		i += 1
+	cam.look_at_from_position(Vector3(0, 11, -12), Vector3(0, 1.0, -40))
+	cam.fov = 45.0
+	await wait(3)
+	await shot("lineup_tanks")
+	for c in get_children():
+		c.queue_free()
+	await wait(3)

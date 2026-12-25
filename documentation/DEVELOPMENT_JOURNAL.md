@@ -66,3 +66,32 @@ Vol. III App. F and the brief.
 3. More maps, starting with Mount Paektu and Pyongyang; occult maps.
 4. Authoritative multiplayer and dedicated server (the `Soldier` command fields are the input seam).
 5. Campaign, Galactic Conquest, other modes, mod manager UI, localisation.
+
+## Entry 2 — 2026-12-25: heroes, two battlefields, faction identity
+
+### Added
+- **Mount Paektu** (snow, crater lake, hills, temples, emerald monuments) and **Pyongyang** (monumental blocks,
+  atomic monument, saucer pads, elevated train). Maps now carry theme, hills and roads as data.
+- **11 heroes.** New: Sir Jacob, Master Sean, Goddess Min-Hapi, Kaelen Astravar, Seraya Elanthir,
+  Varkhul, Zha'Rakk and a fictional Republic commander, Colonel Yun Tae-ho.
+- Faction silhouettes and vehicle ornament; Min-Hapi's seven arms; resonance staff.
+- Menus and deployment take controller focus; A confirms, and command posts can be cycled by button.
+
+### Fixed
+- A Kaesong hover tank spawned inside an obelisk. A test now checks every vehicle bay on every map.
+
+### Verification
+280 headless checks, 0 failures: routes, bays and an AI battle on all three maps, every hero ability,
+and controller menu input via injected gamepad events. Line-ups and maps inspected with `tools/gallery.tscn`.
+No physical gamepad has been used.
+
+### Game-design decisions awaiting the author
+- **Min-Hapi:** needs 30 score, lasts 45 s, manifests once per battle, takes double damage for 4 s after
+  her sevenfold ability.
+- **Heroes by faction:** KPA fields the three Min-Hapiist heroes; Min-Hapi herself only with the Commonwealth of Min-Hapi.
+- **Varkhul** appears as a hero; in this continuum he has not yet met his canonical defeat.
+- **Colonel Yun Tae-ho** is invented.
+
+### Remaining
+Playtest and balance; exports and frame-rate measurement; animation; more maps (Seoul, Incheon, Kumgang,
+occult maps); independent heroes; multiplayer and dedicated server; campaign; Galactic Conquest; other modes.

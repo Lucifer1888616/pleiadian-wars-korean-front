@@ -1,8 +1,259 @@
 {
- "moshe":{"name":"Prophet Moshe Reed","canon":false,"health":420,"speed":8.2,"weapons":["blade","emerald"],"grenades":0,"ability":"harmonic_heal","unlock_score":15,"duration":90,
-   "colors":{"uniform":"#f0ece0","armor":"#108860","skin":"#d8b090","accent":"#f0c040","glow":"#40ffa0"},"helmet":"nemes"},
- "aelion":{"name":"Commander Aelion Vaelor","canon":true,"health":450,"speed":8.6,"weapons":["blade","photon"],"grenades":0,"ability":"resonance_pulse","unlock_score":15,"duration":90,
-   "colors":{"uniform":"#e8ecf2","armor":"#90a8d0","skin":"#f0d2b8","accent":"#d8e8ff","glow":"#80c8ff"},"helmet":"crest"},
- "khar_zevan":{"name":"General Khar'Zevan","canon":true,"health":460,"speed":7.8,"weapons":["blade","plasma"],"grenades":2,"ability":"resonance_pulse","unlock_score":15,"duration":90,
-   "colors":{"uniform":"#181420","armor":"#601828","skin":"#4a8050","accent":"#e05030","glow":"#ff3050"},"helmet":"reptile"}
+ "moshe": {
+  "name": "Prophet Moshe Reed",
+  "canon": false,
+  "health": 420,
+  "speed": 8.2,
+  "weapons": [
+   "blade",
+   "emerald"
+  ],
+  "grenades": 0,
+  "ability": "harmonic_heal",
+  "unlock_score": 15,
+  "duration": 90,
+  "colors": {
+   "uniform": "#f0ece0",
+   "armor": "#108860",
+   "skin": "#d8b090",
+   "accent": "#f0c040",
+   "glow": "#40ffa0"
+  },
+  "helmet": "nemes",
+  "title": "Harmonic healing"
+ },
+ "aelion": {
+  "name": "Commander Aelion Vaelor",
+  "canon": true,
+  "health": 450,
+  "speed": 8.6,
+  "weapons": [
+   "blade",
+   "photon"
+  ],
+  "grenades": 0,
+  "ability": "resonance_pulse",
+  "unlock_score": 15,
+  "duration": 90,
+  "colors": {
+   "uniform": "#e8ecf2",
+   "armor": "#90a8d0",
+   "skin": "#f0d2b8",
+   "accent": "#d8e8ff",
+   "glow": "#80c8ff"
+  },
+  "helmet": "crest",
+  "title": "Resonance pulse"
+ },
+ "khar_zevan": {
+  "name": "General Khar'Zevan",
+  "canon": true,
+  "health": 460,
+  "speed": 7.8,
+  "weapons": [
+   "blade",
+   "plasma"
+  ],
+  "grenades": 2,
+  "ability": "resonance_pulse",
+  "unlock_score": 15,
+  "duration": 90,
+  "colors": {
+   "uniform": "#181420",
+   "armor": "#601828",
+   "skin": "#4a8050",
+   "accent": "#e05030",
+   "glow": "#ff3050"
+  },
+  "helmet": "reptile",
+  "title": "Resonance pulse"
+ },
+ "jacob": {
+  "name": "Sir Jacob",
+  "canon": false,
+  "title": "Warrior-King: sword, shield, protective ward",
+  "health": 500,
+  "speed": 7.8,
+  "weapons": [
+   "blade",
+   "emerald"
+  ],
+  "grenades": 0,
+  "ability": "ward",
+  "unlock_score": 15,
+  "duration": 90,
+  "colors": {
+   "uniform": "#f0ece0",
+   "armor": "#c89820",
+   "skin": "#c89870",
+   "accent": "#f8d860",
+   "glow": "#ffd040"
+  },
+  "helmet": "nemes",
+  "look": "shield"
+ },
+ "sean": {
+  "name": "Master Sean",
+  "canon": false,
+  "title": "Warrior-King: staff, area defence",
+  "health": 430,
+  "speed": 8.0,
+  "weapons": [
+   "staff",
+   "emerald"
+  ],
+  "grenades": 0,
+  "ability": "sacred_field",
+  "unlock_score": 15,
+  "duration": 90,
+  "colors": {
+   "uniform": "#0c5c40",
+   "armor": "#e8e0c8",
+   "skin": "#e0b898",
+   "accent": "#f0c040",
+   "glow": "#60ffc0"
+  },
+  "helmet": "nemes"
+ },
+ "minhapi": {
+  "name": "Goddess Min-Hapi",
+  "canon": false,
+  "title": "Rare manifestation: sevenfold harmony",
+  "health": 520,
+  "speed": 8.4,
+  "weapons": [
+   "staff",
+   "emerald"
+  ],
+  "grenades": 0,
+  "ability": "sevenfold",
+  "unlock_score": 30,
+  "duration": 45,
+  "colors": {
+   "uniform": "#f4f0e4",
+   "armor": "#f4f0e4",
+   "skin": "#1e8a62",
+   "accent": "#f0c040",
+   "glow": "#50ffb0"
+  },
+  "helmet": "atef",
+  "look": "minhapi",
+  "once": true
+ },
+ "kaelen": {
+  "name": "Master Kaelen Astravar",
+  "canon": true,
+  "title": "Master of the Radiant Path: disciplined defence",
+  "health": 480,
+  "speed": 7.8,
+  "weapons": [
+   "blade",
+   "photon"
+  ],
+  "grenades": 0,
+  "ability": "ward",
+  "unlock_score": 15,
+  "duration": 90,
+  "colors": {
+   "uniform": "#d8dce8",
+   "armor": "#7880a0",
+   "skin": "#e8c8b0",
+   "accent": "#e8c860",
+   "glow": "#b0a0ff"
+  },
+  "helmet": "crest"
+ },
+ "seraya": {
+  "name": "Seraya Elanthir",
+  "canon": true,
+  "title": "Relational physicist: shields allies",
+  "health": 400,
+  "speed": 8.4,
+  "weapons": [
+   "photon",
+   "blade"
+  ],
+  "grenades": 0,
+  "ability": "relational",
+  "unlock_score": 15,
+  "duration": 90,
+  "colors": {
+   "uniform": "#c8d8f0",
+   "armor": "#e8e8f8",
+   "skin": "#f0d2b8",
+   "accent": "#80a0e0",
+   "glow": "#60e0ff"
+  },
+  "helmet": "hair"
+ },
+ "varkhul": {
+  "name": "Warmaster Varkhul Dra'Keth",
+  "canon": true,
+  "title": "Supreme Warmaster",
+  "health": 540,
+  "speed": 7.4,
+  "weapons": [
+   "blade",
+   "plasma"
+  ],
+  "grenades": 0,
+  "ability": "resonance_pulse",
+  "unlock_score": 15,
+  "duration": 90,
+  "colors": {
+   "uniform": "#100c10",
+   "armor": "#701020",
+   "skin": "#365c40",
+   "accent": "#d8a040",
+   "glow": "#ff4020"
+  },
+  "helmet": "reptile",
+  "look": "cape"
+ },
+ "zharakk": {
+  "name": "High Priest Zha'Rakk",
+  "canon": true,
+  "title": "Priest of Samael: draws vitality",
+  "health": 420,
+  "speed": 7.4,
+  "weapons": [
+   "staff",
+   "plasma"
+  ],
+  "grenades": 0,
+  "ability": "dominion",
+  "unlock_score": 15,
+  "duration": 90,
+  "colors": {
+   "uniform": "#2c0c38",
+   "armor": "#14080c",
+   "skin": "#507048",
+   "accent": "#c03060",
+   "glow": "#d040ff"
+  },
+  "helmet": "reptile"
+ },
+ "yun": {
+  "name": "Colonel Yun Tae-ho",
+  "canon": false,
+  "title": "Republic field commander (fictional)",
+  "health": 430,
+  "speed": 8.0,
+  "weapons": [
+   "rifle",
+   "blade"
+  ],
+  "grenades": 0,
+  "ability": "rally",
+  "unlock_score": 15,
+  "duration": 90,
+  "colors": {
+   "uniform": "#1c2844",
+   "armor": "#8a7c50",
+   "skin": "#d8aa80",
+   "accent": "#e8c860",
+   "glow": "#80a0ff"
+  },
+  "helmet": "steel"
+ }
 }

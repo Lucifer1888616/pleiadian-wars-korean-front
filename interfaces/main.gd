@@ -94,7 +94,9 @@ func _unhandled_input(e: InputEvent) -> void:
 		if game.hero_available(u) and not u.is_hero and u.vehicle == null:
 			for p in game.posts:
 				if p.owner_team == u.team and p.global_position.distance_to(u.global_position) < CommandPost.RADIUS:
-					game.deploy(u, p, game.hero_data(u.team), true)
+					var ready := game.ready_heroes(u)
+					var id: String = game.preferred_hero if game.preferred_hero in ready else ready[0]
+					game.deploy(u, p, game.hero_data(u.team, id), true)
 					return
 
 func _toggle_pause() -> void:
@@ -113,5 +115,5 @@ func _toggle_pause() -> void:
 	var box := VBoxContainer.new()
 	pause_panel.add_child(box)
 	Ui.label("PAUSED", box, 24)
-	Ui.button("Resume", _toggle_pause, box, 260)
+	Ui.button("Resume", _toggle_pause, box, 260).grab_focus.call_deferred()
 	Ui.button("Abandon battle", show_menu, box, 260)

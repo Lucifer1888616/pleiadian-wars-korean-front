@@ -160,7 +160,8 @@ func _infantry_choices() -> void:
 		var want := false
 		match u.class_data.ability:
 			"supply": want = u.health < u.max_health * 0.6 or randf() < 0.01
-			"barrier": want = target != null and u.health < u.max_health * 0.8
+			"barrier", "ward", "relational": want = target != null and u.health < u.max_health * 0.8
+			"sevenfold": want = target != null and u.global_position.distance_to(target.global_position) < 24.0
 			_: want = target != null and u.global_position.distance_to(target.global_position) < 14.0
 		if want:
 			u.want_ability = true

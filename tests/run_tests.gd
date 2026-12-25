@@ -39,8 +39,11 @@ func _ready() -> void:
 		await test_victory()
 		await test_full_battle()
 		await test_all_factions()
+		await test_maps()
+		await test_heroes()
 		await test_mods()
 		await test_player_input()
+		await test_gamepad_menu()
 	print("%d checks, %d failures" % [checks, fails])
 	get_tree().quit(1 if fails else 0)
 
@@ -227,6 +230,102 @@ func press(action: String, n := 3) -> void:
 	e = InputEventAction.new()
 	e.action = action
 	Input.parse_input_event(e)
+	await frames(2)
+
+## Every battlefield: clear spawns, connected posts, and an AI battle to the end.
+func test_maps() -> void:
+	check(DB.maps.size() == 3, "three battlefields")
+	for id in DB.maps:
+		await new_game({"map": id, "bots": 32, "tickets": 60, "spectate": true})
+		for p in game.posts:
+			check(not game.map.nav.is_blocked(p.position + Vector3(3, 0, 3)), "%s: %s is open ground" % [id, p.post_name])
+			for q in game.posts:
+				if p != q:
+					var path := game.map.nav.path(p.position + Vector3(3, 0, 3), q.position + Vector3(3, 0, 3))
+					check(path.size() > 0 and path[-1].distance_to(Vector3(q.position.x + 3, 0, q.position.z + 3)) < 5.0, "%s: route %s -> %s" % [id, p.post_name, q.post_name])
+		for v in game.map.data.vehicles:
+			var post: CommandPost = game.posts[int(v.post)]
+			var at := post.position + Vector3(v.offset[0], 0, v.offset[1])
+			check(not game.map.nav.is_blocked(at), "%s: %s bay at post %d is clear" % [id, v.kind, v.post])
+		var taken := [0]
+		game.message.connect(func(t): if "captured" in t: taken[0] += 1)
+		fast(true)
+		var ticks := 0
+		while not game.over and ticks < 60 * 600:
+			await get_tree().physics_frame
+			ticks += 1
+		fast(false)
+		print("  %s: %.0fs, %d captures, winner %d" % [id, game.elapsed, taken[0], game.winner])
+		check(game.over and taken[0] >= 1, id + ": AI battle captures and finishes")
+
+func fast(on: bool) -> void:
+	Engine.time_scale = 8.0 if on else 1.0
+	Engine.physics_ticks_per_second = 480 if on else 60
+	Engine.max_physics_steps_per_frame = 64 if on else 8
+
+func test_heroes() -> void:
+	var seen := {}
+	for pair in [["kpa", "rok"], ["minhapi", "kharzathi"], ["pleiadian", "kharzathi"]]:
+		await new_game({"bots": 4, "factions": pair, "spectate": true})
+		for u in game.units:
+			u.brain = null
+		for t in 2:
+			var u: Soldier = game.units.filter(func(x): return x.team == t)[0]
+			var foe: Soldier = game.units.filter(func(x): return x.team != t)[0]
+			var friend: Soldier = game.units.filter(func(x): return x.team == t)[1]
+			for id in game.heroes_for(t):
+				for x in game.units:
+					if x.alive:
+						x.die(null)
+				game.tickets = [100, 100]
+				u.score = 40
+				game.hero_used.clear()
+				check(game.deploy(u, game.owned_posts(t)[0], game.hero_data(t, id), true), "deploy hero " + id)
+				game.deploy(friend, game.owned_posts(t)[0], DB.factions[pair[t]].classes[0])
+				game.deploy(foe, game.owned_posts(1 - t)[0], DB.factions[pair[1 - t]].classes[1])
+				friend.global_position = u.global_position + Vector3(2, 0, 0)
+				foe.global_position = u.global_position + Vector3(0, 0, 3)
+				friend.health = 20
+				var before := [u.health, u.shield, friend.health, friend.shield, foe.health]
+				check(u.use_ability(), id + " ability fires")
+				await frames(5)
+				var after := [u.health, u.shield, friend.health, friend.shield, foe.health]
+				check(before != after or u.rally_time > 0.0, id + " ability has an effect")
+				seen[id] = true
+	check(seen.size() == DB.heroes.size(), "every hero belongs to a playable faction")
+	# Min-Hapi manifests once and is exposed after casting.
+	await new_game({"bots": 2, "factions": ["minhapi", "rok"], "spectate": true})
+	var u := game.units[0]
+	u.brain = null
+	u.score = 40
+	game.deploy(u, game.posts[0], game.hero_data(0, "minhapi"), true)
+	u.use_ability()
+	var hp := u.health
+	u.take_damage(10, null)
+	check(is_equal_approx(u.health, hp - 20.0), "Min-Hapi takes double damage after casting")
+	u.die(null)
+	u.score = 40
+	check(not game.hero_ready(u, "minhapi") and game.hero_ready(u, "moshe"), "Min-Hapi manifests only once per battle")
+
+func pad(button: JoyButton) -> void:
+	for down in [true, false]:
+		var e := InputEventJoypadButton.new()
+		e.button_index = button
+		e.pressed = down
+		Input.parse_input_event(e)
+		await get_tree().process_frame
+		await get_tree().process_frame
+
+func test_gamepad_menu() -> void:
+	var app: Node = load("res://interfaces/main.tscn").instantiate()
+	add_child(app)
+	await frames(5)
+	await pad(JOY_BUTTON_A)
+	await frames(3)
+	check(app.menu != null and app.menu.get_viewport().gui_get_focus_owner() is OptionButton or app.menu.get_viewport().gui_get_focus_owner() is Button, "menu takes controller focus")
+	var labels: Array = app.menu._box.find_children("*", "Button", true, false).map(func(b): return b.text)
+	check("BEGIN BATTLE" in labels, "A button opens Instant Action")
+	app.queue_free()
 	await frames(2)
 
 ## Drives the real application through menu, deployment, controls, pause and quit.

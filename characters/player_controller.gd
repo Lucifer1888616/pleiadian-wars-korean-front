@@ -110,9 +110,7 @@ func _process(delta: float) -> void:
 	u.set_model_visible(u.vehicle == null and not fp)
 	_viewmodel.visible = fp
 	if fp:
-		var m := Meshes.soldier(u.class_data.name if u.is_hero else u.faction_id, u.class_data.get("colors", DB.factions[u.faction_id].colors),
-			u.class_data.get("helmet", DB.factions[u.faction_id].helmet), "hero" if u.is_hero else u.class_data.id)
-		_vm_gun.mesh = m.blade if u.weapon().def.type == "melee" else m.gun
+		_vm_gun.mesh = u.held_mesh()
 		var swing: float = u.weapon().cd / float(u.weapon().def.rate)
 		_vm_gun.rotation = Vector3(-swing, swing * 1.5, 0) if u.weapon().def.type == "melee" else Vector3(swing * 0.06, 0, 0)
 
