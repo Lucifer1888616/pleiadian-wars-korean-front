@@ -7,9 +7,9 @@ enum B { HIPS, SPINE, CHEST, HEAD, UARM_L, FARM_L, UARM_R, FARM_R, THIGH_L, SHIN
 
 ## [parent, rest position in model space]
 const BONES := [[-1, Vector3(0, 0.95, 0)], [0, Vector3(0, 1.08, 0)], [1, Vector3(0, 1.28, 0)], [2, Vector3(0, 1.56, 0)],
-	[2, Vector3(-0.215, 1.45, 0)], [4, Vector3(-0.215, 1.16, 0)], [2, Vector3(0.215, 1.45, 0)], [6, Vector3(0.215, 1.16, 0)],
-	[0, Vector3(-0.105, 0.93, 0)], [8, Vector3(-0.105, 0.51, 0)], [0, Vector3(0.105, 0.93, 0)], [10, Vector3(0.105, 0.51, 0)],
-	[9, Vector3(-0.105, 0.09, 0)], [11, Vector3(0.105, 0.09, 0)], [0, Vector3(0, 0.95, 0.14)]]
+	[2, Vector3(-0.235, 1.45, 0)], [4, Vector3(-0.235, 1.16, 0)], [2, Vector3(0.235, 1.45, 0)], [6, Vector3(0.235, 1.16, 0)],
+	[0, Vector3(-0.115, 0.93, 0)], [8, Vector3(-0.115, 0.51, 0)], [0, Vector3(0.115, 0.93, 0)], [10, Vector3(0.115, 0.51, 0)],
+	[9, Vector3(-0.115, 0.09, 0)], [11, Vector3(0.115, 0.09, 0)], [0, Vector3(0, 0.95, 0.14)]]
 const LOD_DISTANCE := 16.0
 const UPPER := 0.29
 const FORE := 0.3
@@ -27,6 +27,9 @@ var _blob: MeshInstance3D
 ## 1 just after a shot, decaying; `reload` runs 0..1 and is negative when idle.
 var recoil := 0.0
 var reload := -1.0
+## True while fighting; otherwise the weapon is carried low across the body.
+var aiming := true
+var _raise := 1.0
 
 ## Variants: 0 recruit, 1 veteran, 2 woman, 3 scarred trooper (see Meshes.VARIANTS).
 const HEIGHTS := [1.0, 1.02, 0.95, 1.035]
@@ -63,6 +66,7 @@ func setup(key: String, colors: Dictionary, helmet: String, class_id: String, lo
 		_attach(_cache[id][1], skin).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	gun.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	gun.visibility_range_end = 60.0
+	gun.scale = Vector3.ONE * 1.14
 	add_child(gun)
 	animate(0.0, Vector3.ZERO, 0.0, false, -1.0, false)
 
@@ -104,10 +108,10 @@ func animate(delta: float, local_velocity: Vector3, pitch: float, crouching: boo
 	for side in 2:
 		var s := -1.0 if side == 0 else 1.0
 		var ph := _phase + (0.0 if side == 0 else PI)
-		var foot := Vector3(s * (0.125 + _crouch * 0.05), 0.09, s * -0.04 * (1.0 + _crouch * 3.0))
+		var foot := Vector3(s * (0.16 + _crouch * 0.05), 0.09, s * -0.07 * (1.0 + _crouch * 2.0))
 		foot += dir * sin(ph) * 0.34 * minf(run, 1.0)
 		foot.y += maxf(cos(ph), 0.0) * 0.2 * minf(run, 1.0)
-		var root := hips + q_hips * Vector3(s * 0.105, -0.02, 0)
+		var root := hips + q_hips * Vector3(s * 0.115, -0.02, 0)
 		var q := _ik(root, foot, THIGH, SHIN, Vector3(s * 0.1, 0, -1), Vector3.DOWN)
 		var thigh: int = B.THIGH_L if side == 0 else B.THIGH_R
 		_set_rot(thigh, q_hips.inverse() * q[0])
@@ -117,7 +121,7 @@ func animate(delta: float, local_velocity: Vector3, pitch: float, crouching: boo
 	# weapon, then arms reaching for its grips
 	var pivot := Vector3(0.04, hips_y + 0.47, -0.02)
 	var aim := Basis(Vector3.RIGHT, pitch)
-	var hold := Vector3(0.09, -0.14 + sin(_phase * 2.0) * 0.012 * run, -0.2)
+	var hold := Vector3(0.08, -0.14 + sin(_phase * 2.0) * 0.012 * run, -0.18)
 	var gun_basis := aim
 	if melee:
 		hold = Vector3(0.17, -0.2, -0.3)
@@ -127,6 +131,11 @@ func animate(delta: float, local_velocity: Vector3, pitch: float, crouching: boo
 			hold = Vector3(lerpf(0.36, -0.2, t), -0.05 - t * 0.2, -0.3 - sin(t * PI) * 0.16)
 			gun_basis = aim * Basis.from_euler(Vector3(0.9 - t * 1.3, lerpf(-1.2, 1.3, t), 0))
 	recoil = move_toward(recoil, 0.0, delta * 7.0)
+	_raise = move_toward(_raise, 1.0 if aiming or recoil > 0.0 or reload >= 0.0 else 0.0, delta * 6.0)
+	if not melee and _raise < 1.0:
+		var low := 1.0 - _raise
+		gun_basis = gun_basis.slerp(Basis.from_euler(Vector3(-0.52, 0.62, 0.0)), low)
+		hold = hold.lerp(Vector3(0.07, -0.24 + sin(_phase * 2.0) * 0.02 * run, -0.17), low)
 	var support := Vector3(0, -0.02, 0.14) if melee else Vector3(-0.02, -0.04, -0.24)
 	if not melee:
 		hold += Vector3(0, 0.012, 0.075) * recoil
@@ -137,13 +146,13 @@ func animate(delta: float, local_velocity: Vector3, pitch: float, crouching: boo
 			hold += Vector3(0.0, -0.06, 0.05) * dip
 			gun_basis = gun_basis * Basis.from_euler(Vector3(-0.5 * dip, 0.35 * dip, 0.6 * dip))
 			support = Vector3(0, -0.11, -0.08).lerp(Vector3(-0.22, -0.3, 0.2), maxf(sin(clampf(reload, 0.0, 1.0) * PI * 2.0), 0.0))
-	gun.transform = Transform3D(gun_basis, pivot + aim * hold)
+	gun.transform = Transform3D(gun_basis.orthonormalized().scaled_local(Vector3.ONE * 1.14), pivot + aim * hold)
 	var grips := [gun.transform * Vector3(0, -0.07, 0.04), gun.transform * support]
 	var chest_at := hips + q_hips * Vector3(0, 0.13, 0)
 	chest_at += q_hips * q_spine * Vector3(0, 0.2, 0)
 	for side in 2:
 		var s := -1.0 if side == 1 else 1.0
-		var shoulder := chest_at + g_chest * Vector3(s * 0.215, 0.17, 0)
+		var shoulder := chest_at + g_chest * Vector3(s * 0.235, 0.17, 0)
 		var q := _ik(shoulder, grips[side], UPPER, FORE, Vector3(s * 0.9, -1.0, 0.35), Vector3.DOWN)
 		var upper: int = B.UARM_R if side == 0 else B.UARM_L
 		_set_rot(upper, g_chest.inverse() * q[0])
@@ -249,45 +258,46 @@ static func _build(colors: Dictionary, helmet: String, class_id: String, look: S
 	var spine := _w(B.SPINE)
 	var chest := _w(B.CHEST)
 	g.tube("cloth", [
-		[Vector3(0, 0.86, 0), 0.155 * k, 0.11 * k, trousers, hips],
-		[Vector3(0, 0.95, 0), 0.175 * k, 0.125 * k, trousers, hips],
-		[Vector3(0, 1.04, 0), 0.15 * k, 0.105 * k, u, _w(B.HIPS, B.SPINE, 0.6)],
-		[Vector3(0, 1.14, 0), 0.155 * k, 0.11 * k, u, spine],
-		[Vector3(0, 1.28, -0.01), 0.19 * k, 0.135 * k, u, _w(B.SPINE, B.CHEST, 0.6)],
-		[Vector3(0, 1.39, -0.01), 0.205 * k, 0.138 * k, u, chest],
-		[Vector3(0, 1.47, 0), 0.19 * k, 0.11 * k, u, chest],
-		[Vector3(0, 1.52, 0), 0.085, 0.075, u, chest]], 14)
+		[Vector3(0, 0.84, 0), 0.14 * k, 0.1 * k, trousers, hips],
+		[Vector3(0, 0.92, 0.008), 0.19 * k, 0.14 * k, trousers, hips],
+		[Vector3(0, 1.02, 0), 0.168 * k, 0.118 * k, u, _w(B.HIPS, B.SPINE, 0.6)],
+		[Vector3(0, 1.12, -0.004), 0.17 * k, 0.12 * k, u, spine],
+		[Vector3(0, 1.23, -0.012), 0.2 * k, 0.142 * k, u, _w(B.SPINE, B.CHEST, 0.6)],
+		[Vector3(0, 1.34, -0.016), 0.228 * k, 0.155 * k, u, chest],
+		[Vector3(0, 1.43, -0.006), 0.232 * k, 0.138 * k, u, chest],
+		[Vector3(0, 1.5, 0.006), 0.172 * k, 0.102, u, chest],
+		[Vector3(0, 1.545, 0.006), 0.078, 0.072, u, chest]], 18)
 	g.region = "armor"
 	if not goddess:
 		# body armour, belt and buckle
 		if look == "kpa" and not class_id.begins_with("hero"):
 			a = Color("#584a30")
 		g.tube("leather" if helmet == "steel" else "metal", [
-			[Vector3(0, 1.17, -0.012), 0.165 * k, 0.125 * k, a, spine],
-			[Vector3(0, 1.3, -0.018), 0.198 * k, 0.148 * k, a, _w(B.SPINE, B.CHEST, 0.6)],
-			[Vector3(0, 1.41, -0.015), 0.2 * k, 0.142 * k, a, chest]], 14)
+			[Vector3(0, 1.15, -0.012), 0.18 * k, 0.132 * k, a, spine],
+			[Vector3(0, 1.29, -0.02), 0.224 * k, 0.163 * k, a, _w(B.SPINE, B.CHEST, 0.6)],
+			[Vector3(0, 1.4, -0.016), 0.234 * k, 0.156 * k, a, chest]], 18)
 		g.region = "boots"
-		g.tube("leather", [[Vector3(0, 0.99, 0), 0.17 * k, 0.122 * k, leather, hips], [Vector3(0, 1.045, 0), 0.164 * k, 0.118 * k, leather, hips]], 14)
-		g.box("metal", Vector3(0, 1.015, -0.122 * k), Vector3(0.07, 0.05, 0.02), t, Basis.IDENTITY, 0.008, hips)
+		g.tube("leather", [[Vector3(0, 0.985, 0), 0.19 * k, 0.138 * k, leather, hips], [Vector3(0, 1.05, 0), 0.178 * k, 0.128 * k, leather, hips]], 18)
+		g.box("metal", Vector3(0, 1.015, -0.14 * k), Vector3(0.07, 0.05, 0.02), t, Basis.IDENTITY, 0.008, hips)
 		g.region = "pouch"
 		for px in [-0.11, -0.04, 0.09]:
-			g.box("leather", Vector3(px, 0.99, -0.128 * k), Vector3(0.062, 0.09, 0.05), leather.lightened(0.12), Basis.IDENTITY, 0.015, hips)
+			g.box("leather", Vector3(px * 1.15, 0.985, -0.148 * k), Vector3(0.078, 0.11, 0.065), leather.lightened(0.12), Basis.IDENTITY, 0.015, hips)
 		# a canteen, a holster and a bandolier strap
 		g.region = "cloth"
-		g.ellipsoid("cloth", Vector3(0.14 * k, 0.93, 0.11 * k), Vector3(0.065, 0.085, 0.04), Color("#4c5030"), hips, 8, 10)
+		g.ellipsoid("cloth", Vector3(0.16 * k, 0.93, 0.13 * k), Vector3(0.075, 0.1, 0.05), Color("#4c5030"), hips, 8, 10)
 		g.region = "boots"
-		g.box("leather", Vector3(-0.19 * k, 0.9, -0.01), Vector3(0.05, 0.17, 0.09), leather, Basis(Vector3.BACK, -0.08), 0.018, hips)
+		g.box("leather", Vector3(-0.21 * k, 0.9, -0.01), Vector3(0.06, 0.2, 0.11), leather, Basis(Vector3.BACK, -0.08), 0.018, hips)
 		g.region = "metal"
 		for i in 4:
-			g.ellipsoid("metal", Vector3(0.015, 1.12 + i * 0.075, -0.133 * k - 0.014 * mini(i, 2)), Vector3(0.012, 0.012, 0.008), t, spine if i < 2 else chest, 4, 6)
+			g.ellipsoid("metal", Vector3(0.015, 1.12 + i * 0.075, -0.142 * k - 0.014 * mini(i, 2)), Vector3(0.012, 0.012, 0.008), t, spine if i < 2 else chest, 4, 6)
 
 	a = Color(colors.armor)
 	if not goddess:
-		g.tube("cloth", [[Vector3(0, 1.49, 0), 0.084, 0.078, u.darkened(0.1), chest], [Vector3(0, 1.565, 0.004), 0.067, 0.068, u.darkened(0.1), chest]], 14)
+		g.tube("cloth", [[Vector3(0, 1.5, 0), 0.098, 0.09, u.darkened(0.1), chest], [Vector3(0, 1.575, 0.008), 0.076, 0.08, u.darkened(0.1), chest]], 16)
 	# neck and head
 	var head := _w(B.HEAD)
 	g.region = "plain"
-	g.tube(skin_mat, [[Vector3(0, 1.49, 0), 0.062, 0.062, s, chest], [Vector3(0, 1.6, 0), 0.055, 0.058, s, head]], 10)
+	g.tube(skin_mat, [[Vector3(0, 1.49, 0), 0.072, 0.072, s, chest], [Vector3(0, 1.6, 0), 0.064, 0.068, s, head]], 12)
 	if reptile:
 		g.region = "scales"
 		g.ellipsoid("scales", Vector3(0, 1.67, 0.0), Vector3(0.12, 0.105, 0.115), s, head, 10, 14)
@@ -302,8 +312,8 @@ static func _build(colors: Dictionary, helmet: String, class_id: String, look: S
 		# chin, jaw, cheeks, eye line, forehead, crown
 		g.tube("skin", [
 			[Vector3(0, 1.575, -0.028), 0.03, 0.04, s, head],
-			[Vector3(0, 1.6, -0.018), 0.064, 0.077, s, head],
-			[Vector3(0, 1.645, -0.006), 0.083, 0.097, s, head],
+			[Vector3(0, 1.6, -0.018), 0.075, 0.082, s, head],
+			[Vector3(0, 1.645, -0.006), 0.092, 0.099, s, head],
 			[Vector3(0, 1.69, 0.002), 0.095, 0.106, s, head],
 			[Vector3(0, 1.74, 0.006), 0.098, 0.108, s, head],
 			[Vector3(0, 1.785, 0.008), 0.08, 0.09, s, head],
@@ -331,56 +341,64 @@ static func _build(colors: Dictionary, helmet: String, class_id: String, look: S
 	var thick := k if not goddess else 0.9
 	for side in 2:
 		g.region = "plain" if goddess else "sleeve"
-		var x := -0.215 if side == 0 else 0.215
+		var x := -0.235 if side == 0 else 0.235
 		var up: int = B.UARM_L if side == 0 else B.UARM_R
 		var sleeve := s if goddess else u
 		var mat := skin_mat if goddess else "cloth"
+		# deltoid, biceps, elbow with rolled cloth, forearm, cuff
+		g.ellipsoid(mat, Vector3(x * 0.98, 1.43, 0.0), Vector3(0.088, 0.092, 0.09) * thick, sleeve, _w(up, B.CHEST, 0.35), 8, 12)
 		g.tube(mat, [
-			[Vector3(x * 0.88, 1.48, 0), 0.05, 0.055, sleeve, chest],
-			[Vector3(x, 1.45, 0), 0.075 * thick, 0.078 * thick, sleeve, _w(up, B.CHEST, 0.3)],
-			[Vector3(x, 1.33, 0), 0.062 * thick, 0.064 * thick, sleeve, _w(up)],
-			[Vector3(x, 1.19, 0), 0.05 * thick, 0.052 * thick, sleeve, _w(up)],
-			[Vector3(x, 1.16, 0), 0.049 * thick, 0.05 * thick, sleeve, _w(up, up + 1, 0.5)],
-			[Vector3(x, 1.11, 0), 0.052 * thick, 0.054 * thick, sleeve, _w(up + 1)],
-			[Vector3(x, 0.92, 0), 0.034, 0.036, sleeve, _w(up + 1)]], 10)
+			[Vector3(x, 1.45, 0), 0.078 * thick, 0.082 * thick, sleeve, _w(up, B.CHEST, 0.3)],
+			[Vector3(x, 1.33, 0), 0.074 * thick, 0.078 * thick, sleeve, _w(up)],
+			[Vector3(x, 1.2, 0), 0.06 * thick, 0.064 * thick, sleeve, _w(up)],
+			[Vector3(x, 1.16, 0), 0.066 * thick, 0.07 * thick, sleeve, _w(up, up + 1, 0.5)],
+			[Vector3(x, 1.1, 0), 0.064 * thick, 0.066 * thick, sleeve, _w(up + 1)],
+			[Vector3(x, 0.99, 0), 0.048, 0.05, sleeve, _w(up + 1)],
+			[Vector3(x, 0.93, 0), 0.047, 0.049, sleeve, _w(up + 1)],
+			[Vector3(x, 0.915, 0), 0.038, 0.04, sleeve, _w(up + 1)]], 14)
 		g.region = "plain"
 		var hand := skin_mat if helmet != "steel" or class_id.begins_with("hero") else "leather"
 		var hc := s if hand != "leather" else leather
-		g.ellipsoid(hand, Vector3(x, 0.875, -0.005), Vector3(0.03, 0.045, 0.04), hc, _w(up + 1), 8, 10)
+		g.ellipsoid(hand, Vector3(x, 0.868, -0.005), Vector3(0.038, 0.055, 0.05), hc, _w(up + 1), 8, 12)
 		for f in 4:
-			var fz := -0.03 + f * 0.019
-			g.tube(hand, [[Vector3(x, 0.855, fz), 0.01, 0.01, hc, _w(up + 1)], [Vector3(x - signf(x) * 0.018, 0.805, fz), 0.008, 0.008, hc, _w(up + 1)]], 5)
+			var fz := -0.036 + f * 0.023
+			g.tube(hand, [[Vector3(x, 0.84, fz), 0.013, 0.013, hc, _w(up + 1)], [Vector3(x - signf(x) * 0.022, 0.785, fz), 0.01, 0.01, hc, _w(up + 1)]], 5)
 		g.tube(hand, [[Vector3(x - signf(x) * 0.02, 0.89, -0.03), 0.015, 0.015, hc, _w(up + 1)], [Vector3(x - signf(x) * 0.035, 0.85, -0.05), 0.011, 0.011, hc, _w(up + 1)]], 6)
 		g.region = "armor"
 		if not goddess:
-			g.tube("leather" if helmet == "steel" else "metal", [[Vector3(x, 1.02, 0), 0.05, 0.052, a.darkened(0.1), _w(up + 1)], [Vector3(x, 0.94, 0), 0.042, 0.044, a.darkened(0.1), _w(up + 1)]], 10)
+			g.tube("leather" if helmet == "steel" else "metal", [[Vector3(x, 1.01, 0), 0.055, 0.057, a.darkened(0.15), _w(up + 1)], [Vector3(x, 0.94, 0), 0.052, 0.054, a.darkened(0.15), _w(up + 1)]], 10)
 		if helmet != "steel" or class_id.begins_with("hero") or look == "rok":
 			g.ellipsoid("metal", Vector3(x * 1.08, 1.45, 0), Vector3(0.095 * thick, 0.07, 0.1 * thick), a, _w(up, B.CHEST, 0.35), 6, 10)
 
 	# legs and boots
 	for side in 2:
-		var x := -0.105 if side == 0 else 0.105
+		var x := -0.115 if side == 0 else 0.115
 		var th: int = B.THIGH_L if side == 0 else B.THIGH_R
 		g.region = "plain" if goddess else "legs"
 		var leg := s if goddess else trousers
 		var mat := skin_mat if goddess else "cloth"
+		# baggy trousers, bloused over the boot tops
+		var bag := 1.0 if goddess else 1.05
 		g.tube(mat, [
-			[Vector3(x * 0.95, 0.98, 0), 0.085 * k, 0.1 * k, leg, _w(th, B.HIPS, 0.6)],
-			[Vector3(x, 0.86, 0), 0.095 * k, 0.102 * k, leg, _w(th, B.HIPS, 0.15)],
-			[Vector3(x, 0.7, 0), 0.082 * k, 0.086 * k, leg, _w(th)],
-			[Vector3(x, 0.55, 0), 0.062 * k, 0.065 * k, leg, _w(th)],
-			[Vector3(x, 0.51, 0), 0.063 * k, 0.066 * k, leg, _w(th, th + 1, 0.5)],
-			[Vector3(x, 0.45, 0.006), 0.064 * k, 0.07 * k, leg, _w(th + 1)],
-			[Vector3(x, 0.3, 0.008), 0.055, 0.062, leg, _w(th + 1)],
-			[Vector3(x, 0.09, 0), 0.044, 0.048, leg, _w(th + 1)]], 12)
+			[Vector3(x * 0.95, 0.98, 0), 0.092 * k, 0.108 * k, leg, _w(th, B.HIPS, 0.6)],
+			[Vector3(x, 0.86, 0), 0.108 * k * bag, 0.114 * k * bag, leg, _w(th, B.HIPS, 0.15)],
+			[Vector3(x, 0.7, 0), 0.095 * k * bag, 0.1 * k * bag, leg, _w(th)],
+			[Vector3(x, 0.56, 0), 0.072 * k * bag, 0.076 * k * bag, leg, _w(th)],
+			[Vector3(x, 0.51, -0.006), 0.076 * k * bag, 0.082 * k * bag, leg, _w(th, th + 1, 0.5)],
+			[Vector3(x, 0.45, 0.006), 0.07 * k * bag, 0.076 * k * bag, leg, _w(th + 1)],
+			[Vector3(x, 0.37, 0.008), 0.079 * bag, 0.086 * bag, leg, _w(th + 1)],
+			[Vector3(x, 0.31, 0.008), 0.058, 0.064, leg, _w(th + 1)],
+			[Vector3(x, 0.09, 0), 0.046, 0.05, leg, _w(th + 1)]], 16)
 		var foot: int = B.FOOT_L if side == 0 else B.FOOT_R
 		g.region = "boots"
 		if not goddess:
-			g.tube("leather", [[Vector3(x, 0.34, 0.006), 0.064, 0.072, boot, _w(th + 1)], [Vector3(x, 0.2, 0.004), 0.056, 0.064, boot, _w(th + 1)], [Vector3(x, 0.07, 0), 0.058, 0.066, boot, _w(th + 1)]], 12)
+			g.tube("leather", [[Vector3(x, 0.325, 0.006), 0.072, 0.08, boot, _w(th + 1)], [Vector3(x, 0.2, 0.004), 0.064, 0.072, boot, _w(th + 1)], [Vector3(x, 0.07, 0), 0.068, 0.078, boot, _w(th + 1)]], 14)
 		var shoe := s if goddess else boot
-		g.box("leather", Vector3(x, 0.055, -0.045), Vector3(0.115, 0.09, 0.245), shoe, Basis.IDENTITY, 0.04, _w(foot))
-		g.box("default", Vector3(x, 0.012, -0.045), Vector3(0.122, 0.024, 0.255), Color("#181410"), Basis.IDENTITY, 0.008, _w(foot))
+		g.box("leather", Vector3(x, 0.062, -0.05), Vector3(0.138, 0.105, 0.285), shoe, Basis.IDENTITY, 0.048, _w(foot))
+		g.box("default", Vector3(x, 0.014, -0.05), Vector3(0.148, 0.03, 0.296), Color("#181410"), Basis.IDENTITY, 0.008, _w(foot))
 
+	if helmet == "steel" and not class_id.begins_with("hero"):
+		_field_gear(g, class_id, k, u)
 	g.region = "cloth"
 	# kit
 	if class_id in ["engineer", "support", "heavy"]:
@@ -397,6 +415,32 @@ static func _build(colors: Dictionary, helmet: String, class_id: String, look: S
 	g.region = "scales" if look in ["kharzathi", "cape"] else ("cloth" if look in ["kpa", "minhapi"] else "metal")
 	_look(g, look, colors)
 	return g.commit_with(Meshes.atlas_material())
+
+## Load-bearing webbing: shoulder straps, chest pouches, pack, bedroll, spade.
+static func _field_gear(g: Geo, class_id: String, k: float, u: Color) -> void:
+	var web := u.lerp(Color("#8c7c54"), 0.6)
+	var chest := _w(B.CHEST)
+	var hips := _w(B.HIPS)
+	var spine := _w(B.SPINE)
+	g.region = "cloth"
+	for px in [-0.12, 0.12]:
+		g.tube("cloth", [[Vector3(px * 0.9, 1.04, -0.14 * k), 0.026, 0.008, web, spine], [Vector3(px, 1.23, -0.18 * k), 0.028, 0.008, web, _w(B.SPINE, B.CHEST, 0.6)],
+			[Vector3(px, 1.4, -0.168 * k), 0.028, 0.008, web, chest], [Vector3(px * 1.05, 1.515, -0.08), 0.028, 0.008, web, chest], [Vector3(px * 1.05, 1.525, 0.05), 0.028, 0.008, web, chest],
+			[Vector3(px, 1.4, 0.152 * k), 0.028, 0.008, web, chest], [Vector3(px * 0.9, 1.06, 0.135 * k), 0.026, 0.008, web, spine]], 6)
+	g.region = "pouch"
+	if class_id != "marksman":
+		for px in [-0.105, 0.0, 0.105]:
+			g.box("cloth", Vector3(px, 1.17, -0.168 * k), Vector3(0.09, 0.135, 0.07), web.darkened(0.08), Basis.IDENTITY, 0.022, spine)
+	else:
+		for i in 6:
+			g.box("cloth", Vector3(-0.13 + i * 0.052, 1.33 - i * 0.035, -0.17 * k), Vector3(0.04, 0.075, 0.04), web, Basis(Vector3.BACK, 0.6), 0.012, chest)
+	if class_id in ["rifleman", "marksman", "officer", "special"]:
+		# small pack with a rolled blanket
+		g.box("cloth", Vector3(0, 1.24, 0.2 * k), Vector3(0.27, 0.28, 0.12), web.darkened(0.15), Basis.IDENTITY, 0.05, chest)
+		g.tube("cloth", [[Vector3(-0.19, 1.42, 0.2 * k), 0.052, 0.052, Color("#6c6448"), chest], [Vector3(0.19, 1.42, 0.2 * k), 0.052, 0.052, Color("#6c6448"), chest]], 10)
+	g.region = "metal"
+	g.tube("wood", [[Vector3(-0.15 * k, 1.02, 0.155), 0.016, 0.016, Color("#6c4c2c"), hips], [Vector3(-0.17 * k, 0.76, 0.17), 0.016, 0.016, Color("#6c4c2c"), hips]], 6)
+	g.box("metal", Vector3(-0.172 * k, 0.72, 0.175), Vector3(0.12, 0.17, 0.035), Color("#3c4028"), Basis.IDENTITY, 0.015, hips)
 
 ## A draped cloak hanging from the shoulders to the calves.
 static func _cloak(g: Geo, c: Color) -> void:
@@ -424,12 +468,14 @@ static func _headgear(g: Geo, helmet: String, class_id: String, u: Color, a: Col
 				g.tube("cloth", [[Vector3(0, 1.758, 0.005), 0.111, 0.121, a, head], [Vector3(0, 1.782, 0.003), 0.122, 0.131, a, head]], 16)
 				g.box("leather", Vector3(0, 1.752, -0.135), Vector3(0.15, 0.012, 0.07), Color("#141008"), Basis(Vector3.RIGHT, -0.25), 0.004, head)
 			else:
-				var shell := u.lightened(0.14)
-				g.tube("paint", [[Vector3(0, 1.735, 0.01), 0.138, 0.152, shell.darkened(0.2), head], [Vector3(0, 1.752, 0.008), 0.122, 0.135, shell, head],
-					[Vector3(0, 1.805, 0.006), 0.112, 0.124, shell, head], [Vector3(0, 1.845, 0.006), 0.08, 0.09, shell, head], [Vector3(0, 1.863, 0.006), 0.012, 0.012, shell, head]], 18)
-				for px in [-0.088, 0.088]:
-					g.box("leather", Vector3(px * 0.98, 1.665, -0.035), Vector3(0.005, 0.12, 0.01), Color("#3a2416"), Basis(Vector3.BACK, px * 2.6), 0.0, head)
-			_star(g, Vector3(0, 1.79, -0.132), 0.026, Color("#d81818") if t != Color("#9b7bd4") else t)
+				var shell := u.lightened(0.04)
+				# deep pot with a flared brim, a liner band and netting cord
+				g.tube("paint", [[Vector3(0, 1.744, 0.012), 0.156, 0.176, shell.darkened(0.25), head], [Vector3(0, 1.766, 0.01), 0.139, 0.155, shell, head],
+					[Vector3(0, 1.822, 0.008), 0.132, 0.146, shell, head], [Vector3(0, 1.872, 0.008), 0.108, 0.12, shell, head], [Vector3(0, 1.900, 0.008), 0.062, 0.07, shell, head], [Vector3(0, 1.910, 0.008), 0.01, 0.01, shell, head]], 22)
+				g.tube("cloth", [[Vector3(0, 1.780, 0.009), 0.14, 0.156, u.darkened(0.35), head], [Vector3(0, 1.800, 0.009), 0.138, 0.153, u.darkened(0.35), head]], 22)
+				for px in [-0.099, 0.099]:
+					g.box("leather", Vector3(px * 0.97, 1.687, -0.038), Vector3(0.005, 0.13, 0.014), Color("#3a2416"), Basis(Vector3.BACK, px * 2.5), 0.0, head)
+			_star(g, Vector3(0, 1.837, -0.146), 0.024, Color("#d81818") if t != Color("#9b7bd4") else t)
 		"crest":
 			g.tube("metal", [[Vector3(0, 1.73, 0.02), 0.112, 0.122, a, head], [Vector3(0, 1.8, 0.012), 0.11, 0.12, a.lightened(0.2), head], [Vector3(0, 1.85, 0.01), 0.055, 0.075, a, head], [Vector3(0, 1.862, 0.01), 0.008, 0.01, a, head]], 18)
 			g.tube("metal", [[Vector3(0, 1.82, -0.1), 0.012, 0.012, t, head], [Vector3(0, 1.91, -0.02), 0.014, 0.04, t, head], [Vector3(0, 1.88, 0.11), 0.012, 0.03, t, head], [Vector3(0, 1.73, 0.17), 0.006, 0.01, t, head]], 8)
@@ -498,7 +544,7 @@ static func _look(g: Geo, look: String, colors: Dictionary) -> void:
 		"shield":
 			var on := _w(B.FARM_L)
 			for spec in [[0.34, 0.0, t], [0.25, 0.018, a.darkened(0.2)], [0.1, 0.04, t]]:
-				g.tube("metal", [[Vector3(-0.28, 1.02, -spec[1]), spec[0] * 0.02 + 0.03, spec[0], spec[2], on], [Vector3(-0.31, 1.02, -spec[1]), spec[0] * 0.02 + 0.02, spec[0] * 0.97, spec[2], on]], 20)
+				g.tube("metal", [[Vector3(-0.3, 1.02, -spec[1]), spec[0] * 0.02 + 0.03, spec[0], spec[2], on], [Vector3(-0.33, 1.02, -spec[1]), spec[0] * 0.02 + 0.02, spec[0] * 0.97, spec[2], on]], 20)
 			g.ellipsoid("glow", Vector3(-0.34, 1.02, 0), Vector3(0.03, 0.07, 0.07), glow, on, 6, 10)
 		"cape":
 			_look(g, "kharzathi", colors)

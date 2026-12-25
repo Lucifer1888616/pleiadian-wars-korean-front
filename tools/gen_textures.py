@@ -261,12 +261,12 @@ for x in (0, 32, 64, 127):
     d.line([(x, 0), (x, 128)], fill=80, width=2)
 d.line([(96, 0), (96, 128)], fill=76, width=2); d.line([(99, 0), (99, 128)], fill=168, width=2)
 for y in range(16, 110, 18):
-    d.ellipse([92, y, 100, y + 8], fill=200, outline=60)
+    d.ellipse([93, y, 99, y + 6], fill=164, outline=70)
 for x in (70, 106):
     d.rectangle([x, 34, x + 18, 60], outline=72, width=2)
     d.polygon([(x - 1, 34), (x + 19, 34), (x + 9, 44)], fill=104, outline=64)
     d.ellipse([x + 7, 38, x + 11, 42], fill=196)
-d.line([(78, 0), (96, 18), (114, 0)], fill=70, width=4)
+d.line([(86, 0), (96, 11), (106, 0)], fill=92, width=2)
 d.rectangle([0, 112, 128, 120], fill=92)
 put(shade(t), 256, 0)
 
@@ -277,7 +277,7 @@ t = soften(t, 1.4); d = ImageDraw.Draw(t)
 for x in (0, 64, 127):
     d.line([(x, 0), (x, 128)], fill=82, width=2)
 for y in (58, 66, 74):
-    d.arc([80, y - 8, 112, y + 8], 10, 170, fill=78, width=3)
+    d.arc([84, y - 5, 108, y + 5], 20, 160, fill=104, width=2)
 d.rectangle([4, 26, 24, 54], outline=70, width=2); d.line([(4, 34), (24, 34)], fill=66, width=2)
 d.rectangle([0, 110, 128, 128], fill=100)
 put(shade(t, 1.1, 0.8, 0.1), 384, 0)
@@ -418,6 +418,28 @@ ATLAS.paste(face(), (0, 0))
 ATLAS.paste(face(brow=6, stubble=34, age=1, moustache=True, jaw=28, eye_h=9), (0, 512))     # veteran sergeant
 ATLAS.paste(face(brow=3, lash=5, lips=2.2, stubble=0, jaw=10, eye_h=12), (256, 512))         # woman
 ATLAS.paste(face(brow=6, stubble=40, scar=True, jaw=32, eye_h=9), (0, 768))                  # scarred trooper
+# field wear: broad mottling, sweat and mud on clothing and kit
+def mottle(cells):
+    a = (rng.random((cells, cells)) * 255).astype(np.uint8)
+    return np.asarray(Image.fromarray(a).resize((128, 128), Image.BICUBIC), float) / 255.0 - 0.5
+
+def weather(x, y, amount, mud=0.0, speck=10.0):
+    a = np.asarray(ATLAS.crop((x, y, x + 128, y + 128)), float)
+    a *= (1.0 + mottle(6) * amount + mottle(22) * amount * 0.7)[:, :, None]
+    a += (rng.random((128, 128)) - 0.5)[:, :, None] * speck * 2
+    if mud:
+        low = np.clip((np.linspace(0, 1, 128) - 0.55) / 0.45, 0, 1)[:, None] * np.clip(mottle(10) * 2 + 0.7, 0, 1) * mud
+        a = a * (1 - low[:, :, None]) + np.array([142, 112, 84]) * low[:, :, None]
+    ATLAS.paste(Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)), (x, y))
+
+weather(256, 0, 0.22)                 # jacket
+weather(384, 0, 0.22, mud=0.45)        # trousers
+weather(256, 128, 0.22, mud=0.18)     # sleeves
+weather(384, 128, 0.3, mud=0.55)      # boots
+weather(128, 256, 0.24, speck=14)      # canvas
+weather(0, 384, 0.2)                  # pouches
+weather(128, 384, 0.25)               # armour
+weather(0, 256, 0.25, speck=6)        # gunmetal
 ATLAS.save("assets/textures/atlas.png")
 
 # vehicle paintwork: plates, rivets, rust runs

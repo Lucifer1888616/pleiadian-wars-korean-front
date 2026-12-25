@@ -15,7 +15,7 @@ void fragment() {
 	vec3 c = texture(screen, SCREEN_UV).rgb * 0.6;
 	c += (texture(screen, SCREEN_UV - step_x).rgb + texture(screen, SCREEN_UV + step_x).rgb) * 0.2;
 	float grey = dot(c, vec3(0.299, 0.587, 0.114));
-	c = mix(vec3(grey), c, 1.08);
+	c = mix(vec3(grey), c, 0.96);
 	int i = int(mod(cell.x, 4.0)) + int(mod(cell.y, 4.0)) * 4;
 	c += (BAYER[i] / 16.0 - 0.5) / 31.0;
 	c = floor(clamp(c, 0.0, 1.0) * 31.0 + 0.5) / 31.0;

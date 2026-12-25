@@ -97,15 +97,15 @@ func _environment() -> void:
 	var cover: Texture2D = load("res://assets/textures/clouds.png")
 	mat.sky_cover = cover
 	mat.sky_cover_modulate = _tone("sky_horizon", "#f0b060").lightened(0.45)
-	mat.sky_top_color = _tone("sky_top", "#3c5c96")
-	mat.sky_horizon_color = _tone("sky_horizon", "#f0b060")
+	mat.sky_top_color = _tone("sky_top", "#4c6484")
+	mat.sky_horizon_color = _tone("sky_horizon", "#d4c4a4")
 	mat.ground_horizon_color = _tone("sky_horizon", "#c08858").darkened(0.2)
 	mat.ground_bottom_color = Color("#40342c")
 	sky.sky_material = mat
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = _tone("ambient", "#9a8c98")
+	env.ambient_light_color = _tone("ambient", "#8c8c94")
 	env.ambient_light_energy = 0.7
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.tonemap_exposure = 0.95
@@ -114,29 +114,29 @@ func _environment() -> void:
 	env.adjustment_contrast = 1.06
 	env.adjustment_saturation = 1.08
 	env.fog_enabled = true
-	env.fog_light_color = _tone("fog", "#d8a878")
+	env.fog_light_color = _tone("fog", "#b4ac9c")
 	env.fog_density = 0.004
 	env.fog_sky_affect = 0.15
 	env.glow_enabled = true
 	if DB.ps2():
 		# thick painted haze, as draw distance was short
-		env.fog_density = 0.0042
-		env.glow_intensity = 0.6
-		env.glow_bloom = 0.08
-		# bright, warm, saturated
-		env.ambient_light_energy = 1.25
-		env.tonemap_exposure = 1.22
-		env.tonemap_white = 1.9
-		env.adjustment_brightness = 1.02
-		env.adjustment_saturation = 1.02
+		env.fog_density = 0.0036
+		env.glow_intensity = 0.3
+		env.glow_bloom = 0.0
+		# hard daylight and muted colour, as in war games of the period
+		env.ambient_light_energy = 0.95
+		env.tonemap_exposure = 1.15
+		env.tonemap_white = 2.0
+		env.adjustment_contrast = 1.14
+		env.adjustment_saturation = 0.82
 	env.glow_intensity = 0.4
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-32, 48, 0)
-	sun.light_color = _tone("sun", "#ffd8a0")
-	sun.light_energy = 1.25 if DB.ps2() else 1.15
+	sun.light_color = _tone("sun", "#ffecd0")
+	sun.light_energy = 1.5 if DB.ps2() else 1.15
 	sun.shadow_enabled = not DB.ps2()
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	sun.directional_shadow_max_distance = 90.0
@@ -256,7 +256,7 @@ func _grass() -> void:
 	mesh.surface_set_material(0, mat)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
-	var tone := Color("#c8c4a0") if kind == "snow" else _tone("ground", "#8c8a44").lightened(0.3)
+	var tone := Color("#c8c4a0") if kind == "snow" else _tone("ground", "#8c8a44").lightened(0.08)
 	var count := 900 if kind == "snow" else 9000
 	# chunked so that off-screen and distant tufts are culled
 	var cell := size / 6.0

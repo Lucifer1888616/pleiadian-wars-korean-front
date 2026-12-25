@@ -8,6 +8,8 @@ static func build(kind: String, look: String, c: Dictionary) -> Dictionary:
 	match kind:
 		"tank":
 			out.turret_y = _build_tank(look, c, out.hull, out.top, out.barrel)
+			if look in ["kpa", "rok"]:
+				_stowage(Color(c.vehicle), out.hull, out.top)
 		"walker":
 			_walker(look, c, out)
 		"hover":
@@ -30,6 +32,31 @@ static func build(kind: String, look: String, c: Dictionary) -> Dictionary:
 			for i in 3:
 				out.hull.append(["box", Vector3(0, 1.0 + i * 0.7, 0), Vector3(0.68, 0.08, 0.68), g, Vector3.ZERO, "glow"])
 	return out
+
+## What a crew hangs on a tank: cans, bedrolls, tool boxes, spare links, tow
+## cable and a roof machine gun.
+static func _stowage(v: Color, hull: Array, top: Array) -> void:
+	var d := v.darkened(0.5)
+	var canvas := Color("#7c7050")
+	for x in [-1.0, -0.55, 0.55, 1.0]:
+		_box(hull, Vector3(x, 1.12, 3.12), Vector3(0.36, 0.52, 0.2), v.darkened(0.08 if absf(x) > 0.8 else 0.22))
+		_box(hull, Vector3(x, 1.42, 3.12), Vector3(0.14, 0.09, 0.1), d, Vector3.ZERO, "metal")
+	for x in [-1.75, 1.75]:
+		_box(hull, Vector3(x, 1.34, -1.1), Vector3(0.62, 0.3, 1.1), v.darkened(0.15))
+		_box(hull, Vector3(x, 1.5, -1.1), Vector3(0.66, 0.05, 1.14), v.darkened(0.3))
+		_rod(hull, Vector3(x * 0.92, 1.25, -0.3), Vector3(x * 0.92, 1.25, 2.6), 0.045, d)
+		_box(hull, Vector3(x, 1.24, -2.95), Vector3(0.86, 0.06, 0.7), v.darkened(0.2), Vector3(-28, 0, 0))
+	for i in 4:
+		_box(hull, Vector3(-0.75 + i * 0.5, 1.42, -2.2), Vector3(0.42, 0.1, 0.34), Color("#2c2a26"), Vector3(-20, 0, 0), "metal")
+	_cyl(hull, Vector3(1.05, 1.68, 1.35), 0.17, 1.1, canvas, Vector3(90, 0, 0), "cloth")
+	_cyl(top, Vector3(0, 0.4, 1.85), 0.24, 1.7, canvas, Vector3(0, 0, 90), "cloth")
+	for x in [-0.55, 0.55]:
+		_cyl(top, Vector3(x, 0.4, 1.85), 0.26, 0.07, d, Vector3(0, 0, 90), "cloth")
+	# pintle machine gun beside the hatch
+	_rod(top, Vector3(0.42, 0.9, 0.15), Vector3(0.42, 1.3, 0.15), 0.045, d)
+	_box(top, Vector3(0.42, 1.34, 0.05), Vector3(0.12, 0.16, 0.5), d, Vector3.ZERO, "metal")
+	_rod(top, Vector3(0.42, 1.36, -0.15), Vector3(0.42, 1.36, -1.0), 0.028, Color("#1c1c1c"))
+	_box(top, Vector3(0.56, 1.28, 0.12), Vector3(0.16, 0.2, 0.24), v.darkened(0.3))
 
 # ------------------------------------------------------------------- helpers
 
