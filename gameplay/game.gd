@@ -30,8 +30,8 @@ var focus := [-1, -1]
 var shake := 0.0
 ## How brisk the battle is. Tactical is the default; Arcade is the old speed.
 const PACES := {
-	"tactical": {"speed": 0.78, "sprint": 1.4, "health": 1.6, "capture": 1.6, "respawn": 8.0, "react": 1.0, "vehicle": 0.82},
-	"arcade": {"speed": 1.0, "sprint": 1.55, "health": 1.0, "capture": 1.0, "respawn": 6.0, "react": 0.4, "vehicle": 1.0},
+	"tactical": {"speed": 0.62, "sprint": 1.35, "health": 2.2, "capture": 2.4, "respawn": 11.0, "react": 1.6, "vehicle": 0.68, "rest": 1.5},
+	"arcade": {"speed": 1.0, "sprint": 1.55, "health": 1.0, "capture": 1.0, "respawn": 6.0, "react": 0.4, "vehicle": 1.0, "rest": 1.0},
 }
 var pace: Dictionary = PACES.tactical
 const FOLLOWERS := 4

@@ -32,7 +32,7 @@ godot --headless --path . --export-release Linux build/linux/PleiadianWars.x86_6
 ```
 
 ## Pace
-**Tactical** (default) has slower movement and capture, tougher soldiers and AI that takes cover. **Arcade**
+**Tactical** (default) is slow and deliberate: walking pace, much tougher soldiers, long captures and respawns. **Arcade**
 restores the faster speed. Choose it in the Instant Action setup; the campaign uses the same choice.
 
 ## Controls

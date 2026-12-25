@@ -265,7 +265,7 @@ func _trigger(delta: float) -> bool:
 		return false
 	_burst -= delta
 	if _burst <= 0.0:
-		_rest = randf_range(0.7, 1.6) / skill
+		_rest = randf_range(0.7, 1.6) / skill * float(game.pace.rest)
 		_kneel = randf() < 0.55
 	return _burst > 0.0
 

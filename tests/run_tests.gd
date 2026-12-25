@@ -71,16 +71,16 @@ func test_navigation() -> void:
 func test_posts() -> void:
 	await new_game({"bots": 0, "spectate": true})
 	var p := game.posts[1]
-	for i in 1100:
+	for i in 1600:
 		p.tick(1.0 / 60.0, 1, 0)
 	check(p.owner_team == 0, "neutral post captured")
 	var before := p.meter
 	p.tick(1.0, 1, 1)
 	check(p.meter == before and p.contested, "contested post freezes")
-	for i in 1100:
+	for i in 1600:
 		p.tick(1.0 / 60.0, 0, 1)
 	check(p.owner_team == -1 or p.owner_team == 1, "post neutralised by enemy")
-	for i in 1100:
+	for i in 1600:
 		p.tick(1.0 / 60.0, 0, 1)
 	check(p.owner_team == 1, "post recaptured by enemy")
 
@@ -105,7 +105,7 @@ func test_combat() -> void:
 		a.aim = (b.global_position + Vector3(0, 1.1, 0) - a.muzzle()).normalized()
 	var before: int = game.tickets[1]
 	a.fire = true
-	await frames(120)
+	await frames(260)
 	a.fire = false
 	check(not b.alive, "rifle fire eliminates an enemy")
 	check(a.kills == 1, "kill credited")
@@ -624,7 +624,7 @@ func test_tactics() -> void:
 	game.deploy(u, game.posts[0], DB.factions.kpa.classes[0])
 	game.deploy(foe, game.posts[4], DB.factions.rok.classes[0])
 	u.brain = brain
-	check(is_equal_approx(u.max_health, 160.0), "tactical soldiers are tougher")
+	check(is_equal_approx(u.max_health, 100.0 * float(Game.PACES.tactical.health)), "tactical soldiers are tougher")
 	# a threat beyond a sandbag wall: there is somewhere to hide from it
 	var threat := Vector3(-20, 1.5, -20)
 	var spot := game.map.find_cover(Vector3(-20, 0, -64), threat)

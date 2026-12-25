@@ -24,7 +24,7 @@ func _ready() -> void:
 			var route: PackedVector3Array = []
 			var step := 0
 			var goal := Vector3.INF
-			while not g.over and ticks < 60 * 420:
+			while not g.over and ticks < 60 * 720:
 				await get_tree().physics_frame
 				ticks += 1
 				var d := g.director
