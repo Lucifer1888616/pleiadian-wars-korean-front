@@ -119,6 +119,31 @@ func _lineup() -> void:
 	cam.look_at_from_position(Vector3(10.5, 4.0, -30), Vector3(1, 1.0, -40))
 	await wait(3)
 	await shot("tanks_close")
+	for kind in ["walker", "hover", "saucer"]:
+		var set_: Array = []
+		var n := 0
+		for fid in DB.factions:
+			var v := Vehicle.new()
+			v.game = g
+			add_child(v)
+			v.setup(kind, fid, 0)
+			v.set_physics_process(false)
+			var gap := 8.5 if kind == "saucer" else 6.0
+			v.position = Vector3((n - 2) * gap, 0.9 if kind == "saucer" else 0.0, -55 - (2 - absf(n - 2)) * 1.0)
+			v.rotation.y = PI + 0.55
+			n += 1
+			set_.append(v)
+		var shown := get_children().filter(func(c): return c is Vehicle and c not in set_)
+		for c in shown:
+			c.visible = false
+		cam.fov = 50.0 if kind == "saucer" else 36.0
+		cam.look_at_from_position(Vector3(0, 11, -26), Vector3(0, 1.4, -55))
+		await wait(3)
+		await shot("lineup_" + kind)
+		for c in set_:
+			c.free()
+		for c in shown:
+			c.visible = true
 	# fallen soldiers and wrecks
 	for c in get_children():
 		if c is Vehicle:

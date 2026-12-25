@@ -508,6 +508,29 @@ func test_ragdoll_and_wrecks() -> void:
 		check(box.size.z > 4.5 and box.size.x > 2.5, fid + " tank has a model")
 		built.queue_free()
 		v.destroy(null)
+	# each faction's craft is its own design, and fits its collision box
+	for kind in ["tank", "walker", "hover", "saucer"]:
+		var shapes := {}
+		for fid in DB.factions:
+			var built := Vehicle.new()
+			built.game = game
+			game.add_child(built)
+			built.setup(kind, fid, 0)
+			var box := AABB()
+			var count := 0
+			for n in built.find_children("*", "MeshInstance3D", true, false):
+				if n == built._shadow:
+					continue
+				var mi := n as MeshInstance3D
+				var rel: Transform3D = built.global_transform.affine_inverse() * mi.global_transform
+				box = box.merge(rel * mi.mesh.get_aabb())
+				count += mi.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX].size()
+			shapes["%d %s" % [count, str(box.size.snapped(Vector3.ONE * 0.1))]] = true
+			var s: Array = built.def.size
+			check(box.size.x > float(s[0]) * 0.6 and box.size.x < float(s[0]) * 1.7 and box.size.z < float(s[2]) * 1.9 and box.end.y < float(s[1]) + 2.2 and box.position.y > -0.6,
+				"%s %s model is in proportion %s" % [fid, kind, str(box)])
+			built.free()
+		check(shapes.size() == DB.factions.size(), "five distinct %s designs" % kind)
 	var wrecks := game.get_children().filter(func(n): return n is Wreck)
 	check(wrecks.size() >= 5 and wrecks[0].get_child_count() > 0, "destroyed vehicles leave wrecks")
 	await frames(int(Wreck.LIFE * 60) + 60)
@@ -531,7 +554,9 @@ func test_player_input() -> void:
 	await frames(10)
 	var u: Soldier = g.player
 	check(u.alive and not app.spawn.visible and app.pc.enabled, "DEPLOY puts the player in the battle")
-	u.global_position = Vector3(20, 0.2, -60)
+	# open road, facing straight down it
+	u.global_position = Vector3(0, 0.2, -75)
+	app.pc.face(Vector3(0, 0, 1))
 	await frames(5)
 	var from := u.global_position
 	await press("forward", 40)

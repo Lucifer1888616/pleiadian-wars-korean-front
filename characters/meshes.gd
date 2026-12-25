@@ -88,6 +88,12 @@ static func add_part(g: Geo, p: Array, surface: String) -> void:
 	var mat: String = p[5] if p.size() > 5 else surface
 	var b := Basis.from_euler(rot * PI / 180.0)
 	match p[0]:
+		"lathe":
+			# p[6] is a list of [offset, radius] or [offset, side, depth]; size.x = sides
+			var rings: Array = []
+			for r in p[6]:
+				rings.append([c + b * (r[0] as Vector3), r[1], r[2] if r.size() > 2 else r[1], col])
+			g.tube(mat, rings, int(size.x))
 		"prism":
 			# size.x is the width; p[6] is the side profile
 			g.prism(mat, c, size.x, p[6], col, b)

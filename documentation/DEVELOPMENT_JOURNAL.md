@@ -189,4 +189,13 @@ down; respawn restores the standing pose; wrecks appear and clear.
 Kaesong with 64 combatants in PS2 mode (software OpenGL): 222k → 280k triangles, 110 → 131 ms per frame.
 
 ### Still shared or simple
-Walkers, saucers and hover transports share a chassis between factions; faces do not move; ragdolls ignore walls.
+(Faction chassis were added in Entry 7.) faces do not move; ragdolls ignore walls.
+
+## Entry 7 — 2026-12-25: faction vehicles
+
+Walker, hover transport and saucer now have a design per faction (15 models, in `vehicles/vehicle_models.gd`),
+joining the five tanks. The Kharzathi walker has four legs. Statistics and collision are unchanged.
+
+A new check builds all twenty faction vehicles and confirms each is distinct and in proportion to its collision
+box; it caught the Obsidian hover craft's wings reaching past it. 376 checks, 0 failures.
+The turret is still shared. An input test that sometimes walked into sandbags was moved to open road.
