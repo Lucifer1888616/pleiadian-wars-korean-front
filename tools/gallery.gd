@@ -111,10 +111,26 @@ func _lineup() -> void:
 	cam.look_at_from_position(Vector3(20.93, 1.66, -35.6), Vector3(20.93, 1.52, -40))
 	await wait(3)
 	await shot("faces")
+	for n in 4:
+		var u: Soldier = faces[n]
+		u.position = Vector3(20 + n * 1.25, 0, -40)
+		u.rotation.y = PI * 0.5 + (0.0 if n < 2 else PI * 0.28)
+		u.model.aiming = n != 1
+		u.model.animate(1.0, Vector3.ZERO, 0.0, false, -1.0, false)
+	cam.fov = 34.0
+	cam.look_at_from_position(Vector3(21.9, 1.5, -33.4), Vector3(21.9, 1.05, -40))
+	await wait(3)
+	await shot("stance")
+	cam.fov = 17.0
+	cam.look_at_from_position(Vector3(20.0, 1.55, -35.0), Vector3(20.0, 1.4, -40))
+	await wait(3)
+	await shot("hands")
 	for u in faces:
 		u.free()
 	for u in made:
 		u.visible = u.position.z > -35
+		if u.weapon().def.type == "melee":
+			u.model.animate(1.0, Vector3.ZERO, 0.0, false, -1.0, true)
 	cam.look_at_from_position(Vector3(0, 2.4, -13), Vector3(0, 1.3, -30))
 	cam.fov = 46.0
 	await wait(3)

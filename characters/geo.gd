@@ -171,6 +171,13 @@ func prism(mat: String, c: Vector3, width: float, profile: Array, color: Color, 
 	mid /= profile.size()
 	var at := func(x: float, q: Vector2) -> Vector3:
 		return c + rot * Vector3(x, q.y, q.x)
+	var low := Vector2(INF, INF)
+	var high := Vector2(-INF, -INF)
+	for q in profile:
+		low = low.min(q)
+		high = high.max(q)
+	var uv := func(q: Vector2) -> Vector2:
+		return Vector2((q.x - low.x) / maxf(high.x - low.x, 0.001), (high.y - q.y) / maxf(high.y - low.y, 0.001))
 	for i in profile.size():
 		var a: Vector2 = profile[i]
 		var b: Vector2 = profile[(i + 1) % profile.size()]
@@ -179,12 +186,12 @@ func prism(mat: String, c: Vector3, width: float, profile: Array, color: Color, 
 			out = -out
 		var n: Vector3 = rot * Vector3(0, out.y, out.x)
 		var h := width * 0.5
-		_grid(mat, [[[at.call(-h, a), n, color, [0, 0, 0.0]], [at.call(h, a), n, color, [0, 0, 0.0]]],
-			[[at.call(-h, b), n, color, [0, 0, 0.0]], [at.call(h, b), n, color, [0, 0, 0.0]]]])
+		_grid(mat, [[[at.call(-h, a), n, color, [0, 0, 0.0], uv.call(a)], [at.call(h, a), n, color, [0, 0, 0.0], uv.call(a) + Vector2(0, 0.1)]],
+			[[at.call(-h, b), n, color, [0, 0, 0.0], uv.call(b)], [at.call(h, b), n, color, [0, 0, 0.0], uv.call(b) + Vector2(0, 0.1)]]])
 		for side in [-1.0, 1.0]:
 			var face: Vector3 = rot * Vector3(side, 0, 0)
-			_grid(mat, [[[at.call(side * h, mid), face, color, [0, 0, 0.0]], [at.call(side * h, mid), face, color, [0, 0, 0.0]]],
-				[[at.call(side * h, a), face, color, [0, 0, 0.0]], [at.call(side * h, b), face, color, [0, 0, 0.0]]]])
+			_grid(mat, [[[at.call(side * h, mid), face, color, [0, 0, 0.0], uv.call(mid)], [at.call(side * h, mid), face, color, [0, 0, 0.0], uv.call(mid)]],
+				[[at.call(side * h, a), face, color, [0, 0, 0.0], uv.call(a)], [at.call(side * h, b), face, color, [0, 0, 0.0], uv.call(b)]]])
 
 ## One surface with the given material (used for atlas-textured models).
 func commit_with(material: Material) -> ArrayMesh:

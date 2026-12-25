@@ -262,3 +262,18 @@ a before, during and after. Frame time is unchanged within measurement; load tim
 ### Limits
 Structures fall whole, not piece by piece. AI does not aim at buildings; damage to them is from fire aimed at
 soldiers and vehicles. Damage is not yet synchronised, as there is no multiplayer.
+
+## Entry 11 — 2026-12-25: stance, hands, faces and weapons
+
+Direction: keep making the models more realistic.
+
+### Changed
+- Two hand bones with jointed fingers and thumbs that close on the grip and handguard, third and first person.
+- A shouldered firing stance: bladed body, leading foot, head down to the sights; low ready when idle.
+- Facial relief: rounder head, nose with nostrils, brow ridge, lips. Sloped shoulders, slimmer hips.
+- Rifle rebuilt with shaped stock, grip, curved magazine, gas tube, connected sights and sling; shaped stocks
+  on the marksman, heavy and scatter weapons.
+
+### Verification
+408 headless checks, 0 failures. Poses inspected with `tools/gallery.tscn` (`stance`, `hands`).
+Rendering cost unchanged within measurement noise (Kaesong, 64 combatants, software OpenGL, ~131–138 ms).

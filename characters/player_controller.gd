@@ -134,6 +134,9 @@ func _pose_arms(u: Soldier) -> void:
 	if key == _arm_key:
 		return
 	_arm_key = key
+	if _vm_arms:
+		for c in _vm_arms.get_children():
+			c.free()
 	if _vm_arms == null:
 		_vm_arms = MeshInstance3D.new()
 		_vm_gun.add_child(_vm_arms)
@@ -143,12 +146,26 @@ func _pose_arms(u: Soldier) -> void:
 	var g := Geo.new()
 	g.textured = true
 	g.region = "sleeve"
-	var hands := [[Vector3(0, -0.075, 0.05), Vector3(0.13, -0.28, 0.45)],
-		[Vector3(0, -0.02, 0.14) if melee else Vector3(-0.01, -0.045, -0.25), Vector3(-0.3, -0.3, 0.25)]]
-	for h in hands:
-		var wrist: Vector3 = h[0].lerp(h[1], 0.12)
-		g.ellipsoid("skin", h[0], Vector3(0.036, 0.034, 0.048), skin)
-		g.tube("cloth", [[wrist, 0.032, 0.032, sleeve], [h[0].lerp(h[1], 0.55), 0.05, 0.05, sleeve], [h[1], 0.065, 0.065, sleeve]], 10)
+	var colors_hand := skin
+	if u.class_data.get("colors", null) == null and str(DB.factions[u.faction_id].helmet) == "steel":
+		colors_hand = Color("#3a2416")
+	# [grip point, elbow, hand orientation]
+	var turns := [SoldierModel._hand_basis(Vector3(0, -0.2, -1), Vector3(0, 1, -0.2)), SoldierModel._hand_basis(Vector3(1, 0.25, 0), Vector3(0, 0, -1))]
+	var hands := [[Vector3(0, -0.07, 0.045), Vector3(0.13, -0.28, 0.45)],
+		[Vector3(0, -0.02, 0.14) if melee else Vector3(0.0, -0.04, -0.23), Vector3(-0.3, -0.3, 0.2)]]
+	for i in 2:
+		var s := 1.0 if i == 0 else -1.0
+		var h: Basis = turns[0 if melee else i]
+		var wrist: Vector3 = hands[i][0] - h * Vector3(-s * SoldierModel.GRIP_AT.x, SoldierModel.GRIP_AT.y, SoldierModel.GRIP_AT.z)
+		var part := Geo.new()
+		part.textured = true
+		part.region = "plain"
+		SoldierModel.add_hand(part, "skin", Vector3.ZERO, s, colors_hand, [0, 0, 0.0])
+		var hand_mesh := MeshInstance3D.new()
+		hand_mesh.mesh = part.commit_with(Meshes.atlas_material())
+		hand_mesh.transform = Transform3D(h, wrist)
+		_vm_arms.add_child(hand_mesh)
+		g.tube("cloth", [[wrist, 0.03, 0.03, sleeve], [wrist.lerp(hands[i][1], 0.5), 0.05, 0.05, sleeve], [hands[i][1], 0.065, 0.065, sleeve]], 12)
 	_vm_arms.mesh = g.commit_with(Meshes.atlas_material())
 
 ## Pull the camera in when a wall is between it and the pivot.

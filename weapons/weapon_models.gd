@@ -22,18 +22,45 @@ static func mesh(id: String, glow: Color, accent: Color) -> ArrayMesh:
 	var grip := func() -> void:
 		part.call("leather", Vector3(0, -0.075, 0.05), Vector3(0.036, 0.11, 0.05), dark, -0.3)
 		part.call("metal", Vector3(0, -0.045, -0.005), Vector3(0.012, 0.012, 0.075), steel)
+	## A side profile in (z, y) pairs, extruded to `width`.
+	var shape := func(area: String, width: float, points: Array, c: Color) -> void:
+		g.region = area
+		g.prism("metal", Vector3.ZERO, width, points, c)
+		g.region = "metal"
+	var sling := func(front: Vector3, rear: Vector3, hang: float) -> void:
+		var strap: Array = []
+		for k in 7:
+			var f := k / 6.0
+			strap.append([front.lerp(rear, f) - Vector3(0, sin(f * PI) * hang, 0), 0.004, 0.013, Color("#6c5c3c")])
+		g.region = "cloth"
+		g.tube("cloth", strap, 4)
+		g.region = "metal"
+	var walnut := Color("#74421f")
 	match id:
 		"rifle":
-			grip.call()
-			part.call("metal", Vector3(0, 0.0, -0.04), Vector3(0.055, 0.085, 0.3), steel)
-			part.call("wood", Vector3(0, -0.035, 0.22), Vector3(0.044, 0.1, 0.24), wood, -0.22)
-			part.call("wood", Vector3(0, -0.01, -0.28), Vector3(0.056, 0.062, 0.2), wood)
-			tube.call("metal", 0.012, -0.19, -0.68, 0.014, steel)
-			tube.call("metal", 0.043, -0.19, -0.46, 0.011, dark)
-			for i in 4:
-				part.call("metal", Vector3(0, -0.085 - i * 0.035, -0.1 - i * i * 0.008), Vector3(0.034, 0.045, 0.075), dark, i * 0.14)
-			part.call("metal", Vector3(0, 0.055, -0.62), Vector3(0.008, 0.05, 0.012), dark)
-			tube.call("glow", 0.05, -0.02, -0.12, 0.012, glow)
+			# receiver, wood furniture, curved magazine, gas tube and fixed sights
+			shape.call("metal", 0.046, [Vector2(-0.2, -0.028), Vector2(-0.2, 0.034), Vector2(0.075, 0.034), Vector2(0.105, -0.005), Vector2(0.09, -0.03)], steel)
+			tube.call("metal", 0.028, -0.19, 0.07, 0.022, steel.lightened(0.08))
+			shape.call("wood", 0.038, [Vector2(0.08, 0.02), Vector2(0.37, 0.006), Vector2(0.38, -0.118), Vector2(0.33, -0.112), Vector2(0.1, -0.032)], walnut)
+			shape.call("metal", 0.042, [Vector2(0.374, 0.008), Vector2(0.392, 0.004), Vector2(0.394, -0.12), Vector2(0.378, -0.12)], dark)
+			shape.call("wood", 0.032, [Vector2(0.025, -0.03), Vector2(0.065, -0.03), Vector2(0.1, -0.128), Vector2(0.062, -0.14)], walnut.darkened(0.15))
+			tube.call("metal", -0.05, -0.04, 0.02, 0.006, dark)
+			shape.call("metal", 0.026, [Vector2(-0.05, -0.028), Vector2(-0.125, -0.028), Vector2(-0.158, -0.122), Vector2(-0.085, -0.122)], dark)
+			shape.call("metal", 0.026, [Vector2(-0.085, -0.122), Vector2(-0.158, -0.122), Vector2(-0.215, -0.215), Vector2(-0.152, -0.24)], dark)
+			shape.call("wood", 0.05, [Vector2(-0.42, -0.02), Vector2(-0.2, -0.03), Vector2(-0.2, 0.014), Vector2(-0.42, 0.012)], walnut)
+			g.region = "wood"
+			tube.call("wood", 0.036, -0.205, -0.37, 0.018, walnut.lightened(0.08))
+			g.region = "metal"
+			tube.call("metal", 0.036, -0.37, -0.47, 0.01, steel)
+			tube.call("metal", 0.008, -0.42, -0.66, 0.0105, steel)
+			tube.call("metal", 0.008, -0.66, -0.715, 0.0155, dark)
+			part.call("metal", Vector3(0, 0.02, -0.475), Vector3(0.026, 0.05, 0.026), steel)
+			shape.call("metal", 0.012, [Vector2(-0.625, 0.008), Vector2(-0.61, 0.066), Vector2(-0.6, 0.066), Vector2(-0.585, 0.008)], dark)
+			part.call("metal", Vector3(0, 0.052, -0.19), Vector3(0.024, 0.022, 0.05), dark)
+			part.call("metal", Vector3(0.028, 0.012, -0.03), Vector3(0.006, 0.012, 0.07), steel.lightened(0.25))
+			# the atomic cell, a small lamp in the side of the receiver
+			part.call("glow", Vector3(-0.026, 0.004, -0.11), Vector3(0.008, 0.016, 0.05), glow)
+			sling.call(Vector3(-0.026, -0.005, -0.4), Vector3(-0.024, -0.085, 0.32), 0.07)
 		"photon", "emerald":
 			var shell := Color("#e8ecf4") if id == "photon" else Color("#146844")
 			grip.call()
@@ -53,7 +80,8 @@ static func mesh(id: String, glow: Color, accent: Color) -> ArrayMesh:
 		"repeater":
 			grip.call()
 			part.call("metal", Vector3(0, 0.005, -0.02), Vector3(0.09, 0.11, 0.34), steel)
-			part.call("wood", Vector3(0, -0.02, 0.22), Vector3(0.05, 0.1, 0.18), wood, -0.15)
+			shape.call("wood", 0.044, [Vector2(0.14, 0.03), Vector2(0.35, 0.01), Vector2(0.36, -0.11), Vector2(0.3, -0.1), Vector2(0.15, -0.03)], walnut)
+			sling.call(Vector3(-0.04, -0.01, -0.45), Vector3(-0.02, -0.09, 0.3), 0.09)
 			g.tube("paint", [[Vector3(-0.035, -0.11, -0.08), 0.085, 0.085, Color("#3c4028")], [Vector3(0.035, -0.11, -0.08), 0.085, 0.085, Color("#3c4028")]], 16)
 			tube.call("metal", 0.015, -0.18, -0.52, 0.034, dark)
 			tube.call("metal", 0.015, -0.5, -0.74, 0.016, steel)
@@ -70,8 +98,9 @@ static func mesh(id: String, glow: Color, accent: Color) -> ArrayMesh:
 			part.call("metal", Vector3(-0.09, 0.13, -0.1), Vector3(0.03, 0.06, 0.12), steel)
 		"marksman":
 			grip.call()
-			part.call("metal", Vector3(0, 0.0, -0.05), Vector3(0.05, 0.075, 0.34), steel)
-			part.call("wood", Vector3(0, -0.04, 0.24), Vector3(0.042, 0.11, 0.28), wood, -0.2)
+			shape.call("metal", 0.046, [Vector2(-0.22, -0.028), Vector2(-0.22, 0.036), Vector2(0.09, 0.036), Vector2(0.11, -0.028)], steel)
+			shape.call("wood", 0.04, [Vector2(0.09, 0.022), Vector2(0.21, -0.004), Vector2(0.41, 0.008), Vector2(0.42, -0.125), Vector2(0.36, -0.12), Vector2(0.11, -0.04)], walnut)
+			sling.call(Vector3(-0.02, -0.035, -0.42), Vector3(-0.02, -0.11, 0.33), 0.08)
 			part.call("wood", Vector3(0, -0.012, -0.32), Vector3(0.048, 0.05, 0.24), wood)
 			tube.call("metal", 0.008, -0.22, -0.98, 0.012, dark)
 			tube.call("metal", 0.088, 0.08, -0.2, 0.024, dark)
@@ -82,7 +111,7 @@ static func mesh(id: String, glow: Color, accent: Color) -> ArrayMesh:
 		"scatter":
 			grip.call()
 			part.call("metal", Vector3(0, 0.0, -0.04), Vector3(0.07, 0.09, 0.24), steel)
-			part.call("wood", Vector3(0, -0.035, 0.18), Vector3(0.048, 0.1, 0.2), wood, -0.25)
+			shape.call("wood", 0.042, [Vector2(0.07, 0.025), Vector2(0.3, -0.02), Vector2(0.31, -0.13), Vector2(0.25, -0.125), Vector2(0.08, -0.04)], walnut)
 			part.call("wood", Vector3(0, -0.03, -0.27), Vector3(0.072, 0.06, 0.14), wood)
 			for x in [-0.022, 0.022]:
 				g.tube("metal", [[Vector3(x, 0.018, -0.16), 0.022, 0.022, dark], [Vector3(x, 0.018, -0.46), 0.022, 0.022, dark], [Vector3(x, 0.018, -0.5), 0.03, 0.03, accent]], 10)

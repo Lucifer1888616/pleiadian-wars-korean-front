@@ -3,16 +3,21 @@ extends Node3D
 ## A skinned infantry model with procedural walk, crouch and two-handed aiming.
 ## One mesh and one skeleton per soldier; meshes are cached per look.
 
-enum B { HIPS, SPINE, CHEST, HEAD, UARM_L, FARM_L, UARM_R, FARM_R, THIGH_L, SHIN_L, THIGH_R, SHIN_R, FOOT_L, FOOT_R, TAIL }
+enum B { HIPS, SPINE, CHEST, HEAD, UARM_L, FARM_L, UARM_R, FARM_R, THIGH_L, SHIN_L, THIGH_R, SHIN_R, FOOT_L, FOOT_R, TAIL, HAND_L, HAND_R }
 
 ## [parent, rest position in model space]
 const BONES := [[-1, Vector3(0, 0.95, 0)], [0, Vector3(0, 1.08, 0)], [1, Vector3(0, 1.28, 0)], [2, Vector3(0, 1.56, 0)],
 	[2, Vector3(-0.235, 1.45, 0)], [4, Vector3(-0.235, 1.16, 0)], [2, Vector3(0.235, 1.45, 0)], [6, Vector3(0.235, 1.16, 0)],
 	[0, Vector3(-0.115, 0.93, 0)], [8, Vector3(-0.115, 0.51, 0)], [0, Vector3(0.115, 0.93, 0)], [10, Vector3(0.115, 0.51, 0)],
-	[9, Vector3(-0.115, 0.09, 0)], [11, Vector3(0.115, 0.09, 0)], [0, Vector3(0, 0.95, 0.14)]]
+	[9, Vector3(-0.115, 0.09, 0)], [11, Vector3(0.115, 0.09, 0)], [0, Vector3(0, 0.95, 0.14)],
+	[5, Vector3(-0.235, 0.905, 0)], [7, Vector3(0.235, 0.905, 0)]]
 const LOD_DISTANCE := 16.0
 const UPPER := 0.29
 const FORE := 0.3
+## Elbow to wrist; the hand bone turns independently to wrap the grip.
+const WRIST := 0.255
+## Where a held grip sits in hand space, mirrored by the hand's side.
+const GRIP_AT := Vector3(0.026, -0.062, -0.004)
 const THIGH := 0.42
 const SHIN := 0.42
 
@@ -92,14 +97,19 @@ func animate(delta: float, local_velocity: Vector3, pitch: float, crouching: boo
 	skeleton.set_bone_pose_position(B.HIPS, Vector3(0, hips_y, _crouch * 0.08))
 	var lean := -0.16 * run - 0.22 * _crouch
 	var twist := sin(_phase) * 0.07 * run
-	var q_hips := Quaternion.from_euler(Vector3(0, twist, 0))
-	var q_spine := Quaternion.from_euler(Vector3(lean * 0.6 + pitch * 0.2, -twist, 0))
-	var q_chest := Quaternion.from_euler(Vector3(lean * 0.4 + pitch * 0.3, -twist * 0.6, 0))
+	recoil = move_toward(recoil, 0.0, delta * 7.0)
+	_raise = move_toward(_raise, 1.0 if aiming or recoil > 0.0 or reload >= 0.0 else 0.0, delta * 6.0)
+	# firing stance: body bladed with the left shoulder forward
+	var blade := 0.0 if melee else _raise * (1.0 - minf(run, 1.0) * 0.5)
+	var q_hips := Quaternion.from_euler(Vector3(0, twist - 0.16 * blade, 0))
+	var q_spine := Quaternion.from_euler(Vector3(lean * 0.6 + pitch * 0.2 - 0.05 * blade, -twist - 0.14 * blade, 0))
+	var q_chest := Quaternion.from_euler(Vector3(lean * 0.4 + pitch * 0.3, -twist * 0.6 - 0.14 * blade, 0))
 	_set_rot(B.HIPS, q_hips)
 	_set_rot(B.SPINE, q_spine)
 	_set_rot(B.CHEST, q_chest)
 	var g_chest := q_hips * q_spine * q_chest
-	_set_rot(B.HEAD, g_chest.inverse() * Quaternion.from_euler(Vector3(pitch * 0.7, 0, 0)))
+	# the head stays on the target and drops to the sights
+	_set_rot(B.HEAD, g_chest.inverse() * Quaternion.from_euler(Vector3(pitch * 0.7 - 0.07 * blade, 0, -0.13 * blade)))
 	_set_rot(B.TAIL, Quaternion.from_euler(Vector3(0, sin(_phase) * 0.3 * run, 0)))
 
 	# legs: plant or swing each ankle, then solve the knee
@@ -109,6 +119,7 @@ func animate(delta: float, local_velocity: Vector3, pitch: float, crouching: boo
 		var s := -1.0 if side == 0 else 1.0
 		var ph := _phase + (0.0 if side == 0 else PI)
 		var foot := Vector3(s * (0.16 + _crouch * 0.05), 0.09, s * -0.07 * (1.0 + _crouch * 2.0))
+		foot.z += s * 0.09 * blade
 		foot += dir * sin(ph) * 0.34 * minf(run, 1.0)
 		foot.y += maxf(cos(ph), 0.0) * 0.2 * minf(run, 1.0)
 		var root := hips + q_hips * Vector3(s * 0.115, -0.02, 0)
@@ -119,44 +130,66 @@ func animate(delta: float, local_velocity: Vector3, pitch: float, crouching: boo
 		_set_rot(B.FOOT_L if side == 0 else B.FOOT_R, q[1].inverse())
 
 	# weapon, then arms reaching for its grips
-	var pivot := Vector3(0.04, hips_y + 0.47, -0.02)
+	var pivot := Vector3(0.02, hips_y + 0.52, -0.02)
 	var aim := Basis(Vector3.RIGHT, pitch)
-	var hold := Vector3(0.08, -0.14 + sin(_phase * 2.0) * 0.012 * run, -0.18)
+	var hold := Vector3(0.11, 0.05 + sin(_phase * 2.0) * 0.012 * run, -0.2)
 	var gun_basis := aim
 	if melee:
-		hold = Vector3(0.17, -0.2, -0.3)
+		hold = Vector3(0.18, -0.24, -0.3)
 		gun_basis = aim * Basis.from_euler(Vector3(0.75, 0.25, 0))
 		if swing >= 0.0:
 			var t := 1.0 - swing
-			hold = Vector3(lerpf(0.36, -0.2, t), -0.05 - t * 0.2, -0.3 - sin(t * PI) * 0.16)
+			hold = Vector3(lerpf(0.36, -0.2, t), -0.09 - t * 0.2, -0.3 - sin(t * PI) * 0.16)
 			gun_basis = aim * Basis.from_euler(Vector3(0.9 - t * 1.3, lerpf(-1.2, 1.3, t), 0))
-	recoil = move_toward(recoil, 0.0, delta * 7.0)
-	_raise = move_toward(_raise, 1.0 if aiming or recoil > 0.0 or reload >= 0.0 else 0.0, delta * 6.0)
-	if not melee and _raise < 1.0:
+	elif _raise < 1.0:
+		# low ready, carried across the body
 		var low := 1.0 - _raise
 		gun_basis = gun_basis.slerp(Basis.from_euler(Vector3(-0.52, 0.62, 0.0)), low)
-		hold = hold.lerp(Vector3(0.07, -0.24 + sin(_phase * 2.0) * 0.02 * run, -0.17), low)
-	var support := Vector3(0, -0.02, 0.14) if melee else Vector3(-0.02, -0.04, -0.24)
+		hold = hold.lerp(Vector3(0.08, -0.3 + sin(_phase * 2.0) * 0.02 * run, -0.19), low)
+	var support := Vector3(0, -0.02, 0.14) if melee else Vector3(0.0, -0.038, -0.23)
+	var fetching := 0.0
 	if not melee:
 		hold += Vector3(0, 0.012, 0.075) * recoil
 		gun_basis = gun_basis * Basis(Vector3.RIGHT, 0.22 * recoil)
 		if reload >= 0.0:
 			# muzzle drops, the free hand fetches a fresh charge from the belt
 			var dip := sin(clampf(reload, 0.0, 1.0) * PI)
-			hold += Vector3(0.0, -0.06, 0.05) * dip
+			hold += Vector3(0.0, -0.1, 0.05) * dip
 			gun_basis = gun_basis * Basis.from_euler(Vector3(-0.5 * dip, 0.35 * dip, 0.6 * dip))
-			support = Vector3(0, -0.11, -0.08).lerp(Vector3(-0.22, -0.3, 0.2), maxf(sin(clampf(reload, 0.0, 1.0) * PI * 2.0), 0.0))
-	gun.transform = Transform3D(gun_basis.orthonormalized().scaled_local(Vector3.ONE * 1.14), pivot + aim * hold)
-	var grips := [gun.transform * Vector3(0, -0.07, 0.04), gun.transform * support]
+			fetching = maxf(sin(clampf(reload, 0.0, 1.0) * PI * 2.0), 0.0)
+			support = Vector3(0, -0.11, -0.08).lerp(Vector3(-0.2, -0.34, 0.2), fetching)
+	gun_basis = gun_basis.orthonormalized()
+	gun.transform = Transform3D(gun_basis.scaled_local(Vector3.ONE * 1.14), pivot + aim * hold)
+
+	# how each hand is turned: fingers along -Y, thumb along -Z
+	var right_hand := gun_basis * _hand_basis(Vector3(0, -0.2, -1), Vector3(0, 1, -0.2))
+	var left_hand := gun_basis * _hand_basis(Vector3(1, 0.25, 0), Vector3(0, 0, -1))
+	if melee:
+		right_hand = gun_basis * _hand_basis(Vector3(0, -1, 0), Vector3(0, 0, -1))
+		left_hand = right_hand
+	var hands := [right_hand, left_hand]
+	var grips := [gun.transform * Vector3(0, -0.07, 0.045), gun.transform * support]
+
 	var chest_at := hips + q_hips * Vector3(0, 0.13, 0)
 	chest_at += q_hips * q_spine * Vector3(0, 0.2, 0)
 	for side in 2:
-		var s := -1.0 if side == 1 else 1.0
+		var s := 1.0 if side == 0 else -1.0
+		var h: Basis = hands[side]
+		# the grip rests against the palm, which faces the other hand
+		var wrist: Vector3 = grips[side] - h * Vector3(-s * GRIP_AT.x, GRIP_AT.y, GRIP_AT.z)
 		var shoulder := chest_at + g_chest * Vector3(s * 0.235, 0.17, 0)
-		var q := _ik(shoulder, grips[side], UPPER, FORE, Vector3(s * 0.9, -1.0, 0.35), Vector3.DOWN)
+		var pole := Vector3(0.75, -1.0, 0.25) if side == 0 else Vector3(-0.35, -1.0, 0.1)
+		var q := _ik(shoulder, wrist, UPPER, WRIST, pole, Vector3.DOWN)
 		var upper: int = B.UARM_R if side == 0 else B.UARM_L
 		_set_rot(upper, g_chest.inverse() * q[0])
 		_set_rot(upper + 1, q[0].inverse() * q[1])
+		_set_rot(B.HAND_R if side == 0 else B.HAND_L, q[1].inverse() * h.orthonormalized().get_rotation_quaternion())
+
+## Basis whose -Y follows the fingers and -Z the thumb.
+static func _hand_basis(fingers: Vector3, thumb: Vector3) -> Basis:
+	var y := -fingers.normalized()
+	var z := -(thumb - y * thumb.dot(y)).normalized()
+	return Basis(y.cross(z), y, z)
 
 func _set_rot(bone: int, q: Quaternion) -> void:
 	skeleton.set_bone_pose_rotation(bone, q.normalized())
@@ -218,6 +251,8 @@ func _pose_from_ragdoll() -> void:
 		_set_rot(bone + 1, q_up.inverse() * q_low)
 	_set_rot(B.FOOT_L, Quaternion.IDENTITY)
 	_set_rot(B.FOOT_R, Quaternion.IDENTITY)
+	_set_rot(B.HAND_L, Quaternion.IDENTITY)
+	_set_rot(B.HAND_R, Quaternion.IDENTITY)
 	gun.transform = Transform3D(gun.basis, p[Ragdoll.P.HA_R])
 	if _blob:
 		_blob.position = Vector3(hips.x, _blob.position.y, hips.z)
@@ -259,14 +294,15 @@ static func _build(colors: Dictionary, helmet: String, class_id: String, look: S
 	var chest := _w(B.CHEST)
 	g.tube("cloth", [
 		[Vector3(0, 0.84, 0), 0.14 * k, 0.1 * k, trousers, hips],
-		[Vector3(0, 0.92, 0.008), 0.19 * k, 0.14 * k, trousers, hips],
+		[Vector3(0, 0.92, 0.008), 0.178 * k, 0.132 * k, trousers, hips],
 		[Vector3(0, 1.02, 0), 0.168 * k, 0.118 * k, u, _w(B.HIPS, B.SPINE, 0.6)],
 		[Vector3(0, 1.12, -0.004), 0.17 * k, 0.12 * k, u, spine],
 		[Vector3(0, 1.23, -0.012), 0.2 * k, 0.142 * k, u, _w(B.SPINE, B.CHEST, 0.6)],
 		[Vector3(0, 1.34, -0.016), 0.228 * k, 0.155 * k, u, chest],
 		[Vector3(0, 1.43, -0.006), 0.232 * k, 0.138 * k, u, chest],
-		[Vector3(0, 1.5, 0.006), 0.172 * k, 0.102, u, chest],
-		[Vector3(0, 1.545, 0.006), 0.078, 0.072, u, chest]], 18)
+		[Vector3(0, 1.49, 0.006), 0.196 * k, 0.108, u, chest],
+		[Vector3(0, 1.525, 0.01), 0.128, 0.09, u, chest],
+		[Vector3(0, 1.56, 0.01), 0.078, 0.072, u, chest]], 18)
 	g.region = "armor"
 	if not goddess:
 		# body armour, belt and buckle
@@ -317,9 +353,14 @@ static func _build(colors: Dictionary, helmet: String, class_id: String, look: S
 			[Vector3(0, 1.69, 0.002), 0.095, 0.106, s, head],
 			[Vector3(0, 1.74, 0.006), 0.098, 0.108, s, head],
 			[Vector3(0, 1.785, 0.008), 0.08, 0.09, s, head],
-			[Vector3(0, 1.815, 0.008), 0.012, 0.012, s, head]], 16)
+			[Vector3(0, 1.815, 0.008), 0.012, 0.012, s, head]], 24)
 		g.region = "plain"
-		g.tube("skin", [[Vector3(0, 1.705, -0.098), 0.009, 0.006, s, head], [Vector3(0, 1.664, -0.118), 0.019, 0.014, s, head]], 8)
+		g.tube("skin", [[Vector3(0, 1.714, -0.094), 0.008, 0.006, s, head], [Vector3(0, 1.69, -0.108), 0.009, 0.01, s, head], [Vector3(0, 1.668, -0.117), 0.014, 0.013, s, head], [Vector3(0, 1.658, -0.105), 0.012, 0.008, s.darkened(0.08), head]], 10)
+		for px in [-1.0, 1.0]:
+			# nostril wings and the ridge of the brow
+			g.ellipsoid("skin", Vector3(px * 0.012, 1.663, -0.103), Vector3(0.009, 0.007, 0.009), s.darkened(0.05), head, 5, 8)
+			g.tube("skin", [[Vector3(px * 0.006, 1.72, -0.098), 0.008, 0.008, s, head], [Vector3(px * 0.036, 1.726, -0.098), 0.01, 0.009, s, head], [Vector3(px * 0.066, 1.717, -0.082), 0.005, 0.006, s, head]], 6)
+		g.tube("skin", [[Vector3(-0.024, 1.63, -0.096), 0.003, 0.003, s.lerp(Color("#7c382c", 0.5), 0.45), head], [Vector3(0, 1.633, -0.103), 0.006, 0.005, s.lerp(Color("#7c382c", 0.5), 0.45), head], [Vector3(0.024, 1.63, -0.096), 0.003, 0.003, s.lerp(Color("#7c382c", 0.5), 0.45), head]], 6)
 		var hair := Color("#e0c478") if helmet in ["crest", "hair"] else Color("#14100c")
 		if not goddess:
 			# hair tied at the nape, shown only by the variant that wears it
@@ -346,7 +387,7 @@ static func _build(colors: Dictionary, helmet: String, class_id: String, look: S
 		var sleeve := s if goddess else u
 		var mat := skin_mat if goddess else "cloth"
 		# deltoid, biceps, elbow with rolled cloth, forearm, cuff
-		g.ellipsoid(mat, Vector3(x * 0.98, 1.43, 0.0), Vector3(0.088, 0.092, 0.09) * thick, sleeve, _w(up, B.CHEST, 0.35), 8, 12)
+		g.ellipsoid(mat, Vector3(x * 0.95, 1.425, 0.0), Vector3(0.076, 0.082, 0.08) * thick, sleeve, _w(up, B.CHEST, 0.35), 8, 12)
 		g.tube(mat, [
 			[Vector3(x, 1.45, 0), 0.078 * thick, 0.082 * thick, sleeve, _w(up, B.CHEST, 0.3)],
 			[Vector3(x, 1.33, 0), 0.074 * thick, 0.078 * thick, sleeve, _w(up)],
@@ -359,11 +400,7 @@ static func _build(colors: Dictionary, helmet: String, class_id: String, look: S
 		g.region = "plain"
 		var hand := skin_mat if helmet != "steel" or class_id.begins_with("hero") else "leather"
 		var hc := s if hand != "leather" else leather
-		g.ellipsoid(hand, Vector3(x, 0.868, -0.005), Vector3(0.038, 0.055, 0.05), hc, _w(up + 1), 8, 12)
-		for f in 4:
-			var fz := -0.036 + f * 0.023
-			g.tube(hand, [[Vector3(x, 0.84, fz), 0.013, 0.013, hc, _w(up + 1)], [Vector3(x - signf(x) * 0.022, 0.785, fz), 0.01, 0.01, hc, _w(up + 1)]], 5)
-		g.tube(hand, [[Vector3(x - signf(x) * 0.02, 0.89, -0.03), 0.015, 0.015, hc, _w(up + 1)], [Vector3(x - signf(x) * 0.035, 0.85, -0.05), 0.011, 0.011, hc, _w(up + 1)]], 6)
+		add_hand(g, hand, Vector3(x, 0.905, 0.0), -1.0 if side == 0 else 1.0, hc, _w(B.HAND_L if side == 0 else B.HAND_R))
 		g.region = "armor"
 		if not goddess:
 			g.tube("leather" if helmet == "steel" else "metal", [[Vector3(x, 1.01, 0), 0.055, 0.057, a.darkened(0.15), _w(up + 1)], [Vector3(x, 0.94, 0), 0.052, 0.054, a.darkened(0.15), _w(up + 1)]], 10)
@@ -415,6 +452,22 @@ static func _build(colors: Dictionary, helmet: String, class_id: String, look: S
 	g.region = "scales" if look in ["kharzathi", "cape"] else ("cloth" if look in ["kpa", "minhapi"] else "metal")
 	_look(g, look, colors)
 	return g.commit_with(Meshes.atlas_material())
+
+## A hand hanging from the wrist: palm, four fingers curled toward the inner
+## side and a thumb ahead of them. `s` is +1 for the right hand.
+static func add_hand(g: Geo, mat: String, wrist: Vector3, s: float, color: Color, bind: Array) -> void:
+	var inward := -s
+	var at := func(x: float, y: float, z: float) -> Vector3:
+		return wrist + Vector3(x * inward, y, z)
+	g.tube(mat, [[at.call(0.0, 0.01, 0.0), 0.03, 0.038, color, bind], [at.call(0.0, -0.02, 0.0), 0.022, 0.044, color, bind],
+		[at.call(0.0, -0.075, 0.0), 0.019, 0.046, color, bind], [at.call(0.004, -0.09, 0.0), 0.013, 0.042, color, bind]], 10)
+	for f in 4:
+		var z := -0.033 + f * 0.022
+		var reach := 1.0 if f in [1, 2] else 0.86
+		g.tube(mat, [[at.call(0.002, -0.084, z), 0.0115, 0.0115, color, bind], [at.call(0.016, -0.084 - 0.036 * reach, z), 0.0105, 0.0105, color, bind],
+			[at.call(0.044 * reach, -0.084 - 0.038 * reach, z), 0.0098, 0.0098, color, bind], [at.call(0.055 * reach, -0.1, z), 0.008, 0.008, color.darkened(0.06), bind]], 6)
+	g.tube(mat, [[at.call(0.008, -0.018, -0.032), 0.018, 0.018, color, bind], [at.call(0.028, -0.05, -0.052), 0.0125, 0.0125, color, bind],
+		[at.call(0.046, -0.078, -0.052), 0.0095, 0.0095, color, bind]], 6)
 
 ## Load-bearing webbing: shoulder straps, chest pouches, pack, bedroll, spade.
 static func _field_gear(g: Geo, class_id: String, k: float, u: Color) -> void:
