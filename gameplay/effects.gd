@@ -8,6 +8,8 @@ var _sprites: Array = []
 var _next_sprite := 0
 var _scorches: Array[MeshInstance3D] = []
 var _next_scorch := 0
+var _debris: Array = []
+var _next_debris := 0
 static var _blob: StandardMaterial3D
 
 static func _billboard(texture: String, additive: bool) -> StandardMaterial3D:
@@ -50,6 +52,31 @@ func _sprite(texture: String, additive: bool, pos: Vector3, color: Color, from: 
 	s.node.visible = true
 	s.merge({"age": 0.0, "life": life, "from": from, "to": to, "rise": rise, "alpha": color.a}, true)
 
+## Lumps thrown out under gravity, coming to rest briefly before vanishing.
+func debris(pos: Vector3, color: Color, count: int, speed: float, floor_y: float) -> void:
+	if _debris.is_empty():
+		return
+	for i in count:
+		var d: Dictionary = _debris[_next_debris]
+		_next_debris = (_next_debris + 1) % _debris.size()
+		var node: MeshInstance3D = d.node
+		node.global_position = pos + Vector3(randf_range(-1, 1), randf_range(-0.5, 1.0), randf_range(-1, 1))
+		node.scale = Vector3.ONE * randf_range(0.5, 1.8)
+		(node.material_override as StandardMaterial3D).albedo_color = color.darkened(randf_range(0.1, 0.5))
+		node.visible = true
+		d.vel = Vector3(randf_range(-1, 1), randf_range(0.6, 1.6), randf_range(-1, 1)) * speed
+		d.spin = Vector3(randf_range(-9, 9), randf_range(-9, 9), randf_range(-9, 9))
+		d.life = randf_range(1.8, 3.2)
+		d.floor = floor_y + 0.08
+
+## A structure coming down: fire, flying masonry and a rolling dust cloud.
+func collapse(pos: Vector3, reach: float, color: Color, floor_y: float) -> void:
+	explosion(pos, clampf(reach * 0.6, 1.0, 4.0))
+	debris(pos, color, clampi(int(reach * 5.0), 8, 36), 7.0, floor_y)
+	for i in clampi(int(reach * 2.5), 4, 14):
+		var at := pos + Vector3(randf_range(-reach, reach), randf_range(-1.0, 1.0), randf_range(-reach, reach))
+		_sprite("fx_smoke", false, at, Color(0.55, 0.5, 0.43, 0.85), reach * 0.6, reach * 1.8, randf_range(1.6, 3.0), 0.8)
+
 func flash(pos: Vector3, color: Color) -> void:
 	_sprite("fx_flash", true, pos, Color(color.lightened(0.5), 0.9), 0.35, 0.6, 0.07)
 
@@ -84,6 +111,18 @@ func smoke(pos: Vector3) -> void:
 		_sprite("fx_fire", true, pos - Vector3(0, 0.6, 0), Color(1, 1, 1, 0.8), 0.6, 1.2, 0.4, 0.8)
 
 func _process(delta: float) -> void:
+	for d in _debris:
+		var node: MeshInstance3D = d.node
+		if not node.visible:
+			continue
+		d.life -= delta
+		if d.life <= 0.0:
+			node.visible = false
+			continue
+		if node.global_position.y > d.floor or d.vel.y > 0.0:
+			d.vel.y -= 16.0 * delta
+			node.global_position += d.vel * delta
+			node.rotation += d.spin * delta
 	for s in _sprites:
 		if not s.node.visible:
 			continue
@@ -101,6 +140,16 @@ func _ready() -> void:
 		return
 	var quad := QuadMesh.new()
 	quad.size = Vector2.ONE
+	var lump := BoxMesh.new()
+	lump.size = Vector3(0.35, 0.22, 0.28)
+	for i in 80:
+		var chunk := MeshInstance3D.new()
+		chunk.mesh = lump
+		chunk.material_override = Meshes.flat_material(Color.GRAY)
+		chunk.visible = false
+		chunk.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(chunk)
+		_debris.append({"node": chunk, "vel": Vector3.ZERO, "spin": Vector3.ZERO, "life": 0.0, "floor": 0.0})
 	for i in 24:
 		var mark := blob(1.0)
 		mark.visibility_range_end = 120.0

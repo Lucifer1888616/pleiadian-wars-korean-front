@@ -242,3 +242,23 @@ the previous build (ground view 131 → 145 ms), load time unchanged.
 
 ### Not matched
 No destructible buildings, facial movement or hand-authored animation; non-human factions keep their own style.
+
+## Entry 10 — 2026-12-25: destructible battlefield
+
+Direction: push the *Mercenaries* style further.
+
+### Added
+- Destructible structures (`maps/structure.gd`): hanok, city blocks, walls, laboratories, radar masts, trucks,
+  barrels and crates. Explosives do the damage; small arms do 12%. Rubble replaces them, shots and soldiers
+  pass through, and AI navigation is rebuilt.
+- Fuel drums explode, hurt everyone nearby and can set off chains.
+- Collapse effects: fire, thrown masonry, dust, scorched ground and camera shake.
+- The gate pavilion, command posts and sacred monuments cannot be destroyed, so missions are unaffected.
+
+### Verification
+408 headless checks, 0 failures; `tools/mission_probe.tscn` won all 15 runs. `tools/destruction.tscn` renders
+a before, during and after. Frame time is unchanged within measurement; load time rose about 0.4 s.
+
+### Limits
+Structures fall whole, not piece by piece. AI does not aim at buildings; damage to them is from fire aimed at
+soldiers and vehicles. Damage is not yet synchronised, as there is no multiplayer.

@@ -26,6 +26,8 @@ var hero_used := {}
 var director: MissionDirector = null
 ## Post index each side's AI favours, or -1.
 var focus := [-1, -1]
+## Camera shake still to be felt by the player.
+var shake := 0.0
 var preferred_hero := ""
 var _respawns := {}
 var _vehicle_slots: Array = []
@@ -41,6 +43,8 @@ func setup(cfg: Dictionary) -> void:
 	map = BattleMap.new()
 	add_child(map)
 	map.build(DB.maps[config.map])
+	for s in map.structures:
+		s.game = self
 	effects = Effects.new()
 	add_child(effects)
 	projectiles = Projectiles.new()
@@ -266,6 +270,7 @@ func explode(pos: Vector3, radius: float, damage: float, attacker: Soldier, team
 	var ground := map.height_at(pos.x, pos.z)
 	if pos.y - ground < 1.6:
 		effects.scorch(Vector3(pos.x, ground + 0.06, pos.z), radius * 0.8)
+		effects.debris(Vector3(pos.x, ground + 0.3, pos.z), Color("#7c6444"), int(radius), 5.0, ground)
 	Sfx.play_at("explosion", pos)
 	for u in units:
 		if u.alive and u.vehicle == null and (friendly_fire or u.team != team or u == attacker):
@@ -275,12 +280,24 @@ func explode(pos: Vector3, radius: float, damage: float, attacker: Soldier, team
 				u.knock = away * (11.0 * (1.0 - d / radius * 0.6)) + Vector3(0, 4.0, 0)
 				u.take_damage(damage * (1.0 - d / radius * 0.6), attacker)
 				u.knock = Vector3.ZERO
+	shake_at(pos, radius * 0.07)
+	for s in map.structures:
+		if not s.destroyed:
+			var near := s.distance_to(pos)
+			if near < radius:
+				s.take_damage(damage * (1.0 - near / radius * 0.5), attacker)
 	for v in vehicles.duplicate():
 		if v.alive and (friendly_fire or v.team != team):
 			var d: float = pos.distance_to(v.global_position + Vector3.UP)
 			var reach: float = radius + float(v.def.size[0]) * 0.5
 			if d < reach:
 				v.take_damage(damage * (1.0 - d / reach * 0.6), attacker)
+
+## Shake falls off with distance from the player.
+func shake_at(pos: Vector3, strength: float) -> void:
+	if player and player.alive:
+		var d := pos.distance_to(player.global_position)
+		shake = minf(shake + strength * clampf(1.0 - d / 35.0, 0.0, 1.0), 0.9)
 
 func melee(u: Soldier, damage: float, reach: float) -> void:
 	var fwd := Vector3(u.aim.x, 0, u.aim.z).normalized()

@@ -108,6 +108,10 @@ func _process(delta: float) -> void:
 		pos = _boom(pivot, basis.x * 0.75 * sc + Basis.from_euler(Vector3(pitch, yaw, 0)).z * 3.6 * sc + Vector3(0, 0.25, 0), u.get_rid())
 	camera.global_position = pos
 	camera.rotation = Vector3(pitch, yaw, 0)
+	game.shake = maxf(game.shake - delta * 1.8, 0.0)
+	var jolt := game.shake * game.shake * 0.35
+	camera.h_offset = randf_range(-jolt, jolt)
+	camera.v_offset = randf_range(-jolt, jolt)
 	u.set_model_visible(u.vehicle == null and not fp)
 	_viewmodel.visible = fp
 	if fp:

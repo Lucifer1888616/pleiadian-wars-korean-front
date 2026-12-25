@@ -76,6 +76,8 @@ func _physics_process(delta: float) -> void:
 					col.take_damage(p.damage * head, shooter)
 				elif col is Vehicle:
 					col.take_damage(p.damage, shooter)
+				elif col is Structure and p.splash <= 0.0:
+					col.take_damage(p.damage * Structure.SMALL_ARMS, shooter)
 		p.pos = to
 		if done:
 			if p.splash > 0.0:

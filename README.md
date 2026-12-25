@@ -8,6 +8,7 @@ It is fiction and describes no real government or people.
 2. Open `project.godot` in Godot and press F5, or run `godot --path .` in this folder.
 
 ## In this build
+- A destructible battlefield: houses, walls, blocks, trucks, masts and crates fall to explosives; fuel drums explode
 - **Campaign, Act I: The Atomic Peninsula.** Five missions with briefings, objectives, dialogue and saved progress
 - Instant Action Conquest on **Kaesong**, **Mount Paektu** and **Pyongyang**: 5 command posts each, reinforcements, victory and awards
 - 16 / 32 / 64 / 128 combatants with AI that captures, fights, drives, flies, repairs and resupplies

@@ -44,6 +44,7 @@ func _ready() -> void:
 		await test_campaign()
 		await test_campaign_ui()
 		await test_ragdoll_and_wrecks()
+		await test_destruction()
 		await test_mods()
 		await test_player_input()
 		await test_gamepad_menu()
@@ -559,6 +560,53 @@ func test_ragdoll_and_wrecks() -> void:
 	check(wrecks.size() >= 5 and wrecks[0].get_child_count() > 0, "destroyed vehicles leave wrecks")
 	await frames(int(Wreck.LIFE * 60) + 60)
 	check(game.get_children().filter(func(n): return n is Wreck).is_empty(), "wrecks are cleared away")
+
+func ray_blocked(from: Vector3, to: Vector3) -> Object:
+	var q := PhysicsRayQueryParameters3D.create(from, to, 1)
+	var hit := game.get_world_3d().direct_space_state.intersect_ray(q)
+	return hit.collider if hit else null
+
+func test_destruction() -> void:
+	for id in DB.maps:
+		await new_game({"map": id, "bots": 0, "spectate": true})
+		check(game.map.structures.size() > 10, id + " has destructible structures")
+		for s in game.map.structures.duplicate():
+			s.destroy(null)
+		await frames(5)
+		check(game.map.structures.all(func(s): return s.destroyed), id + ": everything destructible can fall")
+		for p in game.posts:
+			check(not game.map.nav.is_blocked(p.position + Vector3(3, 0, 3)), "%s: %s stays open after ruin" % [id, p.post_name])
+	await new_game({"bots": 2, "spectate": true})
+	var wall: Structure = game.map.structures.filter(func(s): return s.kind == "wall")[0]
+	var c := wall.bounds.get_center()
+	var from := c + Vector3(0, 0, -5)
+	var to := c + Vector3(0, 0, 5)
+	check(ray_blocked(from, to) == wall, "a wall stops shots")
+	check(game.map.nav.is_blocked(c), "a wall blocks the way")
+	var u := game.units[0]
+	u.brain = null
+	game.units[1].brain = null
+	game.deploy(u, game.posts[0], DB.factions.kpa.classes[0])
+	var start := wall.health
+	for i in 10:
+		game.projectiles.fire(u, from, Vector3(0, 0, 1), DB.weapons.rifle)
+		await frames(6)
+	check(wall.health < start and wall.health > start * 0.9, "rifle fire barely marks a wall")
+	for i in 4:
+		game.explode(c + Vector3(0, 0, -1.2), 5.5, 160.0, null, 0)
+	await frames(5)
+	check(wall.destroyed, "tank shells bring a wall down")
+	check(ray_blocked(Vector3(c.x, c.y + 0.4, c.z - 5), Vector3(c.x, c.y + 0.4, c.z + 5)) != wall, "the rubble lets shots through")
+	check(not game.map.nav.is_blocked(c), "the breach can be walked through")
+	var drums: Array = game.map.structures.filter(func(s): return s.kind == "barrels")
+	var drum: Structure = drums[0]
+	var foe := game.units[1]
+	game.deploy(foe, game.posts[4], DB.factions.rok.classes[0])
+	foe.global_position = drum.bounds.get_center() + Vector3(2.5, 0, 0)
+	var hp := foe.health
+	drum.take_damage(100, u)
+	await frames(5)
+	check(drum.destroyed and foe.health < hp, "barrels explode and hurt those nearby")
 
 ## Drives the real application through menu, deployment, controls, pause and quit.
 func test_player_input() -> void:

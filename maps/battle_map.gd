@@ -17,6 +17,10 @@ var _train: Node3D
 var _snow: CPUParticles3D
 var _rings: Array[Node3D] = []
 var _body := StaticBody3D.new()
+var structures: Array[Structure] = []
+## Where an object's extra nodes (such as a turning dish) are parented.
+var _holder: Node3D
+var _nav_dirty := false
 
 func build(d: Dictionary) -> void:
 	data = d
@@ -353,15 +357,50 @@ func _roof(origin: Vector3, rot: float, y: float, w: float, d: float) -> void:
 		top.append([origin + turn * at, 0.17, 0.21, Color("#d8d0c0") if k % 8 == 0 else Color("#2a3038")])
 	_statics.tube("tile", top, 8)
 
+## Destructible objects are built into their own body; the rest is merged.
 func _object(o: Dictionary) -> void:
+	_holder = self
+	if not Structure.KINDS.has(o.type):
+		var cell := Vector2i(floori(o.pos[0] / 60.0), floori(o.pos[1] / 60.0))
+		if not _chunks.has(cell):
+			_chunks[cell] = Geo.new()
+		_statics = _chunks[cell]
+		_shape_object(o)
+		return
+	var s := Structure.new()
+	add_child(s)
+	s.setup(self, o.type)
+	var world := _body
+	var first := blockers.size()
+	_body = s
+	_holder = s.holder()
+	_statics = Geo.new()
+	_shape_object(o)
+	s.finish(_statics.commit(), blockers.slice(first))
+	_body = world
+	structures.append(s)
+
+func on_structure_destroyed(s: Structure) -> void:
+	for r in s.footprints:
+		blockers.erase(r)
+	_spinners = _spinners.filter(func(n): return is_instance_valid(n) and not n.get_parent().is_queued_for_deletion())
+	# rebuilt once, however many fall in the same tick
+	_nav_dirty = true
+
+func rebuild_navigation() -> void:
+	_nav_dirty = false
+	nav.build(size, blockers, 0.6)
+	vehicle_nav.build(size, blockers, 2.4)
+
+func _physics_process(_delta: float) -> void:
+	if _nav_dirty:
+		rebuild_navigation()
+
+func _shape_object(o: Dictionary) -> void:
 	var x: float = o.pos[0]
 	var z: float = o.pos[1]
 	var rot: float = o.get("rot", 0)
 	var at := Vector3(x, height_at(x, z), z)
-	var cell := Vector2i(floori(x / 60.0), floori(z / 60.0))
-	if not _chunks.has(cell):
-		_chunks[cell] = Geo.new()
-	_statics = _chunks[cell]
 	var stone := Color("#8a8478")
 	var wood := Color("#7c2c22")
 	var paper := Color("#d8ccaa")
@@ -451,7 +490,7 @@ func _object(o: Dictionary) -> void:
 			_solid(at, rot, Vector3(0, 4.0, 0), Vector3(1.4, 8.0, 1.4), steel)
 			var dish := Node3D.new()
 			dish.position = at + Vector3(0, 8.6, 0)
-			add_child(dish)
+			_holder.add_child(dish)
 			Meshes.instance(Meshes.build([["cyl", Vector3(0, 0.6, 0), Vector3(2.4, 0.25, 14), steel.lightened(0.3), Vector3(70, 0, 0)],
 				["cyl", Vector3(0, 0.7, 1.0), Vector3(0.1, 2.0, 6), Color("#c02020"), Vector3(70, 0, 0)]]), dish)
 			_spinners.append(dish)

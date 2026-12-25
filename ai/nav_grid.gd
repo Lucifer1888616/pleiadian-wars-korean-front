@@ -2,12 +2,13 @@ class_name NavGrid
 ## Grid navigation built from the map's solid footprints (AStarGrid2D).
 
 const CELL := 2.0
-var astar := AStarGrid2D.new()
+var astar: AStarGrid2D
 var half := 120.0
 
 func build(size: float, blockers: Array, inflate: float) -> void:
 	half = size * 0.5
 	var n := int(size / CELL)
+	astar = AStarGrid2D.new()
 	astar.region = Rect2i(0, 0, n, n)
 	astar.cell_size = Vector2(CELL, CELL)
 	astar.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
