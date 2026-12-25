@@ -8,8 +8,8 @@
    "map": "kaesong",
    "briefing": "Kaesong, 1957. Delegates from north and south are to meet at the old gate pavilion. Secure it, and keep it until they are away. No one is expecting a fight.",
    "debrief": "The delegations are gone and the armistice is unsigned. Among the southern dead were soldiers carrying weapons no Korean factory has made.",
-   "allies": 11,
-   "enemies": 10,
+   "allies": 13,
+   "enemies": 9,
    "lives": 10,
    "vehicles": false,
    "posts": [

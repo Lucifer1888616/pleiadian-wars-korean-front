@@ -6,7 +6,10 @@ func _ready() -> void:
 	Engine.time_scale = 8.0
 	Engine.physics_ticks_per_second = 480
 	Engine.max_physics_steps_per_frame = 64
+	var only := OS.get_cmdline_user_args()
 	for m in Campaign.missions():
+		if only and str(m.id) not in only:
+			continue
 		var line: String = str(m.id) + ":"
 		for run in 3:
 			seed(run * 101 + 5)
@@ -18,6 +21,9 @@ func _ready() -> void:
 			p.brain = mind
 			g.deploy(p, g.posts[0], DB.factions.kpa.classes[0])
 			var ticks := 0
+			var route: PackedVector3Array = []
+			var step := 0
+			var goal := Vector3.INF
 			while not g.over and ticks < 60 * 420:
 				await get_tree().physics_frame
 				ticks += 1
@@ -36,12 +42,16 @@ func _ready() -> void:
 					var want := 2.0 if o.type in ["reach", "scan"] else (25.0 if o.type == "destroy" else 6.0)
 					if flat.length() > want:
 						# override the bot's own wandering with a route to the objective
-						var path := g.map.nav.path(p.global_position, at)
-						if path.size():
-							var step: Vector3 = path[0] - p.global_position
-							if Vector2(step.x, step.z).length() < 1.5 and path.size() > 1:
-								step = path[1] - p.global_position
-							p.move = Vector3(step.x, 0, step.z).normalized()
+						# keep one route and walk its waypoints in turn
+						if route.is_empty() or step >= route.size() or goal.distance_to(at) > 3.0:
+							goal = at
+							route = g.map.nav.path(p.global_position, at)
+							step = 0
+						while step < route.size() and Vector2(route[step].x - p.global_position.x, route[step].z - p.global_position.z).length() < 1.0:
+							step += 1
+						if step < route.size():
+							var toward: Vector3 = route[step] - p.global_position
+							p.move = Vector3(toward.x, 0, toward.z).normalized()
 			line += "  [%s obj %d/%d, %.0fs, lives lost %d]" % ["WON" if g.over and g.winner == 0 else ("LOST" if g.over else "STUCK"), g.director.index + 1, m.objectives.size(), g.elapsed, int(m.lives) - g.tickets[0]]
 			g.free()
 			await get_tree().physics_frame

@@ -192,7 +192,9 @@ func _spawn_bot(u: Soldier) -> void:
 		for q in posts:
 			if q.owner_team != u.team:
 				near = minf(near, p.position.distance_to(q.position))
-		var s := randf() * 60.0 - near + (40.0 if p.present[1 - u.team] > 0 else 0.0)
+		# reinforce a post under threat, but do not arrive in the thick of it
+		var foes: int = p.present[1 - u.team]
+		var s := randf() * 60.0 - near + (40.0 if foes == 1 else 0.0) - (90.0 if foes >= 2 else 0.0)
 		if s > score:
 			score = s
 			best = p

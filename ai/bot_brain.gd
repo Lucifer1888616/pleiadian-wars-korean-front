@@ -150,6 +150,10 @@ func _cover_choices() -> void:
 	if u.suppression < 0.3 and u.health > u.max_health * 0.7:
 		return
 	cover = game.map.find_cover(u.global_position, _point_of(target) + Vector3(0, 0.5, 0))
+	# an attacker close to its objective shelters inside the circle or presses on
+	if cover != Vector3.INF and post and post.owner_team != u.team and u.global_position.distance_to(post.global_position) < 24.0 \
+			and cover.distance_to(post.global_position) > CommandPost.RADIUS - 0.5:
+		cover = Vector3.INF
 	if cover == Vector3.INF:
 		_cover_wait = 2.0
 	else:
@@ -323,13 +327,19 @@ func act(delta: float) -> void:
 					u.sprint = u.global_position.distance_to(cover) > 4.0
 					u.fire = false
 			else:
-				# stop to shoot rather than firing on the run
-				if shooting or holding or dist < 35.0:
-					var side := Vector3(-to.z, 0, to.x).normalized() * strafe * 0.35
-					move = side if not shooting and dist < 20.0 else Vector3.ZERO
+				# Fire and movement: stop to shoot; between bursts an attacker
+				# presses on toward the objective while a defender stays put.
+				var attacking := post != null and not following and post.owner_team != u.team and not holding
+				if shooting:
+					move = Vector3.ZERO
+					u.crouch = _kneel
+				elif attacking and dist > 10.0:
+					pass
+				elif holding or dist < 35.0:
+					move = Vector3(-to.z, 0, to.x).normalized() * strafe * 0.35 if dist < 20.0 else Vector3.ZERO
 					u.crouch = _kneel
 				else:
-					move *= 0.6
+					move *= 0.7
 		if u.is_hero and u.weapon_index == 1 and dist < 14.0:
 			u.set_weapon(0)
 	else:
@@ -351,7 +361,8 @@ func act(delta: float) -> void:
 		elif u.weapon().def.type == "ammo" and u.weapon().mag < int(u.weapon().def.mag) / 2:
 			u.want_reload = true
 	# a squad leader waits for stragglers
-	if place == 0 and not following and cover == Vector3.INF and not _valid_target(target) and game.squad_straggles(u.team, squad):
+	if place == 0 and not following and cover == Vector3.INF and not _valid_target(target) and game.squad_straggles(u.team, squad) \
+			and (post == null or u.global_position.distance_to(post.global_position) > 40.0):
 		move *= 0.45
 		u.sprint = false
 	u.move = move

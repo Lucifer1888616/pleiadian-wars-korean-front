@@ -107,6 +107,10 @@ func _begin(i: int) -> void:
 	_say(o.say_start)
 	var at: int = o.get("focus", o.get("post", data.get("focus", -1)))
 	game.focus = [at, at]
+	# squads turn to a new objective at once
+	for unit in game.units:
+		if unit.brain:
+			unit.brain._objective_time = 0.0
 	match o.type:
 		"hold":
 			# a post the player must defend starts in friendly hands unless it has to be taken

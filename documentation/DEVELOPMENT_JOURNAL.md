@@ -299,3 +299,9 @@ tank tyres, hubs and headlamp guards.
 ### Measured
 In the 32-soldier test battle, casualties per second roughly halved (about 1.6 to 0.8) and the match ran
 164 s in place of about 90 s.
+
+### Balance after the AI change
+The first probe of the new AI stalled several missions. Traced causes: attackers halted at long range to trade
+fire, and defenders respawned inside the contested circle. Attackers now advance between bursts, squads turn to a
+new objective at once, AI avoids respawning into a post with two or more enemies on it, and mission 1 has 13
+allies against 9. After the fixes the probe won all 15 runs, 45 s to 3½ min.
