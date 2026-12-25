@@ -41,6 +41,8 @@ func _ready() -> void:
 		await test_all_factions()
 		await test_maps()
 		await test_heroes()
+		await test_campaign()
+		await test_campaign_ui()
 		await test_mods()
 		await test_player_input()
 		await test_gamepad_menu()
@@ -324,9 +326,149 @@ func test_gamepad_menu() -> void:
 	await frames(3)
 	check(app.menu != null and app.menu.get_viewport().gui_get_focus_owner() is OptionButton or app.menu.get_viewport().gui_get_focus_owner() is Button, "menu takes controller focus")
 	var labels: Array = app.menu._box.find_children("*", "Button", true, false).map(func(b): return b.text)
-	check("BEGIN BATTLE" in labels, "A button opens Instant Action")
+	check(labels.any(func(t): return "Armistice" in t), "A button opens the campaign")
+	await pad(JOY_BUTTON_A)
+	await frames(3)
+	labels = app.menu._box.find_children("*", "Button", true, false).map(func(b): return b.text)
+	check("BEGIN MISSION" in labels, "A button opens the briefing")
 	app.queue_free()
 	await frames(2)
+
+## Does whatever the current objective asks, by moving the player or removing targets.
+func satisfy(g: Game) -> void:
+	var d := g.director
+	var o := d.objective()
+	var u := g.player
+	u.health = u.max_health
+	match o.type:
+		"reach":
+			u.global_position = d.marker() + Vector3(0, 0.2, 0)
+		"scan":
+			u.global_position = d.marker() + Vector3(1.0, 0.2, 0)
+		"capture":
+			g.posts[int(o.post)].force_owner(0)
+		"hold":
+			g.posts[int(o.post)].force_owner(0)
+		"eliminate":
+			for e in g.units:
+				if e.team == 1 and e.alive:
+					e.take_damage(1e9, u)
+					break
+		"destroy":
+			for v in d.targets.duplicate():
+				if is_instance_valid(v):
+					v.take_damage(1e9, u)
+		"duel":
+			d.rival.take_damage(60.0, u)
+
+func start_mission(id: String) -> Game:
+	await new_game(Campaign.config(id))
+	for x in game.units:
+		x.brain = null if x.team == 0 else x.brain
+	game.deploy(game.player, game.posts[0], DB.factions.kpa.classes[0])
+	await frames(3)
+	return game
+
+func test_campaign() -> void:
+	Campaign.save_path = "user://test_campaign.cfg"
+	DirAccess.remove_absolute(Campaign.save_path)
+	var list := Campaign.missions()
+	check(list.size() == 5, "Act I has five missions")
+	check(Campaign.progress() == 0, "fresh save")
+	for m in list:
+		var g := await start_mission(m.id)
+		check(g.director != null and g.director.index == 0, m.id + ": objectives begin on deployment")
+		check(g.tickets[0] == int(m.lives), m.id + ": lives")
+		# every place an objective names is open ground the player can walk to
+		var from := g.posts[0].position + Vector3(3, 0, 3)
+		for o in m.objectives:
+			var spots: Array = o.get("points", []).duplicate()
+			if o.has("at"):
+				spots.append(o.at)
+			if o.has("post"):
+				spots.append([g.posts[int(o.post)].position.x + 3, g.posts[int(o.post)].position.z + 3])
+			for t in o.get("targets", []):
+				if t.kind == "relay":
+					spots.append(t.at)
+			for s in spots:
+				var to := Vector3(s[0], 0, s[1])
+				var path := g.map.nav.path(from, to)
+				check(not g.map.nav.is_blocked(to) and path.size() > 0 and path[-1].distance_to(to) < 4.0, "%s: can reach %s" % [m.id, str(s)])
+		# left alone, the first objective does not complete itself
+		var first := g.director.index
+		g.player.global_position = g.posts[0].position + Vector3(4, 0.2, 0)
+		await frames(120)
+		check(g.director.index == first and not g.over, m.id + ": nothing completes without the player")
+		var seen := {}
+		fast(true)
+		var ticks := 0
+		while not g.over and ticks < 60 * 300:
+			if not g.player.alive and g.tickets[0] > 0:
+				g.tickets[0] = int(m.lives)
+				g.deploy(g.player, g.posts[0], DB.factions.kpa.classes[0])
+			if g.director.index >= 0 and g.player.alive:
+				seen[g.director.index] = true
+				satisfy(g)
+			await get_tree().physics_frame
+			ticks += 1
+		fast(false)
+		check(g.over and g.winner == 0, "%s: completes (reached objective %d, '%s')" % [m.id, g.director.index + 1, g.director.failure])
+		check(seen.size() >= m.objectives.size() - 1, m.id + ": objectives run in order")
+	var g := await start_mission("armistice")
+	for i in 20:
+		if g.over:
+			break
+		if not g.player.alive:
+			g.deploy(g.player, g.posts[0], DB.factions.kpa.classes[0])
+		g.player.take_damage(1e9, null)
+		await frames(3)
+	check(g.over and g.winner == 1 and "reinforcements" in g.director.failure, "running out of lives fails the mission")
+	g = await start_mission("armistice")
+	g.player.global_position = g.director.marker() + Vector3(0, 0.2, 0)
+	await frames(10)
+	check(g.director.objective().type == "hold", "reach leads to hold")
+	await frames(10)
+	g.posts[2].force_owner(1)
+	await frames(3)
+	check(g.over and g.winner == 1, "losing the held post fails the mission")
+	DirAccess.remove_absolute(Campaign.save_path)
+
+func test_campaign_ui() -> void:
+	if game:
+		game.free()
+		game = null
+	var app: Node = load("res://interfaces/main.tscn").instantiate()
+	add_child(app)
+	await frames(3)
+	app.menu.show_campaign()
+	var buttons: Array = app.menu._box.find_children("*", "Button", true, false)
+	check(not buttons[0].disabled and buttons[1].disabled, "only the first mission is unlocked")
+	app.menu.show_briefing("armistice")
+	app.menu.start_mission.emit("armistice")
+	await frames(20)
+	check(app.game != null and app.game.director != null and app.spawn.visible, "mission starts at deployment")
+	app.spawn._on_deploy()
+	await frames(10)
+	app.game.finish(0)
+	await frames(5)
+	check(app.debrief != null and Campaign.progress() == 1, "victory shows debrief and saves progress")
+	var next: Button = app.debrief.find_children("*", "Button", true, false)[0]
+	next.pressed.emit()
+	await frames(20)
+	check(app.game != null and app.game.config.mission == "signal", "Next mission starts mission 2")
+	app.spawn._on_deploy()
+	await frames(5)
+	app.game.director._fail("test")
+	await frames(5)
+	check(app.debrief != null and Campaign.progress() == 1, "failure does not advance progress")
+	app.show_menu()
+	await frames(3)
+	app.menu.show_campaign()
+	buttons = app.menu._box.find_children("*", "Button", true, false)
+	check(not buttons[1].disabled and buttons[2].disabled, "mission 2 unlocked, mission 3 still locked")
+	app.queue_free()
+	await frames(2)
+	DirAccess.remove_absolute(Campaign.save_path)
 
 ## Drives the real application through menu, deployment, controls, pause and quit.
 func test_player_input() -> void:
@@ -346,6 +488,8 @@ func test_player_input() -> void:
 	await frames(10)
 	var u: Soldier = g.player
 	check(u.alive and not app.spawn.visible and app.pc.enabled, "DEPLOY puts the player in the battle")
+	u.global_position = Vector3(20, 0.2, -60)
+	await frames(5)
 	var from := u.global_position
 	await press("forward", 40)
 	check(u.global_position.distance_to(from) > 2.0, "forward key moves the player")

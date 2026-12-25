@@ -12,6 +12,7 @@ var font: Font
 var _feed: Array = []
 var _msgs: Array = []
 var _sweep := 0.0
+var _lines: Array = []
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -19,6 +20,8 @@ func _ready() -> void:
 	font = ThemeDB.fallback_font
 	game.message.connect(func(t): _msgs.append([t, 4.5]))
 	game.kill_feed.connect(func(t): _feed.append([t, 5.0]))
+	if game.director:
+		game.director.said.connect(func(who, line): _lines.append([who, line, clampf(2.0 + line.length() * 0.05, 3.0, 8.0)]))
 
 func _process(delta: float) -> void:
 	_sweep += delta * 2.0
@@ -27,6 +30,10 @@ func _process(delta: float) -> void:
 			e[1] -= delta
 		while list.size() and (list[0][1] <= 0.0 or list.size() > 5):
 			list.pop_front()
+	if _lines and not get_tree().paused:
+		_lines[0][2] -= delta
+		if _lines[0][2] <= 0.0:
+			_lines.pop_front()
 	queue_redraw()
 
 func _text(p: Vector2, t: String, s := 16, c := PAPER, center := false) -> void:
@@ -48,6 +55,8 @@ func _draw() -> void:
 	_tickets(w)
 	_posts_on_screen()
 	_radar(Vector2(110, 110), 92.0)
+	if game.director:
+		_mission(w, h)
 	var y := 30.0
 	for e in _feed:
 		_text(Vector2(w - 260, y), e[0], 14)
@@ -59,11 +68,39 @@ func _draw() -> void:
 	var u := game.player
 	if u and u.alive:
 		_vitals(u, w, h)
-	if Input.is_action_pressed("scores") or game.over:
+	if Input.is_action_pressed("scores") or (game.over and game.director == null):
 		_scoreboard(w, h)
 
+func _mission(w: float, h: float) -> void:
+	var d := game.director
+	var o := d.objective()
+	if o and not d.done:
+		draw_rect(Rect2(16, 222, 330, 62), INK)
+		draw_rect(Rect2(16, 222, 330, 62), BRASS, false, 1.0)
+		_text(Vector2(26, 240), "OBJECTIVE %d / %d" % [d.index + 1, d.data.objectives.size()], 12, BRASS)
+		_text(Vector2(26, 259), o.text, 15)
+		_text(Vector2(26, 277), d.progress_text(), 13, BRASS)
+	var at: Variant = d.marker()
+	if at != null and game.player and game.player.alive and not pc.camera.is_position_behind(at + Vector3(0, 3, 0)):
+		var s := pc.camera.unproject_position(at + Vector3(0, 3, 0))
+		s = s.clamp(Vector2(30, 40), Vector2(w - 30, h - 30))
+		draw_colored_polygon(PackedVector2Array([s + Vector2(-9, -12), s + Vector2(9, -12), s]), Color("#ffe060"))
+		_text(s + Vector2(0, -18), "%dm" % int(game.player.global_position.distance_to(at)), 13, Color("#ffe060"), true)
+	if _lines:
+		var line: String = _lines[0][1]
+		var width := minf(font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 40.0, w - 80.0)
+		var box := Rect2((w - width) * 0.5, h - 210, width, 58)
+		draw_rect(box, INK)
+		_text(Vector2(w * 0.5, box.position.y + 20), _lines[0][0], 13, BRASS, true)
+		draw_multiline_string(font, Vector2(box.position.x + 20, box.position.y + 42), line, HORIZONTAL_ALIGNMENT_CENTER, width - 40, 17, 2, PAPER)
+
 func _tickets(w: float) -> void:
-	for t in 2:
+	if game.director:
+		draw_rect(Rect2(w * 0.5 - 70, 10, 140, 44), INK)
+		draw_rect(Rect2(w * 0.5 - 70, 10, 140, 44), BRASS, false, 2.0)
+		_text(Vector2(w * 0.5, 30), "REINFORCEMENTS", 12, PAPER, true)
+		_text(Vector2(w * 0.5, 50), str(game.tickets[0]), 22, BRASS, true)
+	for t in (0 if game.director else 2):
 		var x := w * 0.5 + (-190.0 if t == 0 else 90.0)
 		draw_rect(Rect2(x, 10, 100, 44), INK)
 		draw_rect(Rect2(x, 10, 100, 44), CommandPost.COLORS[t], false, 2.0)

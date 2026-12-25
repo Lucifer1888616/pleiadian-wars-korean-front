@@ -5,9 +5,10 @@ extends Node3D
 signal message(text: String)
 signal kill_feed(text: String)
 signal match_over(winner: int)
+signal unit_fell(u: Soldier)
 
 var config := {"map": "kaesong", "factions": ["kpa", "rok"], "bots": 32, "difficulty": 1.0,
-	"tickets": 250, "heroes": true, "friendly_fire": false, "respawn": 6.0, "player_team": 0, "spectate": false}
+	"tickets": 250, "heroes": true, "friendly_fire": false, "respawn": 6.0, "player_team": 0, "spectate": false, "mission": ""}
 var map: BattleMap
 var projectiles: Projectiles
 var effects: Effects
@@ -22,6 +23,9 @@ var winner := -1
 var elapsed := 0.0
 var hero_out: Array = [null, null]
 var hero_used := {}
+var director: MissionDirector = null
+## Post index each side's AI favours, or -1.
+var focus := [-1, -1]
 var preferred_hero := ""
 var _respawns := {}
 var _vehicle_slots: Array = []
@@ -52,11 +56,19 @@ func setup(cfg: Dictionary) -> void:
 		p.position = Vector3(d.pos[0], map.height_at(d.pos[0], d.pos[1]), d.pos[1])
 		p.setup(i, d)
 		posts.append(p)
-	for v in map.data.get("vehicles", []):
+	var mission: Dictionary = Campaign.mission(config.mission) if config.mission != "" else {}
+	if mission:
+		for i in posts.size():
+			posts[i].force_owner(int(mission.posts[i]))
+		# the enemy's home post cannot be taken, so their troops keep arriving
+		posts[posts.size() - 1].locked = true
+	for v in (map.data.get("vehicles", []) if mission.get("vehicles", true) else []):
 		_vehicle_slots.append({"data": v, "vehicle": null, "timer": 0.0})
 	_update_vehicle_spawns(0.0)
 	var per_team := int(config.bots) / 2
 	for t in 2:
+		if mission:
+			per_team = int(mission.allies if t == 0 else mission.enemies)
 		for i in per_team:
 			var is_p: bool = not config.spectate and t == int(config.player_team) and i == 0
 			var u := _make_unit(t, i, is_p)
@@ -65,8 +77,13 @@ func setup(cfg: Dictionary) -> void:
 				u.visible = false
 				u.alive = false
 			else:
-				u.brain = BotBrain.new(u, self, config.difficulty)
+				# campaign enemies aim a little worse than your own company
+				u.brain = BotBrain.new(u, self, config.difficulty * (0.7 if mission and t == 1 else 1.0))
 				_respawns[u] = 0.05 * i
+	if mission:
+		director = MissionDirector.new()
+		add_child(director)
+		director.setup(self, mission)
 
 func _make_unit(t: int, i: int, is_p: bool) -> Soldier:
 	var u := Soldier.new()
@@ -155,7 +172,7 @@ func _spawn_bot(u: Soldier) -> void:
 		if s > score:
 			score = s
 			best = p
-	if hero_available(u) and randf() < 0.5:
+	if director == null and hero_available(u) and randf() < 0.5:
 		deploy(u, best, hero_data(u.team, ready_heroes(u).pick_random()), true)
 		return
 	var classes: Array = DB.factions[u.faction_id].classes.filter(func(c): return class_unlocked(u, c))
@@ -167,8 +184,10 @@ func _spawn_bot(u: Soldier) -> void:
 	deploy(u, best, bag.pick_random())
 
 func on_death(u: Soldier, attacker: Soldier) -> void:
-	if not over:
+	# In missions reinforcements are the player's own lives.
+	if not over and (director == null or u == player):
 		tickets[u.team] = maxi(tickets[u.team] - 1, 0)
+	unit_fell.emit(u)
 	if attacker and attacker != u:
 		if attacker.team != u.team:
 			attacker.kills += 1
@@ -320,7 +339,55 @@ func _tick_posts(delta: float) -> void:
 					count[u.team] += 1
 		p.tick(delta, count[0], count[1])
 
+func finish(who: int) -> void:
+	if over:
+		return
+	over = true
+	winner = who
+	match_over.emit(winner)
+
+## Spawns a mission objective: a covenant relay, or an enemy vehicle with a pilot.
+func spawn_target(kind: String, at: Vector3, health := 0.0) -> Vehicle:
+	var v := Vehicle.new()
+	v.game = self
+	add_child(v)
+	v.setup(kind, config.factions[1], 1)
+	v.position = at + Vector3(0, 0.2, 0)
+	v.home = v.position
+	if health > 0.0:
+		v.def = v.def.duplicate()
+		v.def.health = health
+		v.health = health
+	vehicles.append(v)
+	if kind != "relay":
+		var pilot := _spare_enemy()
+		if pilot and deploy(pilot, posts[posts.size() - 1], DB.factions[pilot.faction_id].classes[0]):
+			pilot.global_position = v.position
+			v.enter(pilot)
+	return v
+
+func spawn_rival(id: String, at: Vector3, health := 0.0) -> Soldier:
+	var u := _spare_enemy()
+	deploy(u, posts[posts.size() - 1], DB.heroes[id], true)
+	u.global_position = at + Vector3(0, 0.2, 0)
+	u.hero_time = 1e9
+	if health > 0.0:
+		u.max_health = health
+		u.health = health
+	u.display_name = DB.heroes[id].name
+	return u
+
+func _spare_enemy() -> Soldier:
+	for u in units:
+		if u.team == 1 and u.vehicle == null and not u.is_hero:
+			return u
+	return units[units.size() - 1]
+
 func _check_victory(delta: float) -> void:
+	if director:
+		if tickets[0] <= 0 and not player.alive:
+			director._fail("Your company has no reinforcements left.")
+		return
 	for t in 2:
 		# Holding the majority of posts drains the enemy's reinforcements.
 		if owned_posts(t).size() * 2 > posts.size():
@@ -332,9 +399,7 @@ func _check_victory(delta: float) -> void:
 		var has_post := not owned_posts(t).is_empty()
 		_wiped[t] = _wiped[t] + delta if not has_post else 0.0
 		if tickets[t] <= 0 or (not has_post and (not alive_any or _wiped[t] > 30.0)):
-			over = true
-			winner = 1 - t
-			match_over.emit(winner)
+			finish(1 - t)
 			return
 
 func awards() -> Array:

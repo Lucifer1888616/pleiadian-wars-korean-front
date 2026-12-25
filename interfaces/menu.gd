@@ -3,6 +3,7 @@ extends Control
 ## Main menu, Instant Action setup, lore codex and settings.
 
 signal start_battle(config: Dictionary)
+signal start_mission(id: String)
 
 var _panel: PanelContainer
 var _box: VBoxContainer
@@ -53,6 +54,7 @@ func _clear() -> void:
 
 func show_main() -> void:
 	_clear()
+	Ui.button("CAMPAIGN — The Atomic Peninsula", show_campaign, _box, 360)
 	Ui.button("INSTANT ACTION — Conquest", show_setup, _box, 360)
 	Ui.button("CODEX", show_codex, _box, 360)
 	Ui.button("SETTINGS", show_settings, _box, 360)
@@ -70,6 +72,33 @@ func _option(label: String, items: Array, values: Array, current: Variant, on_pi
 			o.select(i)
 	o.item_selected.connect(func(i): on_pick.call(values[i]))
 	row.add_child(o)
+
+func show_campaign() -> void:
+	_clear()
+	_panel.position.y = 180
+	var act := Campaign.act()
+	Ui.label("ACT I — %s" % str(act.title).to_upper(), _box, 20, Color("#d8b05a"))
+	var done := Campaign.progress()
+	var list: Array = act.missions
+	for i in list.size():
+		var id: String = list[i].id
+		var mark := "✓ " if i < done else ""
+		var b := Ui.button("%s%d. %s" % [mark, i + 1, list[i].title], show_briefing.bind(id), _box, 420)
+		b.disabled = i > done
+	Ui.button("Back", show_main, _box)
+
+func show_briefing(id: String) -> void:
+	_clear()
+	_panel.position.y = 180
+	var m := Campaign.mission(id)
+	Ui.label(m.title, _box, 24, Color("#d8b05a"))
+	Ui.label(DB.maps[m.map].name, _box, 14)
+	var text := Ui.label(m.briefing, _box, 17)
+	text.custom_minimum_size.x = 460
+	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_option("Difficulty", ["Recruit", "Veteran", "Elite"], [0.6, 1.0, 1.7], choice.difficulty, func(v): choice.difficulty = v)
+	Ui.button("BEGIN MISSION", func(): start_mission.emit(id), _box)
+	Ui.button("Back", show_campaign, _box)
 
 func show_setup() -> void:
 	_clear()

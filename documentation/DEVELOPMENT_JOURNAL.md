@@ -122,3 +122,28 @@ Frame rate on a real GPU is still unmeasured. Map load rose from about 0.15 s to
 ### Still unrealistic
 Faces do not animate; corpses tumble rather than ragdoll; hair and cloth are rigid; vehicles of one type share
 a chassis; buildings are simpler than the infantry.
+
+## Entry 4 — 2026-12-25: Campaign Act I
+
+### Added
+The five Act I missions from the brief, a data-driven mission director (seven objective types), briefings,
+debriefs, subtitled dialogue, objective markers, sequential unlocking with saved progress, and covenant relays.
+
+### Fixed
+A bot put straight into a vehicle had no destination and raised a script error.
+
+### Verification
+339 headless checks, 0 failures on two consecutive runs: every mission driven objective by objective, objective
+locations reachable, both failure conditions, and the menu-to-debrief flow through the real UI.
+`tools/mission_probe.tscn` has a bot play each mission three times: 15 wins of 15, between 19 s and 5½ min.
+The probe says a mission can be won, not that it is fun or well paced. No person has played them.
+
+### Story decisions awaiting the author
+- Captain Ri Sun-hui, Sergeant Pak and Major Baek Ji-ho are invented (listed as game lore in the codex).
+- Khar'Zevan is the finale's opponent and withdraws to spare his guard, echoing Phobos in Vol. III.
+- Moshe Reed speaks from mission 4; the Pleiadians are only heard, since first contact is mission 6.
+- There is no voice acting and no cinematics; story is told in text.
+
+### Remaining
+Acts II–VI and the southern campaign; multiplayer and dedicated server; Galactic Conquest; other modes and maps;
+localisation; playtesting.

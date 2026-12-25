@@ -1,0 +1,425 @@
+{
+ "act": 1,
+ "title": "The Atomic Peninsula",
+ "missions": [
+  {
+   "id": "armistice",
+   "title": "The Unfinished Armistice",
+   "map": "kaesong",
+   "briefing": "Kaesong, 1957. Delegates from north and south are to meet at the old gate pavilion. Secure it, and keep it until they are away. No one is expecting a fight.",
+   "debrief": "The delegations are gone and the armistice is unsigned. Among the southern dead were soldiers carrying weapons no Korean factory has made.",
+   "allies": 11,
+   "enemies": 10,
+   "lives": 10,
+   "vehicles": false,
+   "posts": [
+    0,
+    0,
+    0,
+    -1,
+    1
+   ],
+   "focus": 2,
+   "objectives": [
+    {
+     "type": "reach",
+     "text": "Go to the gate pavilion",
+     "say_start": [
+      [
+       "Captain Ri Sun-hui",
+       "Quiet order today. We stand at the gate, the delegates talk, everyone goes home."
+      ],
+      [
+       "Sergeant Pak",
+       "Has that ever happened, Captain?"
+      ]
+     ],
+     "say_done": [],
+     "at": [
+      0,
+      -7
+     ],
+     "radius": 7
+    },
+    {
+     "type": "hold",
+     "text": "Hold the gate until the delegates are clear",
+     "say_start": [
+      [
+       "Sergeant Pak",
+       "Shots from the south road! They're coming for the pavilion!"
+      ],
+      [
+       "Captain Ri Sun-hui",
+       "Hold the gate. Do not let them take it."
+      ]
+     ],
+     "say_done": [
+      [
+       "Captain Ri Sun-hui",
+       "Delegates are through. Now push these men back."
+      ]
+     ],
+     "post": 2,
+     "seconds": 45
+    },
+    {
+     "type": "eliminate",
+     "text": "Drive off the attackers",
+     "say_start": [],
+     "say_done": [
+      [
+       "Sergeant Pak",
+       "Captain, look at this rifle. It's warm, and it hasn't been fired."
+      ]
+     ],
+     "count": 10
+    }
+   ]
+  },
+  {
+   "id": "signal",
+   "title": "The Signal Beneath Kaesong",
+   "map": "kaesong",
+   "briefing": "Radio posts around Kaesong report a steady pulse from the eastern research works. Southern troops reached the site first. Take it, and record the source.",
+   "debrief": "The recordings are not a code anyone knows. The pulse answers when spoken to.",
+   "allies": 15,
+   "enemies": 10,
+   "lives": 15,
+   "vehicles": true,
+   "posts": [
+    0,
+    -1,
+    0,
+    1,
+    1
+   ],
+   "focus": 3,
+   "objectives": [
+    {
+     "type": "capture",
+     "text": "Capture the Martian Excavation",
+     "say_start": [
+      [
+       "Captain Ri Sun-hui",
+       "Whatever is down there, the south wants it badly. Take the excavation."
+      ]
+     ],
+     "say_done": [],
+     "post": 3
+    },
+    {
+     "type": "scan",
+     "text": "Record the three pulse sources",
+     "say_start": [
+      [
+       "Sergeant Pak",
+       "The black stones are humming. I can feel it in my teeth."
+      ],
+      [
+       "Captain Ri Sun-hui",
+       "Stand by each source until the recorder has it."
+      ]
+     ],
+     "say_done": [
+      [
+       "Unknown signal",
+       "... the enclosure ... is not ... protection ..."
+      ],
+      [
+       "Sergeant Pak",
+       "Did the recorder just speak?"
+      ]
+     ],
+     "points": [
+      [
+       58,
+       15
+      ],
+      [
+       68,
+       26
+      ],
+      [
+       57,
+       29
+      ]
+     ],
+     "seconds": 4
+    },
+    {
+     "type": "hold",
+     "text": "Hold the excavation while the tapes leave",
+     "say_start": [],
+     "say_done": [
+      [
+       "Captain Ri Sun-hui",
+       "Tapes are on the road to Pyongyang."
+      ]
+     ],
+     "post": 3,
+     "seconds": 40
+    }
+   ]
+  },
+  {
+   "id": "saucer",
+   "title": "The Saucer Above Pyongyang",
+   "map": "pyongyang",
+   "briefing": "A disc-shaped craft has followed the tapes north. It circles the capital's eastern terminus. Bring it down and secure the landing pads.",
+   "debrief": "Its pilot wore southern insignia. Its machinery did not come from the south, or from anywhere on this Earth.",
+   "allies": 14,
+   "enemies": 11,
+   "lives": 14,
+   "vehicles": true,
+   "posts": [
+    0,
+    0,
+    0,
+    -1,
+    1
+   ],
+   "focus": 3,
+   "objectives": [
+    {
+     "type": "destroy",
+     "text": "Shoot down the saucer",
+     "say_start": [
+      [
+       "Sergeant Pak",
+       "There! Over the terminus. It isn't making any noise."
+      ],
+      [
+       "Captain Ri Sun-hui",
+       "Turrets, launchers, anything that reaches. Bring it down."
+      ]
+     ],
+     "say_done": [
+      [
+       "Sergeant Pak",
+       "It's down! It can be hit!"
+      ]
+     ],
+     "targets": [
+      {
+       "kind": "saucer",
+       "at": [
+        60,
+        -20
+       ],
+       "health": 2600
+      }
+     ]
+    },
+    {
+     "type": "capture",
+     "text": "Secure the Saucer Terminus",
+     "say_start": [],
+     "say_done": [
+      [
+       "Captain Ri Sun-hui",
+       "Charts in the wreck. Every line runs to Mount Paektu."
+      ]
+     ],
+     "post": 3
+    }
+   ]
+  },
+  {
+   "id": "paektu",
+   "title": "The Discovery at Mount Paektu",
+   "map": "paektu",
+   "briefing": "The captured charts point to the crater below Mount Paektu. A man calling himself a prophet of Min-Hapi asks to meet the expedition there.",
+   "debrief": "Beneath the ice lies a gateway older than any nation on the peninsula. Moshe Reed says the war over it began long before Earth was asked.",
+   "allies": 18,
+   "enemies": 11,
+   "lives": 18,
+   "vehicles": true,
+   "posts": [
+    0,
+    -1,
+    -1,
+    -1,
+    1
+   ],
+   "focus": 1,
+   "objectives": [
+    {
+     "type": "capture",
+     "text": "Take the Seven Star Temple",
+     "say_start": [
+      [
+       "Captain Ri Sun-hui",
+       "Temple first. It gives us the west shore."
+      ]
+     ],
+     "say_done": [],
+     "post": 1
+    },
+    {
+     "type": "scan",
+     "text": "Read the temple inscriptions",
+     "say_start": [],
+     "say_done": [
+      [
+       "Prophet Moshe Reed",
+       "Seven stars, and no throne among them. You read it well, Captain."
+      ],
+      [
+       "Sergeant Pak",
+       "Where did he come from?"
+      ]
+     ],
+     "points": [
+      [
+       -52,
+       -4
+      ],
+      [
+       -52,
+       12
+      ]
+     ],
+     "seconds": 4
+    },
+    {
+     "type": "capture",
+     "text": "Take the Emerald Watch",
+     "say_start": [
+      [
+       "Prophet Moshe Reed",
+       "What you guard arose from conditions, and so it can be undone by them. Come to the eastern stones."
+      ]
+     ],
+     "say_done": [],
+     "post": 3,
+     "focus": 3
+    },
+    {
+     "type": "hold",
+     "text": "Defend the crater lake as the gateway wakes",
+     "say_start": [
+      [
+       "Prophet Moshe Reed",
+       "Stand on the lake. Hold it, and do not mistake holding for owning."
+      ]
+     ],
+     "say_done": [
+      [
+       "Unknown signal",
+       "Peninsula received. We are the children of the Seven Stars. We are coming."
+      ]
+     ],
+     "post": 2,
+     "seconds": 60,
+     "focus": 2,
+     "capture_first": true
+    }
+   ]
+  },
+  {
+   "id": "covenant",
+   "title": "The Southern Obsidian Covenant",
+   "map": "kaesong",
+   "briefing": "A southern officer, Major Baek, has sent word: tonight the covenant with the Kharzathi is sealed at the excavation, by relays that will tie the peninsula to Mars.",
+   "debrief": "The relays are dead and Khar'Zevan has withdrawn, sparing what remained of his guard. The covenant is wounded, not broken. Overhead, seven new lights.",
+   "allies": 15,
+   "enemies": 14,
+   "lives": 18,
+   "vehicles": true,
+   "posts": [
+    0,
+    0,
+    -1,
+    1,
+    1
+   ],
+   "focus": 2,
+   "objectives": [
+    {
+     "type": "capture",
+     "text": "Retake the South Gate",
+     "say_start": [
+      [
+       "Major Baek Ji-ho",
+       "I swore to defend the Republic, not to hand it to something under the ground. Take the gate. I'll keep my company out of your way."
+      ]
+     ],
+     "say_done": [],
+     "post": 2
+    },
+    {
+     "type": "destroy",
+     "text": "Destroy the three covenant relays",
+     "say_start": [
+      [
+       "Captain Ri Sun-hui",
+       "Three relays. Launchers and grenades."
+      ]
+     ],
+     "say_done": [
+      [
+       "Major Baek Ji-ho",
+       "The Obsidian envoy is still there. Be careful. He fights for his men more than his priests."
+      ]
+     ],
+     "targets": [
+      {
+       "kind": "relay",
+       "at": [
+        58,
+        16
+       ],
+       "health": 1100
+      },
+      {
+       "kind": "relay",
+       "at": [
+        68,
+        27
+       ],
+       "health": 1100
+      },
+      {
+       "kind": "relay",
+       "at": [
+        56,
+        30
+       ],
+       "health": 1100
+      }
+     ],
+     "focus": 3
+    },
+    {
+     "type": "duel",
+     "text": "Confront General Khar'Zevan",
+     "say_start": [
+      [
+       "General Khar'Zevan",
+       "You have broken stones. Now show me what defends them."
+      ]
+     ],
+     "say_done": [
+      [
+       "General Khar'Zevan",
+       "Enough. I will not spend my guard on a priest's promise."
+      ],
+      [
+       "Captain Ri Sun-hui",
+       "Let him go. Today we let him go."
+      ]
+     ],
+     "hero": "khar_zevan",
+     "at": [
+      62,
+      22
+     ],
+     "withdraw": true,
+     "focus": 3,
+     "health": 1800
+    }
+   ]
+  }
+ ]
+}

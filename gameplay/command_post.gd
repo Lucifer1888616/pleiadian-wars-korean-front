@@ -14,6 +14,7 @@ var owner_team := -1
 var claimant := -1
 var meter := 0.0
 var contested := false
+var locked := false
 var present := [0, 0]
 var _holo: StandardMaterial3D
 var _ring: StandardMaterial3D
@@ -61,9 +62,17 @@ func _paint() -> void:
 func _process(delta: float) -> void:
 	_star.rotation.y += delta * 1.5
 
+func force_owner(t: int) -> void:
+	owner_team = t
+	claimant = t
+	meter = 1.0 if t >= 0 else 0.0
+	_paint()
+
 ## Advance capture state. Called by the match each physics tick.
 func tick(delta: float, north: int, south: int) -> void:
 	present = [north, south]
+	if locked:
+		return
 	contested = north > 0 and south > 0
 	if contested or (north == 0 and south == 0):
 		return

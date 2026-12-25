@@ -101,7 +101,7 @@ func _acquire() -> void:
 				candidates.append([d, e])
 	var anti_armor: bool = u.vehicle != null or "launcher" in u.class_data.weapons
 	for v in game.vehicles:
-		if v.alive and v.team != u.team and not v.is_empty():
+		if v.alive and v.team != u.team and (not v.is_empty() or v.kind == "relay"):
 			var d: float = u.global_position.distance_squared_to(v.global_position)
 			if d < reach * reach:
 				candidates.append([d * (0.4 if anti_armor else 2.0), v])
@@ -123,6 +123,8 @@ func _choose_post() -> void:
 	_offset = Vector3(randf_range(-5, 5), 0, randf_range(-5, 5))
 	var best := INF
 	for p in game.posts:
+		if p.locked and p.owner_team != u.team:
+			continue
 		var cost: float = u.global_position.distance_to(p.global_position) * randf_range(0.7, 1.5)
 		if p.owner_team == u.team:
 			if p.present[1 - u.team] > 0 or p.meter < 1.0:
@@ -131,6 +133,8 @@ func _choose_post() -> void:
 				cost = cost * 4.0 + 150.0
 		elif p.owner_team == -1:
 			cost *= 0.8
+		if p.index == game.focus[u.team]:
+			cost = cost * 0.25 - 20.0
 		if cost < best:
 			best = cost
 			post = p
@@ -141,7 +145,7 @@ func _infantry_choices() -> void:
 		goal_vehicle = null
 	if goal_vehicle == null and _likes_vehicles and not u.is_hero:
 		for v in game.vehicles:
-			if v.alive and v.team == u.team and v.driver() == null and u.global_position.distance_squared_to(v.global_position) < 400.0:
+			if v.alive and v.team == u.team and v.kind != "relay" and v.driver() == null and u.global_position.distance_squared_to(v.global_position) < 400.0:
 				if v.kind != "turret" or target != null:
 					goal_vehicle = v
 					break
@@ -232,6 +236,8 @@ func act(_delta: float) -> void:
 
 func _act_vehicle(move: Vector3) -> void:
 	var v := u.vehicle
+	if post == null:
+		_choose_post()
 	u.want_jump = false
 	u.crouch = false
 	if u.seat > 0 and v.driver() == null:

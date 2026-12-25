@@ -29,7 +29,7 @@ func setup(k: String, fid: String, t: int) -> void:
 	faction_id = fid
 	team = t
 	def = DB.vehicles[k]
-	title = DB.factions[fid].vehicles[k]
+	title = DB.factions[fid].vehicles.get(k, "Covenant Relay")
 	health = def.health
 	occupants.resize(int(def.seats))
 	collision_layer = 4
@@ -138,6 +138,13 @@ func _build(s: Vector3) -> void:
 			Meshes.instance(rim.commit(), _rotor)
 			Meshes.instance(Meshes.build(disc.slice(4), "glow"), _rotor)
 			barrel = [["cyl", Vector3(0, -0.1, -2.4), Vector3(0.14, 1.8, 6), d, Vector3(90, 0, 0)]]
+		"relay":
+			turret_y = 2.6
+			hull = [["cyl", Vector3(0, 0.3, 0), Vector3(0.9, 0.6, 8), d, Vector3.ZERO, "metal"], ["box", Vector3(0, 1.7, 0), Vector3(0.6, 2.4, 0.6), Color("#14101c")],
+				["ball", Vector3(0, 3.35, 0), Vector3(0.42, 0.42, 0), g, Vector3.ZERO, "glow"]]
+			for i in 3:
+				hull.append(["box", Vector3(0, 1.0 + i * 0.7, 0), Vector3(0.68, 0.08, 0.68), g, Vector3.ZERO, "glow"])
+			barrel = []
 		"turret":
 			turret_y = 1.2
 			hull = [["cyl", Vector3(0, 0.35, 0), Vector3(1.0, 0.7, 8), d], ["cyl", Vector3(0, 0.9, 0), Vector3(0.45, 0.5, 8), v]]
@@ -153,11 +160,12 @@ func _build(s: Vector3) -> void:
 	_barrel = Node3D.new()
 	_barrel.position.y = 0.3
 	_turret.add_child(_barrel)
-	Meshes.instance(Meshes.build(barrel, "metal"), _barrel)
+	if barrel:
+		Meshes.instance(Meshes.build(barrel, "metal"), _barrel)
 
 ## Per-faction ornament, so hulls sharing a chassis still read apart.
 func _livery(look: String, hull: Array, top: Array, c: Dictionary) -> void:
-	if kind == "turret":
+	if kind in ["turret", "relay"]:
 		return
 	var a := Color(c.accent)
 	var g := Color(c.glow)
@@ -320,7 +328,7 @@ func _shoot(o: Soldier, slot: int, gun: Dictionary) -> void:
 
 ## The driver's `move` is in world space; hulls steer toward it.
 func _drive(d: Soldier, delta: float) -> void:
-	if kind == "turret":
+	if kind == "turret" or kind == "relay":
 		return
 	var want := Vector3.ZERO
 	if d:

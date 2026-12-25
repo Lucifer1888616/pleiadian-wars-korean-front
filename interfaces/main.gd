@@ -7,6 +7,7 @@ var pc: PlayerController
 var hud: Hud
 var spawn: SpawnScreen
 var pause_panel: PanelContainer
+var debrief: PanelContainer
 var layer := CanvasLayer.new()
 
 func _ready() -> void:
@@ -17,17 +18,23 @@ func _ready() -> void:
 func show_menu() -> void:
 	get_tree().paused = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	for n in [game, hud, spawn, pause_panel]:
+	_clear_battle()
+	menu = Menu.new()
+	menu.start_battle.connect(start_battle)
+	menu.start_mission.connect(func(id): start_battle(Campaign.config(id, menu.choice.difficulty)))
+	layer.add_child(menu)
+	Sfx.play_music("menu")
+
+func _clear_battle() -> void:
+	get_tree().paused = false
+	for n in [game, hud, spawn, pause_panel, debrief]:
 		if n:
 			n.queue_free()
+	debrief = null
 	game = null
 	hud = null
 	spawn = null
 	pause_panel = null
-	menu = Menu.new()
-	menu.start_battle.connect(start_battle)
-	layer.add_child(menu)
-	Sfx.play_music("menu")
 
 func start_battle(config: Dictionary) -> void:
 	if menu:
@@ -49,8 +56,47 @@ func start_battle(config: Dictionary) -> void:
 	spawn.visible = false
 	layer.add_child(spawn)
 	spawn.deploy_requested.connect(_on_deploy)
-	game.match_over.connect(func(_w): Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; spawn.visible = false; pc.enabled = false)
+	game.match_over.connect(_on_match_over)
 	Sfx.play_music("north" if int(game.config.player_team) == 0 else "south")
+
+func _on_match_over(winner: int) -> void:
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	spawn.visible = false
+	pc.enabled = false
+	if game.director:
+		_show_debrief(winner == 0)
+
+func _show_debrief(won: bool) -> void:
+	var id: String = game.config.mission
+	var difficulty: float = game.config.difficulty
+	var m := Campaign.mission(id)
+	if won:
+		Campaign.complete(id)
+	debrief = PanelContainer.new()
+	debrief.theme = Ui.theme()
+	debrief.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	debrief.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	debrief.grow_vertical = Control.GROW_DIRECTION_BOTH
+	layer.add_child(debrief)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 10)
+	debrief.add_child(box)
+	Ui.label("MISSION COMPLETE" if won else "MISSION FAILED", box, 28, Color("#d8b05a"))
+	Ui.label(m.title, box, 18)
+	var text := Ui.label(m.debrief if won else game.director.failure, box, 16)
+	text.custom_minimum_size.x = 480
+	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var next := Campaign.next_after(id)
+	var replay := func():
+		var target := next if won and next != "" else id
+		_clear_battle()
+		start_battle(Campaign.config(target, difficulty))
+	if won and next == "":
+		Ui.label("End of Act I.", box, 16, Color("#d8b05a"))
+	else:
+		Ui.button("Next mission" if won else "Try again", replay, box)
+	Ui.button("Main menu", show_menu, box)
+	Ui.focus_first.call_deferred(box)
 
 func _on_deploy(post: CommandPost, data: Dictionary, hero: bool) -> void:
 	if game.deploy(game.player, post, data, hero):
