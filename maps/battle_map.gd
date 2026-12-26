@@ -45,7 +45,8 @@ func build(d: Dictionary) -> void:
 	_statics = null
 	_horizon()
 	if theme.get("snow", false) and DisplayServer.get_name() != "headless":
-		_snowfall()
+		if not DB.abstract():   # the ink lines would turn flakes into specks
+			_snowfall()
 	nav.build(size, blockers, 0.6)
 	vehicle_nav.build(size, blockers, 2.4)
 	_find_cover_points()
