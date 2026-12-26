@@ -642,8 +642,6 @@ static func _headgear(g: Geo, helmet: String, class_id: String, u: Color, a: Col
 				g.tube("paint", [[Vector3(0, 1.744, 0.012), 0.156, 0.176, shell.darkened(0.25), head], [Vector3(0, 1.766, 0.01), 0.139, 0.155, shell, head],
 					[Vector3(0, 1.822, 0.008), 0.132, 0.146, shell, head], [Vector3(0, 1.872, 0.008), 0.108, 0.12, shell, head], [Vector3(0, 1.900, 0.008), 0.062, 0.07, shell, head], [Vector3(0, 1.910, 0.008), 0.01, 0.01, shell, head]], 22)
 				g.tube("cloth", [[Vector3(0, 1.780, 0.009), 0.14, 0.156, u.darkened(0.35), head], [Vector3(0, 1.800, 0.009), 0.138, 0.153, u.darkened(0.35), head]], 22)
-				for px in [-0.099, 0.099]:
-					g.box("leather", Vector3(px * 0.97, 1.687, -0.038), Vector3(0.005, 0.13, 0.014), Color("#3a2416"), Basis(Vector3.BACK, px * 2.5), 0.0, head)
 			_star(g, Vector3(0, 1.837, -0.146), 0.024, Color("#d81818") if t != Color("#9b7bd4") else t)
 		"crest":
 			if class_id not in ["heavy", "special"]:

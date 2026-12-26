@@ -85,7 +85,7 @@ static func _meshes_for(k: String, fid: String) -> Dictionary:
 		var parts := VehicleModels.build(k, str(f.get("look", "")), f.colors)
 		var out := {"turret_y": parts.turret_y, "legs": []}
 		for piece in ["hull", "rotor", "top", "barrel"]:
-			out[piece] = Meshes.build(parts[piece], "metal" if piece == "barrel" else "paint") if parts[piece] else null
+			out[piece] = Meshes.build(parts[piece], "metal" if piece == "barrel" else "paint", 1.3 if piece == "hull" and k == "tank" else 0.0) if parts[piece] else null
 		for spec in parts.legs:
 			out.legs.append({"at": spec.at, "mesh": Meshes.build(spec.parts, "paint")})
 		_models[id] = out

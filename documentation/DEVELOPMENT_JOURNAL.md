@@ -366,3 +366,14 @@ Collision footprints are unchanged apart from the two new colossi, so mission ro
   meshes are built during loading.
 
 Cost (software GL, Kaesong, 64 bots): about 20% more triangles, 7–10% longer frames. Not measured on a real GPU.
+
+## Entry 18 — 2026-12-26: a Mercenaries (PS2, 2005) look
+
+Original art aiming at that game's manner; none of its assets are used, and it was matched from memory, not
+against screenshots.
+
+- Character atlas repainted at 1024x2048: painted folds, pockets, seams, sweat and mud; faces with shaded
+  sockets, lids, nose and mouth aligned to the head geometry.
+- Harder sun with less fill, and a war-film grade with a soft bloom in the PS2 filter.
+- Tanks (KPA, ROK) carry side plates with a star and a number, and road mud low on the hull.
+- Removed the helmet straps that showed as black sticks.

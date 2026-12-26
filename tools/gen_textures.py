@@ -221,225 +221,318 @@ print("textures written")
 # ------------------------------------------------------ PS2-style painted maps
 # Character atlas: mid grey (128) leaves the vertex colour unchanged, darker
 # paint shades it and lighter paint highlights it (a 2x modulate, as on PS2).
+# Everything is painted with soft light and shadow, so that folds, pockets and
+# features read on very simple geometry. Coordinates are on a 512 x 1024 sheet
+# and painted at twice that.
 from PIL import ImageFilter
-ATLAS = Image.new("RGB", (512, 512), (128, 128, 128))
 
-def region(x, y, size, base=128, grain=7):
-    a = np.full((size, size), base, float) + (rng.random((size, size)) - 0.5) * grain * 2
-    return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), "L")
+def noise_field(n, cells):
+    a = (rng.random((cells, cells)) * 255).astype(np.uint8)
+    return np.asarray(Image.fromarray(a).resize((n, n), Image.BICUBIC), float) / 255.0 - 0.5
 
-def shade(img, top=1.14, bottom=0.82, sides=0.12):
-    """Baked light: brighter above, darker below and under the arms."""
-    a = np.asarray(img, float)
-    h, w = a.shape
-    a *= np.linspace(top, bottom, h)[:, None]
-    u = np.arange(w) / w
-    a *= 1.0 - sides * (np.cos(u * 4 * np.pi) * 0.5 + 0.5)
-    return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), "L")
+class Cell:
+    """A square of the atlas: `v` is brightness around 128, `tint` adds colour."""
+    def __init__(self, size):
+        self.n = size * 2
+        self.s = self.n / 256.0        # painting units: a cell is 256 across
+        self.v = np.full((self.n, self.n), 128.0)
+        self.tint = np.zeros((self.n, self.n, 3))
+        self.y, self.x = np.mgrid[0:self.n, 0:self.n] / self.s
 
-def folds(d, size, count, vertical=False):
-    for _ in range(count):
-        x, y = random.randrange(size), random.randrange(size)
-        length = random.randint(size // 8, size // 3)
-        for off, tone in ((0, 88), (3, 172)):
-            if vertical:
-                d.line([(x + off, y), (x + off + random.randint(-6, 6), y + length)], fill=tone, width=3)
-            else:
-                d.line([(x, y + off), (x + length, y + off + random.randint(-6, 6))], fill=tone, width=3)
+    def blob(self, cx, cy, rx, ry, amount, hard=1.0, angle=0.0):
+        """A soft patch of light (amount > 0) or shade."""
+        c, s = np.cos(angle), np.sin(angle)
+        dx, dy = self.x - cx, self.y - cy
+        u, w = dx * c + dy * s, -dx * s + dy * c
+        self.v += amount * np.exp(-((u / rx) ** 2 + (w / ry) ** 2) ** hard)
 
-def soften(img, r=1.0):
-    return img.filter(ImageFilter.GaussianBlur(r))
+    def colour(self, cx, cy, rx, ry, rgb, hard=1.0):
+        k = np.exp(-(((self.x - cx) / rx) ** 2 + ((self.y - cy) / ry) ** 2) ** hard)
+        self.tint += k[:, :, None] * np.array(rgb, float)
+
+    def stroke(self, pts, width, amount, blur=1.0, taper=False):
+        m = Image.new("L", (self.n, self.n), 0)
+        d = ImageDraw.Draw(m)
+        q = [(x * self.s, y * self.s) for x, y in pts]
+        for k in range(len(q) - 1):
+            w = width
+            if taper:
+                w = width * (1.0 - abs((k + 0.5) / (len(q) - 1) - 0.5) * 1.5)
+            d.line([q[k], q[k + 1]], fill=255, width=max(int(w * self.s), 1))
+        m = m.filter(ImageFilter.GaussianBlur(blur * self.s))
+        self.v += np.asarray(m, float) / 255.0 * amount
+
+    def fold(self, x0, y0, x1, y1, width=7.0, depth=34.0, bend=8.0):
+        """One crease: a shadow with a lit ridge above it."""
+        width, depth = width * 1.2, depth * 1.75
+        nx, ny = y0 - y1, x1 - x0
+        length = max((nx * nx + ny * ny) ** 0.5, 1.0)
+        nx, ny = nx / length, ny / length
+        if ny < 0:
+            nx, ny = -nx, -ny
+        mid = ((x0 + x1) / 2 + nx * bend, (y0 + y1) / 2 + ny * bend)
+        pts = [(x0, y0), ((x0 + mid[0]) / 2 + nx * bend * 0.3, (y0 + mid[1]) / 2 + ny * bend * 0.3), mid,
+               ((x1 + mid[0]) / 2 + nx * bend * 0.3, (y1 + mid[1]) / 2 + ny * bend * 0.3), (x1, y1)]
+        self.stroke(pts, width, -depth, width * 0.35, True)
+        self.stroke([(x - nx * width, y - ny * width) for x, y in pts], width, depth * 0.75, width * 0.4, True)
+
+    def seam(self, pts, stitch=True):
+        self.stroke(pts, 2.2, -52, 0.5)
+        self.stroke([(x + 2.6, y + 2.0) for x, y in pts], 1.6, 24, 0.5)
+        if stitch:
+            for k in range(len(pts) - 1):
+                (x0, y0), (x1, y1) = pts[k], pts[k + 1]
+                steps = int(((x1 - x0) ** 2 + (y1 - y0) ** 2) ** 0.5 // 7)
+                for t in range(steps):
+                    a, b = t / max(steps, 1), (t + 0.5) / max(steps, 1)
+                    self.stroke([(x0 + (x1 - x0) * a - 3, y0 + (y1 - y0) * a), (x0 + (x1 - x0) * b - 3, y0 + (y1 - y0) * b)], 1.0, 34, 0.3)
+
+    def pocket(self, x, y, w, h, button=True):
+        """A flapped pocket standing proud of the cloth."""
+        self.blob(x + w / 2 + 3, y + h + 4, w * 0.55, 7, -48, 2.0)          # its shadow below
+        inside = (self.x > x) & (self.x < x + w) & (self.y > y) & (self.y < y + h)
+        self.v[inside] += 9 - 18 * ((self.y[inside] - y) / h)
+        self.seam([(x, y), (x, y + h), (x + w, y + h), (x + w, y)])
+        self.stroke([(x - 2, y), (x + w + 2, y)], 3.0, 40, 0.6)             # lit flap edge
+        flap = [(x - 2, y + 2), (x - 2, y + h * 0.28), (x + w / 2, y + h * 0.4), (x + w + 2, y + h * 0.28), (x + w + 2, y + 2)]
+        self.stroke([(px, py + 4) for px, py in flap[1:4]], 6.0, -42, 2.0)
+        self.stroke(flap, 2.0, -50, 0.4)
+        if button:
+            self.blob(x + w / 2, y + h * 0.27 + 2, 5, 5, -60, 2.0)
+            self.blob(x + w / 2 - 1, y + h * 0.27, 3.4, 3.4, 70, 2.0)
+
+    def wear(self, amount, grain=5.0, mud=0.0, mud_from=0.55):
+        self.v *= 1.0 + noise_field(self.n, 7) * amount + noise_field(self.n, 23) * amount * 0.8 + noise_field(self.n, 70) * amount * 0.35
+        self.v += (rng.random((self.n, self.n)) - 0.5) * grain
+        rgb = np.clip(self.v[:, :, None] + self.tint, 0, 255)
+        if mud:
+            low = np.clip((self.y / 256.0 - mud_from) / (1.0 - mud_from), 0, 1)
+            low = low * np.clip(noise_field(self.n, 14) * 2.2 + 0.75, 0, 1) * mud
+            rgb = rgb * (1 - low[:, :, None]) + np.array([150.0, 116, 82]) * low[:, :, None]
+        return Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8), "RGB")
+
+    def light(self, top=1.14, bottom=0.82, sides=0.12):
+        self.v *= np.linspace(top, bottom, self.n)[:, None]
+        self.v *= 1.0 - sides * (np.cos(self.x / 256.0 * 4 * np.pi) * 0.5 + 0.5)
+
+ATLAS = Image.new("RGB", (1024, 2048), (128, 128, 128))
 
 def put(img, x, y):
-    ATLAS.paste(img.convert("RGB"), (x, y))
+    ATLAS.paste(img, (x * 2, y * 2))
 
-# torso: u = 0.75 is the chest, u = 0.25 the back
-t = region(0, 0, 128); d = ImageDraw.Draw(t)
-folds(d, 128, 16)
-t = soften(t, 1.6); d = ImageDraw.Draw(t)
-for x in (0, 32, 64, 127):
-    d.line([(x, 0), (x, 128)], fill=80, width=2)
-d.line([(96, 0), (96, 128)], fill=76, width=2); d.line([(99, 0), (99, 128)], fill=168, width=2)
-for y in range(16, 110, 18):
-    d.ellipse([93, y, 99, y + 6], fill=164, outline=70)
-for x in (70, 106):
-    d.rectangle([x, 34, x + 18, 60], outline=72, width=2)
-    d.polygon([(x - 1, 34), (x + 19, 34), (x + 9, 44)], fill=104, outline=64)
-    d.ellipse([x + 7, 38, x + 11, 42], fill=196)
-d.line([(86, 0), (96, 11), (106, 0)], fill=92, width=2)
-d.rectangle([0, 112, 128, 120], fill=92)
-put(shade(t), 256, 0)
+# torso: u = 0.75 (x 192) is the chest, u = 0.25 (x 64) the back
+c = Cell(128)
+for x, side in ((150, 1), (234, -1)):            # creases drawn from the armpits
+    c.fold(x - side * 14, 56, x + side * 26, 112, 9, 30, -side * 8)
+    c.fold(x - side * 18, 92, x + side * 30, 134, 7, 24, -side * 6)
+for x0, y0, x1, y1 in ((150, 176, 196, 190), (196, 168, 244, 184), (160, 200, 232, 206), (20, 150, 92, 166), (48, 186, 128, 178), (8, 80, 50, 120), (84, 70, 120, 118)):
+    c.fold(x0, y0, x1, y1, 8, 30, 7)
+for x in (2, 66, 130, 254):
+    c.seam([(x, 4), (x + 1, 216)])
+c.seam([(10, 46), (64, 58), (120, 46)])          # back yoke
+c.seam([(186, 6), (186, 216)]); c.seam([(201, 6), (201, 216)])
+for y in range(40, 205, 34):
+    c.blob(195, y + 2, 5, 5, -55, 2.0); c.blob(194, y, 3.4, 3.4, 62, 2.0)
+c.pocket(140, 62, 36, 46); c.pocket(208, 62, 36, 46)
+for side in (-1, 1):                             # collar points
+    pts = [(192 + side * 3, 24), (192 + side * 34, 6), (192 + side * 30, 36), (192 + side * 6, 24)]
+    c.stroke([(x, y + 7) for x, y in pts], 8, -46, 2.5); c.stroke(pts, 3, 46, 0.6); c.seam(pts, False)
+c.stroke([(0, 218), (256, 218)], 22, -44, 1.0)   # belt
+c.stroke([(0, 208), (256, 208)], 3, 44, 0.6); c.stroke([(0, 232), (256, 232)], 8, -40, 3)
+for x in (20, 84, 150, 232):
+    c.pocket(x, 206, 12, 28, False)
+c.blob(64, 90, 34, 40, -20); c.blob(192, 30, 20, 16, -18)    # sweat
+c.colour(60, 200, 60, 30, (10, 2, -10)); c.colour(200, 195, 50, 26, (10, 2, -10))
+c.light()
+put(c.wear(0.13, 4, mud=0.22, mud_from=0.7), 256, 0)
 
-# trousers
-t = region(0, 0, 128); d = ImageDraw.Draw(t)
-folds(d, 128, 14); folds(d, 128, 8, True)
-t = soften(t, 1.4); d = ImageDraw.Draw(t)
-for x in (0, 64, 127):
-    d.line([(x, 0), (x, 128)], fill=82, width=2)
-for y in (58, 66, 74):
-    d.arc([84, y - 5, 108, y + 5], 20, 160, fill=104, width=2)
-d.rectangle([4, 26, 24, 54], outline=70, width=2); d.line([(4, 34), (24, 34)], fill=66, width=2)
-d.rectangle([0, 110, 128, 128], fill=100)
-put(shade(t, 1.1, 0.8, 0.1), 384, 0)
+# trousers: hips at the top, boots at the bottom
+c = Cell(128)
+for x in (2, 130, 254):
+    c.seam([(x, 2), (x, 254)])
+c.seam([(196, 2), (190, 60), (198, 100)])
+for k in range(4):                               # creases at the hip
+    c.fold(150 + k * 8, 14 + k * 17, 236 - k * 6, 40 + k * 15, 7, 30, 8)
+    c.fold(30 + k * 6, 22 + k * 15, 104 - k * 4, 30 + k * 18, 7, 22, 6)
+for y, depth in ((108, 26), (124, 40), (137, 34), (150, 24)):     # behind and across the knee
+    c.fold(30, y, 108, y + 5, 7, depth, 6)
+    c.fold(160, y + 3, 232, y - 2, 6, depth * 0.7, 5)
+c.blob(192, 130, 26, 26, 34); c.blob(192, 162, 26, 12, -30)
+for k, y in enumerate((196, 210, 224)):          # cloth bunched over the boot
+    c.fold(6, y, 122, y + (k % 2) * 10 - 4, 8, 40, 10)
+    c.fold(134, y + 6, 250, y - (k % 2) * 6, 8, 40, 10)
+c.pocket(14, 62, 46, 54); c.pocket(196, 76, 40, 44, False)
+c.stroke([(0, 244), (256, 244)], 14, -30, 2)
+c.colour(192, 134, 36, 30, (14, 4, -12))
+c.light(1.1, 0.8, 0.1)
+put(c.wear(0.14, 4, mud=0.55), 384, 0)
 
-# sleeve with elbow creases and a cuff
-t = region(0, 0, 128); d = ImageDraw.Draw(t)
-folds(d, 128, 9)
-for y in (56, 63, 70, 77):
-    d.line([(random.randint(0, 30), y), (random.randint(80, 128), y + random.randint(-7, 7))], fill=82, width=3)
-    d.line([(random.randint(0, 30), y + 3), (random.randint(80, 128), y + 3)], fill=170, width=2)
-t = soften(t, 1.3); d = ImageDraw.Draw(t)
-d.line([(32, 0), (32, 128)], fill=78, width=2)
-d.rectangle([0, 106, 128, 128], fill=108); d.line([(0, 106), (128, 106)], fill=58, width=3)
-d.ellipse([60, 114, 68, 122], fill=190, outline=60)
-put(shade(t, 1.1, 0.86), 256, 128)
+# sleeve: shoulder at the top, cuff at the bottom
+c = Cell(128)
+c.seam([(2, 2), (2, 214)]); c.seam([(66, 2), (66, 214)]); c.seam([(4, 26), (64, 34), (128, 26), (192, 34), (252, 26)])
+for y, depth in ((100, 26), (116, 44), (130, 48), (145, 34), (158, 22)):
+    a = random.randint(0, 40)
+    c.fold(a, y + random.randint(-8, 8), a + random.randint(100, 150), y + random.randint(-8, 8), 7, depth, 7)
+    c.fold(a + 130, y + random.randint(-8, 8), a + 210, y + random.randint(-8, 8), 6, depth * 0.8, 6)
+for k in range(3):
+    c.fold(20 + k * 70, 44 + k * 8, 90 + k * 70, 66 - k * 6, 8, 26, 8)
+c.pocket(172, 44, 34, 40, False)                 # shoulder patch
+c.colour(189, 62, 14, 16, (46, -20, -24), 3.0); c.blob(189, 62, 7, 7, 55, 3.0)
+c.stroke([(0, 232), (256, 232)], 34, 8, 1); c.seam([(0, 214), (256, 214)]); c.seam([(0, 248), (256, 248)])
+c.stroke([(0, 210), (256, 210)], 5, -46, 2)
+c.blob(96, 232, 5, 5, -50, 2.0); c.blob(95, 230, 3.4, 3.4, 60, 2.0)
+c.light(1.1, 0.86, 0.1)
+put(c.wear(0.13, 4, mud=0.25, mud_from=0.7), 256, 128)
 
-# boot leather: laces, stitching, scuffs
-t = region(0, 0, 128, 124, 12); d = ImageDraw.Draw(t)
-for y in range(12, 96, 11):
-    d.line([(84, y), (108, y + 8)], fill=196, width=3); d.line([(108, y), (84, y + 8)], fill=60, width=3)
-for y in (6, 98, 116):
-    for x in range(0, 128, 8):
-        d.line([(x, y), (x + 4, y)], fill=185, width=2)
-for _ in range(60):
-    x, y = random.randrange(128), random.randrange(80, 128)
-    d.line([(x, y), (x + random.randint(2, 8), y + random.randint(-2, 2))], fill=178)
-put(shade(soften(t, 0.6), 1.2, 0.8), 384, 128)
-
-# metal: scratches, rivets, a painted highlight
-t = region(0, 0, 128, 128, 9); d = ImageDraw.Draw(t)
-for _ in range(70):
-    x, y = random.randrange(128), random.randrange(128)
-    d.line([(x, y), (x + random.randint(-14, 14), y + random.randint(-3, 3))], fill=random.choice((88, 190)))
-for x in range(10, 128, 27):
-    for y in (8, 118):
-        d.ellipse([x, y, x + 6, y + 6], fill=200, outline=70)
-a = np.asarray(t, float) * (0.82 + 0.45 * np.exp(-((np.arange(128) - 40) / 26.0) ** 2))[:, None]
-put(Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), "L"), 0, 256)
-
-t = region(0, 0, 128, 128, 16); d = ImageDraw.Draw(t); folds(d, 128, 14)
-put(shade(soften(t, 1.2)), 128, 256)
-
-t = region(0, 0, 128, 118, 10); d = ImageDraw.Draw(t)
-for row in range(0, 136, 12):
-    for x in range((row // 12 % 2) * 7 - 7, 135, 14):
-        d.ellipse([x, row, x + 14, row + 14], fill=random.randint(124, 160), outline=66)
-        d.arc([x + 3, row + 2, x + 11, row + 9], 200, 340, fill=196)
-put(shade(soften(t, 0.6), 1.15, 0.85), 256, 256)
-
-t = region(0, 0, 128, 128, 8); d = ImageDraw.Draw(t)
-for _ in range(240):
-    x = random.randrange(128); y = random.randrange(128)
-    d.line([(x, y), (x + random.randint(-5, 5), y + random.randint(12, 34))], fill=random.choice((84, 100, 165, 196)))
-put(shade(soften(t, 0.5), 1.18, 0.8), 384, 256)
-
-# pouch with flap and stud
-t = region(0, 0, 128, 128, 10); d = ImageDraw.Draw(t)
-d.rectangle([4, 4, 123, 123], outline=70, width=5)
-d.polygon([(4, 4), (123, 4), (123, 48), (64, 62), (4, 48)], fill=146, outline=60)
-d.line([(8, 52), (64, 67), (120, 52)], fill=80, width=4)
-d.ellipse([54, 40, 74, 60], fill=205, outline=58, width=3)
-put(shade(soften(t, 0.8), 1.15, 0.8, 0.0), 0, 384)
-
-# armour plate: panel lines, edge highlights, wear
-t = region(0, 0, 128, 128, 7); d = ImageDraw.Draw(t)
-for y in (30, 76, 108):
-    d.line([(0, y), (128, y)], fill=68, width=3); d.line([(0, y + 3), (128, y + 3)], fill=188, width=2)
-for x in (8, 72, 96, 120):
-    d.line([(x, 30), (x, 76)], fill=76, width=2)
-for _ in range(50):
-    x, y = random.randrange(128), random.randrange(128)
-    d.point((x, y), fill=210); d.point((x + 1, y), fill=190)
-put(shade(soften(t, 0.5), 1.25, 0.8, 0.14), 128, 384)
-
-t = region(0, 0, 128, 128, 3)
-put(t, 256, 384)
-t = region(0, 0, 128, 128, 6); d = ImageDraw.Draw(t)
+# boot leather: tongue, laces, welt, polish and scuffs
+c = Cell(128)
+c.stroke([(192, 8), (192, 190)], 50, -18, 4)
+c.seam([(166, 4), (170, 196)]); c.seam([(218, 4), (214, 196)])
+for y in range(24, 188, 22):
+    c.stroke([(172, y), (212, y + 14)], 4, 58, 0.7); c.stroke([(212, y), (172, y + 14)], 4, 40, 0.7)
+    for x in (170, 214):
+        c.blob(x, y, 4, 4, -60, 2.0); c.blob(x - 1, y - 1, 2, 2, 80, 2.0)
+c.fold(20, 130, 120, 138, 8, 38, 8); c.fold(30, 152, 110, 150, 6, 30, 6); c.fold(150, 196, 240, 196, 7, 34, 8)
+c.seam([(0, 198), (256, 198)]); c.seam([(0, 232), (256, 232)])
+c.blob(192, 214, 34, 18, 46); c.blob(64, 40, 30, 50, 22)
 for _ in range(90):
-    x = random.randrange(128); y = random.randrange(128)
-    d.line([(x, y), (x + random.randint(-2, 2), y + random.randint(20, 60))], fill=random.choice((90, 104, 158, 172)), width=2)
-put(soften(t, 0.7), 384, 384)
+    x, y = random.random() * 256, 180 + random.random() * 76
+    c.stroke([(x, y), (x + random.uniform(3, 14), y + random.uniform(-3, 3))], 1.2, random.choice((40, 60, -30)), 0.3)
+c.light(1.2, 0.8)
+put(c.wear(0.24, 6, mud=0.65), 384, 128)
 
-# faces: front of the head is at u = 0.75; v runs from the crown (0) to the chin (1)
-def face(brow=5, lash=3, lips=1.0, stubble=14, age=0, moustache=False, scar=False, jaw=22, eye_h=11):
-    t = region(0, 0, 256, 128, 5); d = ImageDraw.Draw(t)
-    cx = 192
-    for ex in (cx - 17, cx + 17):
-        d.ellipse([ex - 15, 104, ex + 15, 140], fill=108)                 # socket
-    t = soften(t, 5); d = ImageDraw.Draw(t)
-    for ex in (cx - 17, cx + 17):
-        top = 122 - eye_h // 2
-        d.line([(ex - 13, 108), (ex, 102 + (brow < 4) * -2), (ex + 12, 107)], fill=44, width=brow)
-        d.ellipse([ex - 9, top, ex + 9, top + eye_h], fill=188)
-        d.line([(ex - 10, top + 2), (ex, top - 2), (ex + 10, top + 2)], fill=40, width=lash)
-        d.ellipse([ex - 4, top, ex + 4, top + eye_h - 1], fill=34)
-        d.point((ex - 1, top + 3), fill=235)
-        d.arc([ex - 11, top - 5, ex + 11, top + eye_h + 6], 30, 150, fill=100, width=2)
-    d.line([(cx - 3, 112), (cx - 4, 148)], fill=104, width=3)
-    d.line([(cx + 3, 112), (cx + 3, 146)], fill=162, width=3)
-    d.arc([cx - 11, 140, cx + 11, 158], 20, 160, fill=86, width=3)
+# gunmetal and plate: a broad highlight, worn bright edges, pitting
+c = Cell(128)
+c.blob(128, 80, 400, 34, 46); c.blob(128, 168, 400, 40, -30)
+for y in (14, 236):
+    c.seam([(0, y), (256, y)], False)
+    for x in range(20, 256, 54):
+        c.blob(x + 2, y + 2, 6, 6, -50, 2.0); c.blob(x, y, 4, 4, 68, 2.0)
+for _ in range(110):
+    x, y = random.random() * 256, random.random() * 256
+    c.stroke([(x, y), (x + random.uniform(-22, 22), y + random.uniform(-4, 4))], 1.0, random.choice((-40, 50, 70)), 0.25)
+put(c.wear(0.26, 9), 0, 256)
+
+# canvas: deep soft creases
+c = Cell(128)
+for _ in range(16):
+    x, y = random.random() * 200, random.random() * 240
+    c.fold(x, y, x + random.uniform(40, 90), y + random.uniform(-18, 18), 9, random.uniform(22, 38), 8)
+c.seam([(0, 40), (256, 40)]); c.seam([(0, 214), (256, 214)])
+c.light()
+put(c.wear(0.22, 7, mud=0.2), 128, 256)
+
+# scales
+c = Cell(128)
+for row in range(0, 270, 20):
+    for x in range((row // 20 % 2) * 11 - 11, 270, 23):
+        t = random.uniform(-16, 16)
+        c.blob(x, row + 8, 12, 11, -34, 3.0); c.blob(x, row, 10, 9, 30 + t, 3.0); c.blob(x - 2, row - 3, 5, 4, 26)
+c.light(1.15, 0.85)
+put(c.wear(0.24, 6), 256, 256)
+
+# hair: strands with a band of shine
+c = Cell(128)
+for _ in range(420):
+    x, y = random.random() * 256, random.random() * 250 - 30
+    c.stroke([(x, y), (x + random.uniform(-7, 7), y + random.uniform(30, 74))], random.uniform(1.2, 2.6), random.choice((-38, -26, 22, 36)), 0.4)
+c.blob(128, 66, 400, 24, 34)
+c.light(1.18, 0.8)
+put(c.wear(0.14, 4), 384, 256)
+
+# pouch: a single big flapped pocket
+c = Cell(128)
+c.pocket(14, 18, 228, 214)
+c.blob(128, 176, 90, 44, 26)
+c.fold(40, 190, 216, 196, 9, 30, 8)
+c.seam([(4, 4), (252, 4), (252, 252), (4, 252), (4, 4)], False)
+c.light(1.15, 0.8, 0.0)
+put(c.wear(0.22, 7, mud=0.25, mud_from=0.6), 0, 384)
+
+# armour plate: raised panels, edge highlights, chipped paint
+c = Cell(128)
+for y in (58, 152, 216):
+    c.stroke([(0, y), (256, y)], 5, -54, 0.6); c.stroke([(0, y + 6), (256, y + 6)], 3, 54, 0.6); c.blob(128, y - 16, 400, 10, -18)
+for x in (16, 144, 192, 240):
+    c.seam([(x, 58), (x, 152)], False)
+for _ in range(80):
+    x, y = random.random() * 256, random.choice((60, 154, 218)) + random.uniform(-6, 6)
+    c.blob(x, y, random.uniform(1.5, 4), random.uniform(1, 2.5), 70, 2.0)
+c.light(1.25, 0.8, 0.14)
+put(c.wear(0.22, 6), 128, 384)
+
+put(Cell(128).wear(0.06, 3), 256, 384)
+
+# wood grain
+c = Cell(128)
+for _ in range(120):
+    x, y = random.random() * 256, random.random() * 250 - 40
+    c.stroke([(x, y), (x + random.uniform(-4, 4), y + random.uniform(60, 140))], random.uniform(1.5, 4), random.choice((-40, -26, 24, 34)), 0.7)
+c.blob(84, 128, 30, 400, 26)
+put(c.wear(0.16, 4), 384, 384)
+
+# faces: front of the head is at u = 0.75 (x 192 of 256); v runs crown to chin
+def face(brow=5.0, lips=1.0, stubble=14.0, age=0, moustache=False, scar=False, jaw=12.0, eye_h=10.0, lash=2.6):
+    c = Cell(256)
+    cx = 192.0
+    c.blob(cx, 100, 30, 20, 16)                                   # forehead
+    for side in (-1, 1):
+        ex = cx + side * 17
+        c.blob(ex, 119, 14, 9, -18, 1.5)                          # socket
+        c.blob(ex, 111, 14, 3.2, 20)                              # brow bone
+        c.stroke([(ex - side * 13, 111), (ex - side * 2, 107), (ex + side * 8, 107), (ex + side * 15, 111)], brow * 0.75, -62, 0.8, True)
+        c.blob(ex, 120.5, 8.6, eye_h * 0.5, 62, 3.0)             # white of the eye, kept dim
+        c.blob(ex, 120.5, 3.8, eye_h * 0.5, -128, 3.0)            # iris
+        c.blob(ex - 1.3, 119.0, 1.1, 1.1, 90)
+        c.stroke([(ex - 10, 120), (ex - 4, 115.5), (ex + 4, 115.5), (ex + 10, 119.5)], lash, -82, 0.5)   # upper lid
+        c.stroke([(ex - 7, 115), (ex, 113), (ex + 7, 115)], 1.4, -22, 0.8)
+        c.stroke([(ex - 6, 124.5), (ex, 125.5), (ex + 6, 124)], 1.3, 16, 0.7)
+        c.blob(cx + side * 30, 141, 15, 9, 20)                    # cheekbone
+        c.blob(cx + side * 34, 168, 12, 20, -jaw, 1.0, side * 0.5)
+        c.blob(cx + side * 8.5, 152, 3.6, 3.0, -16)               # wing of the nose
+        c.blob(cx + side * 4.5, 155, 1.8, 1.3, -34, 2.0)          # nostril
+        c.blob(cx + side * 7, 133, 2.8, 16, -20)                  # sides of the nose
+        c.stroke([(cx + side * 11, 153), (cx + side * 17, 176), (cx + side * 19, 192)], 2.4, -6 - age * 20, 1.4, True)
+    c.blob(cx, 130, 3.0, 20, 18)                                  # bridge
+    c.blob(cx, 148, 5.0, 4.5, 14)                                 # tip
+    c.blob(cx, 159, 8, 2.8, -34)                                  # under the nose
+    c.stroke([(cx - 2.5, 172), (cx - 3.5, 188)], 1.2, -12, 0.8); c.stroke([(cx + 2.5, 172), (cx + 3.5, 188)], 1.2, -12, 0.8)
+    c.blob(cx, 192, 13, 2.6, -28 * min(lips, 1.4), 1.5)           # upper lip
+    c.stroke([(cx - 15, 196.5), (cx - 6, 195.5), (cx, 196.5), (cx + 6, 195.5), (cx + 15, 196.5)], 1.6, -58, 0.6)
+    c.blob(cx, 200, 10, 3.2, 18 + lips * 4)                       # lower lip
+    c.blob(cx, 206, 10, 2.8, -26)
+    c.blob(cx, 216, 13, 6, 18)                                    # chin
+    c.blob(cx, 232, 40, 10, -44)                                  # under the jaw
+    c.colour(cx, 196, 14, 6, (16 * lips, -10 * lips, -8 * lips), 1.5)
+    for side in (-1, 1):
+        c.colour(cx + side * 26, 146, 18, 14, (4, -2, -3))
+    c.colour(cx, 147, 7, 7, (4, -2, -3))
+    if stubble:
+        k = np.exp(-(((c.x - cx) / 30.0) ** 4 + ((c.y - 204) / 28.0) ** 4)) * (1 - np.exp(-(((c.x - cx) / 14.0) ** 2 + ((c.y - 196) / 5.0) ** 2)))
+        c.v -= k * stubble * (0.35 + rng.random((c.n, c.n)) * 1.0)
+        c.tint += k[:, :, None] * np.array([-stubble * 0.12, -stubble * 0.04, stubble * 0.06])
     if age:
-        for y in (84, 92):
-            d.arc([cx - 34, y, cx + 34, y + 14], 200, 340, fill=96, width=2)
+        for y in (88, 95):
+            c.stroke([(cx - 24, y + 2), (cx - 8, y), (cx + 8, y), (cx + 24, y + 2)], 1.4, -22, 0.7)
         for side in (-1, 1):
-            d.line([(cx + side * 12, 152), (cx + side * 24, 180)], fill=88, width=3)     # smile lines
-            for k in (-4, 2, 8):
-                d.line([(cx + side * 30, 122 + k // 2), (cx + side * 40, 121 + k)], fill=92, width=1)
-    t = soften(t, 0.9); d = ImageDraw.Draw(t)
-    for ex in (cx - 6, cx + 6):
-        d.ellipse([ex - 2, 154, ex + 2, 157], fill=54)
-    for y, w, tone in ((180, 16, 62), (176, 13, 104), (185, 12, 118), (192, 10, 160), (201, 14, 100)):
-        d.line([(cx - w, y), (cx + w, y)], fill=tone, width=3)
+            c.blob(cx + side * 17, 130, 9, 2.0, -22)
+            for k in (-3, 1, 5):
+                c.stroke([(cx + side * 28, 120 + k * 0.4), (cx + side * 37, 119 + k)], 1.0, -20, 0.5)
     if moustache:
-        for k in range(90):
-            x = cx + random.randint(-20, 20); y = 169 + abs(x - cx) // 4 + random.randint(-2, 3)
-            d.line([(x, y), (x + (x - cx) // 8, y + 5)], fill=52, width=2)
+        for _ in range(150):
+            x = cx + random.uniform(-17, 17); y = 186 + abs(x - cx) * 0.3 + random.uniform(-1, 3)
+            c.stroke([(x, y), (x + (x - cx) * 0.14, y + 5)], 1.2, random.choice((-62, -44, -26)), 0.35)
     if scar:
-        d.line([(cx + 8, 96), (cx + 20, 130), (cx + 30, 166)], fill=196, width=3)
-        d.line([(cx + 11, 96), (cx + 23, 130), (cx + 33, 166)], fill=78, width=2)
-    a = np.asarray(soften(t, 0.7), float)
-    yy2, xx2 = np.mgrid[0:256, 0:256]
-    for ex in (cx - 30, cx + 30):
-        a -= jaw * np.exp(-(((xx2 - ex) / 13.0) ** 2 + ((yy2 - 170) / 30.0) ** 2))
-    a[190:, :] -= np.linspace(0, 14, 66)[:, None]
-    beard = np.exp(-(((xx2 - cx) / 34.0) ** 2 + ((yy2 - 190) / 24.0) ** 2))
-    a -= beard * stubble * (0.5 + rng.random((256, 256)))
-    a += (rng.random((256, 256)) - 0.5) * 6
-    a = np.stack([a, a, a], 2)
-    mouth = np.exp(-(((xx2 - cx) / 15.0) ** 2 + ((yy2 - 181) / 6.0) ** 2))[:, :, None]
-    blush = np.exp(-(((xx2 - cx) / 45.0) ** 2 + ((yy2 - 148) / 28.0) ** 2))[:, :, None]
-    a += mouth * np.array([10, -16, -16]) * lips + blush * np.array([5, -4, -5])
-    return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), "RGB")
+        c.stroke([(cx + 8, 98), (cx + 19, 130), (cx + 28, 164)], 2.6, 40, 0.6)
+        c.stroke([(cx + 11, 98), (cx + 22, 130), (cx + 31, 164)], 1.6, -38, 0.5)
+    for side in (-1, 1):                                          # the sides and back stay in shade
+        c.blob(cx + side * 52, 140, 16, 90, -24)
+    return c.wear(0.055, 5)
 
-tall = Image.new("RGB", (512, 1024), (128, 128, 128))
-tall.paste(ATLAS, (0, 0))
-ATLAS = tall
-ATLAS.paste(face(), (0, 0))
-ATLAS.paste(face(brow=6, stubble=34, age=1, moustache=True, jaw=28, eye_h=9), (0, 512))     # veteran sergeant
-ATLAS.paste(face(brow=3, lash=5, lips=2.2, stubble=0, jaw=10, eye_h=12), (256, 512))         # woman
-ATLAS.paste(face(brow=6, stubble=40, scar=True, jaw=32, eye_h=9), (0, 768))                  # scarred trooper
-# field wear: broad mottling, sweat and mud on clothing and kit
-def mottle(cells):
-    a = (rng.random((cells, cells)) * 255).astype(np.uint8)
-    return np.asarray(Image.fromarray(a).resize((128, 128), Image.BICUBIC), float) / 255.0 - 0.5
-
-def weather(x, y, amount, mud=0.0, speck=10.0):
-    a = np.asarray(ATLAS.crop((x, y, x + 128, y + 128)), float)
-    a *= (1.0 + mottle(6) * amount + mottle(22) * amount * 0.7)[:, :, None]
-    a += (rng.random((128, 128)) - 0.5)[:, :, None] * speck * 2
-    if mud:
-        low = np.clip((np.linspace(0, 1, 128) - 0.55) / 0.45, 0, 1)[:, None] * np.clip(mottle(10) * 2 + 0.7, 0, 1) * mud
-        a = a * (1 - low[:, :, None]) + np.array([142, 112, 84]) * low[:, :, None]
-    ATLAS.paste(Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)), (x, y))
-
-weather(256, 0, 0.22)                 # jacket
-weather(384, 0, 0.22, mud=0.45)        # trousers
-weather(256, 128, 0.22, mud=0.18)     # sleeves
-weather(384, 128, 0.3, mud=0.55)      # boots
-weather(128, 256, 0.24, speck=14)      # canvas
-weather(0, 384, 0.2)                  # pouches
-weather(128, 384, 0.25)               # armour
-weather(0, 256, 0.25, speck=6)        # gunmetal
+put(face(), 0, 0)
+put(face(brow=6.5, stubble=34, age=1, moustache=True, jaw=18, eye_h=9.0), 0, 512)      # veteran sergeant
+put(face(brow=3.4, lash=3.8, lips=2.0, stubble=0, jaw=6, eye_h=11.0), 256, 512)         # woman
+put(face(brow=6.0, stubble=44, scar=True, jaw=22, eye_h=9.0), 0, 768)                   # scarred trooper
 ATLAS.save("assets/textures/atlas.png")
 
 # vehicle paintwork: plates, rivets, rust runs
@@ -527,24 +620,6 @@ def fine(name, grain, scratches=0, sharpen=1.6):
         d.line([(x, y), (x + random.randint(-18, 18), y + random.randint(-6, 6))], fill=tuple(min(255, int(c * k)) for c in tone))
     img.save(path)
 
-# the character atlas: weave on cloth, pores on faces, nicks on metal and leather
-atlas = Image.open("assets/textures/atlas.png").convert("RGB").resize((1024, 2048), Image.BICUBIC).filter(ImageFilter.UnsharpMask(radius=2, percent=90))
-a = np.asarray(atlas, float)
-gy, gx = np.mgrid[0:2048, 0:1024]
-weave = (((gx // 2) + (gy // 2)) % 2) * 2.0 - 1.0
-noise_ = (rng.random((2048, 1024)) - 0.5)
-
-def over(cell_x, cell_y, size, weave_amp, noise_amp):
-    x0, y0, s = cell_x * 2, cell_y * 2, size * 2
-    a[y0:y0 + s, x0:x0 + s] += (weave[y0:y0 + s, x0:x0 + s] * weave_amp + noise_[y0:y0 + s, x0:x0 + s] * noise_amp)[:, :, None]
-
-for cell in ((256, 0), (384, 0), (256, 128), (128, 256), (0, 384), (128, 384)):
-    over(cell[0], cell[1], 128, 5.0, 9.0)
-for cell in ((384, 128), (0, 256), (384, 384), (384, 256)):
-    over(cell[0], cell[1], 128, 0.0, 14.0)
-for cell in ((0, 0), (0, 512), (256, 512), (0, 768)):
-    over(cell[0], cell[1], 256, 0.0, 8.0)
-Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).save("assets/textures/atlas.png")
 for name, grain, marks in (("stone", 22, 120), ("wood", 14, 220), ("roof", 14, 90), ("grime", 16, 160), ("hull", 12, 260), ("cloth", 12, 0),
                            ("grain", 10, 0), ("leaves", 10, 0), ("scales", 8, 0), ("ground_grass", 14, 0), ("ground_dirt", 16, 140),
                            ("ground_paving", 14, 100), ("ground_snow", 6, 0)):

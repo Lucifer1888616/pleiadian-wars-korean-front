@@ -704,7 +704,7 @@ func _environment() -> void:
 		env.glow_intensity = 0.3
 		env.glow_bloom = 0.0
 		# hard daylight and muted colour, as in war games of the period
-		env.ambient_light_energy = 0.95
+		env.ambient_light_energy = 0.92
 		env.tonemap_exposure = 1.15
 		env.tonemap_white = 2.0
 		env.adjustment_contrast = 1.14
@@ -716,7 +716,7 @@ func _environment() -> void:
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-32, 48, 0)
 	sun.light_color = _tone("sun", "#ffecd0")
-	sun.light_energy = 1.5 if DB.ps2() else 1.15
+	sun.light_energy = 1.85 if DB.ps2() else 1.15
 	sun.shadow_enabled = not DB.ps2()
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	sun.directional_shadow_max_distance = 90.0

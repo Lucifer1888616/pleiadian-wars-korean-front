@@ -10,6 +10,7 @@ static func build(kind: String, look: String, c: Dictionary) -> Dictionary:
 			out.turret_y = _build_tank(look, c, out.hull, out.top, out.barrel)
 			if look in ["kpa", "rok"]:
 				_stowage(Color(c.vehicle), out.hull, out.top)
+				_tank_markings(look, c, out)
 		"walker":
 			_walker(look, c, out)
 			_walker_detail(c, out)
@@ -55,6 +56,37 @@ static func _stowage(v: Color, hull: Array, top: Array) -> void:
 	_box(top, Vector3(0.42, 1.34, 0.05), Vector3(0.12, 0.16, 0.5), d, Vector3.ZERO, "metal")
 	_rod(top, Vector3(0.42, 1.36, -0.15), Vector3(0.42, 1.36, -1.0), 0.028, Color("#1c1c1c"))
 	_box(top, Vector3(0.56, 1.28, 0.12), Vector3(0.16, 0.2, 0.24), v.darkened(0.3))
+
+# ---------------------------------------------------------------- markings
+
+## Which of the seven bars of a stencilled digit are painted.
+const DIGITS := ["abcdef", "bc", "abged", "abgcd", "fgbc", "afgcd", "afgedc", "abc", "abcdefg", "abcdfg"]
+
+static func _number(list: Array, at: Vector3, yaw: float, text: String, size: float, color: Color) -> void:
+	var turn := Basis(Vector3.UP, deg_to_rad(yaw))
+	var bars := {"a": [0.0, 1.0, 1], "g": [0.0, 0.0, 1], "d": [0.0, -1.0, 1], "f": [-0.5, 0.5, 0], "b": [0.5, 0.5, 0], "e": [-0.5, -0.5, 0], "c": [0.5, -0.5, 0]}
+	for i in text.length():
+		var x := (i - (text.length() - 1) * 0.5) * size * 0.85
+		for seg in DIGITS[int(text[i])]:
+			var bar: Array = bars[seg]
+			var flat: bool = bar[2] == 1
+			list.append(["box", at + turn * Vector3(x + float(bar[0]) * size * 0.55, float(bar[1]) * size * 0.5, 0),
+				Vector3(size * 0.55 if flat else size * 0.13, size * 0.13 if flat else size * 0.5, 0.012), color, Vector3(0, yaw, 0), "default"])
+
+static func _tank_markings(look: String, c: Dictionary, out: Dictionary) -> void:
+	var white := Color("#d8d4c4")
+	var mark := Color("#b82418") if look in ["", "kpa"] else Color(c.accent)
+	var number := "731" if look == "rok" else "215"
+	var plate := Color(c.vehicle).darkened(0.12)
+	for side in [-1.0, 1.0]:
+		var yaw: float = side * 90.0
+		# a flat spaced-armour plate on each flank of the turret carries them
+		out.top.append(["box", Vector3(side * 1.3, 0.42, 0.25), Vector3(0.07, 0.52, 1.5), plate])
+		for z in [-0.3, 0.8]:
+			out.top.append(["box", Vector3(side * 1.12, 0.42, z), Vector3(0.34, 0.08, 0.08), plate.darkened(0.3)])
+		var face := Vector3(side * 1.343, 0.42, 0.25)
+		out.top.append(["star", face + Vector3(0, 0.01, side * 0.48), Vector3(0.19, 0, 0), mark, Vector3(0, yaw, 0), "default"])
+		_number(out.top, face + Vector3(0, 0, -side * 0.2), yaw, number, 0.3, white)
 
 # ---------------------------------------------------------------- fittings
 
@@ -615,7 +647,6 @@ static func _build_tank(look: String, c: Dictionary, hull: Array, top: Array, ba
 			for x in [-1.0, 1.0]:
 				hull.append(["box", Vector3(x * 1.15, 1.65, 2.2), Vector3(0.5, 0.3, 0.9), v.darkened(0.2)])
 				hull.append(["cyl", Vector3(x * 0.8, 1.2, 3.0), Vector3(0.14, 0.6, 8), d, Vector3(90, 0, 0), "metal"])
-			top.append(["cyl", Vector3(1.02, 0.45, 0.6), Vector3(0.34, 0.05, 5), Color("#e8e4d8"), Vector3(0, 0, 90)])
 			gun.call(0.15, 3.6, d)
 			barrel.append(["box", Vector3(0, 0, -3.6), Vector3(0.45, 0.34, 0.4), d, Vector3.ZERO, "metal"])
 		_:
@@ -626,8 +657,6 @@ static func _build_tank(look: String, c: Dictionary, hull: Array, top: Array, ba
 			top.append(["cyl", Vector3(0, 0.1, 0.1), Vector3(1.4, 0.25, 14), v.darkened(0.1)])
 			top.append(["cyl", Vector3(-0.45, 0.95, 0.35), Vector3(0.38, 0.2, 12), v.darkened(0.12)])
 			top.append(["box", Vector3(0, 0.32, -1.25), Vector3(0.75, 0.55, 0.45), v.darkened(0.1)])
-			for x in [-1.0, 1.0]:
-				top.append(["cyl", Vector3(x * 1.36, 0.35, 0.2), Vector3(0.36, 0.05, 5), Color("#d81818"), Vector3(0, 0, 90)])
 			hull.append(["cyl", Vector3(0, 1.85, 2.3), Vector3(0.5, 2.0, 12), d, Vector3(0, 0, 90), "metal"])
 			for x in [-0.6, 0.0, 0.6]:
 				hull.append(["cyl", Vector3(x, 1.85, 2.3), Vector3(0.53, 0.14, 12), g, Vector3(0, 0, 90), "glow"])

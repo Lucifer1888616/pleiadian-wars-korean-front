@@ -37,5 +37,5 @@ void fragment() {
 	c = pow(c, vec3(0.78));
 	ALBEDO = pow(c, vec3(2.2));
 	// flat fill light so backlit soldiers never fall to silhouette
-	EMISSION = ALBEDO * 0.3;
+	EMISSION = ALBEDO * 0.45;
 }

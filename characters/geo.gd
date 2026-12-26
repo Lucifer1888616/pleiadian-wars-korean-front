@@ -7,6 +7,8 @@ var skinned := false
 var smooth := 1.0
 ## Cell size for baked crevice shading; 0 bakes only the soft top-to-bottom light.
 var occlusion := 0.0
+## Height below which paint takes on road dust and mud; 0 leaves it clean.
+var mud := 0.0
 ## Below 1 builds a coarse copy: fewer sides, no bevels, tiny pieces dropped.
 var detail := 1.0
 ## When set, vertices also get atlas UVs inside `region` (see Geo.CELLS).
@@ -345,6 +347,15 @@ func _finish(material_for: Callable) -> ArrayMesh:
 		arr[Mesh.ARRAY_INDEX] = from.index
 		if occlusion > 0.0 and mat not in UNSHADED:
 			_shade(arr, filled)
+		if mud > 0.0 and mat not in UNSHADED:
+			var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var c: PackedColorArray = arr[Mesh.ARRAY_COLOR]
+			for i in v.size():
+				var k := clampf((mud - v[i].y) / mud, 0.0, 1.0)
+				if k > 0.0:
+					var patch := 0.35 + 0.4 * absf(sin(v[i].x * 5.3 + v[i].z * 3.1))
+					c[i] = c[i].lerp(Color(0.46, 0.36, 0.25, c[i].a), k * patch)
+			arr[Mesh.ARRAY_COLOR] = c
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 		mesh.surface_set_material(mesh.get_surface_count() - 1, material_for.call(mat))
 	return mesh
