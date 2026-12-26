@@ -27,6 +27,8 @@ void fragment() {
 	c = mix(vec3(grey), c, 0.84);
 	c *= mix(vec3(0.94, 0.97, 1.03), vec3(1.07, 1.01, 0.91), smoothstep(0.2, 0.75, grey));
 	c = mix(c, c * c * (3.0 - 2.0 * c), 0.2);
+	// keep shaded figures readable: open up the darkest tones
+	c += 0.07 * (1.0 - smoothstep(0.0, 0.45, grey));
 	int i = int(mod(cell.x, 4.0)) + int(mod(cell.y, 4.0)) * 4;
 	c += (BAYER[i] / 16.0 - 0.5) / 31.0;
 	c = floor(clamp(c, 0.0, 1.0) * 31.0 + 0.5) / 31.0;

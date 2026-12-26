@@ -145,15 +145,7 @@ static func add_part(g: Geo, p: Array, surface: String) -> void:
 		"ball":
 			g.ellipsoid(mat, c, Vector3(size.x, size.y, size.x), col)
 		"star":
-			# a flat five-pointed star facing along the basis Z; size.x = radius
-			var centre := [c, b.z, col, [0, 0, 0.0]]
-			for i in 10:
-				var edge: Array = []
-				for k in [i, i + 1]:
-					var a: float = TAU * k / 10.0
-					var r: float = size.x * (1.0 if k % 2 == 0 else 0.42)
-					edge.append([c + b * Vector3(sin(a) * r, cos(a) * r, 0), b.z, col, [0, 0, 0.0]])
-				g._grid(mat, [[centre, centre], edge])
+			g.star(mat, c, size.x, col, b)
 
 static func instance(mesh: Mesh, parent: Node3D, pos := Vector3.ZERO) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()

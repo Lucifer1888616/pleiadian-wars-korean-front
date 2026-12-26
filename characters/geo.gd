@@ -275,6 +275,17 @@ func frustum(mat: String, base: Vector3, bottom: Vector2, top: Vector2, height: 
 	_grid(mat, [[[base + rot * high[0], up, color, [0, 0, 0.0]], [base + rot * high[1], up, color, [0, 0, 0.0]]],
 		[[base + rot * high[3], up, color, [0, 0, 0.0]], [base + rot * high[2], up, color, [0, 0, 0.0]]]])
 
+## A flat five-pointed star facing along the basis Z.
+func star(mat: String, centre: Vector3, radius: float, color: Color, rot := Basis.IDENTITY) -> void:
+	var middle := [centre, rot.z, color, [0, 0, 0.0]]
+	for i in 10:
+		var edge: Array = []
+		for k in [i, i + 1]:
+			var a: float = TAU * k / 10.0
+			var r: float = radius * (1.0 if k % 2 == 0 else 0.42)
+			edge.append([centre + rot * Vector3(sin(a) * r, cos(a) * r, 0), rot.z, color, [0, 0, 0.0]])
+		_grid(mat, [[middle, middle], edge])
+
 ## A broken stone: a coarse ball pushed about at random, each face kept flat so
 ## that it catches the light like a split surface.
 func boulder(mat: String, centre: Vector3, radii: Vector3, color: Color, rng: RandomNumberGenerator, rot := Basis.IDENTITY) -> void:

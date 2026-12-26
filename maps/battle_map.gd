@@ -103,69 +103,119 @@ func _sandbags(at: Vector3, rot: float) -> void:
 			for k in count:
 				var x := (k - (count - 1) * 0.5) * 0.73 + rng.randf_range(-0.04, 0.04)
 				var y := 0.11 + course * 0.215
-				var c := Color("#9a8862").darkened(rng.randf_range(0.0, 0.22))
+				var c := Color("#8c7c58").lerp(Color("#70684c"), rng.randf()).darkened(rng.randf_range(0.0, 0.18) + (0.12 if course == 0 else 0.0))
 				var sag := rng.randf_range(-0.02, 0.02)
 				var mid := at + turn * Vector3(x, y + sag, z + rng.randf_range(-0.03, 0.03))
-				var along := turn * Vector3(0.37, 0, rng.randf_range(-0.03, 0.03))
+				var along := turn * Vector3(rng.randf_range(0.34, 0.4), rng.randf_range(-0.035, 0.035), rng.randf_range(-0.07, 0.07))
 				_statics.tube("cloth", [[mid - along, 0.04, 0.05, c.darkened(0.2)], [mid - along * 0.8, 0.19, 0.11, c], [mid, 0.21, 0.125, c.lightened(0.05)],
 					[mid + along * 0.8, 0.19, 0.11, c], [mid + along, 0.04, 0.05, c.darkened(0.2)]], 9)
 	_collider(at + Vector3(0, 0.55, 0), Vector3(3.6, 1.1, 0.9), rot)
 
-## A plank crate with corner battens and a diagonal brace.
+## An ammunition crate: painted boards, steel corners and bands, rope handles
+## and stencilled marks.
 func _crate(at: Vector3, rot: float, local: Vector3, size_: float, wood_: Color) -> void:
-	_part(at, rot, "box", local, Vector3.ONE * (size_ - 0.06), wood_.darkened(0.12))
+	var olive := wood_.lerp(Color("#566038"), 0.6)
+	var steel := Color("#3c3e38")
 	var h := size_ * 0.5
+	_part(at, rot, "box", local, Vector3.ONE * (size_ - 0.05), olive)
+	for k in 3:
+		_part(at, rot, "box", local + Vector3(0, (k - 1) * size_ * 0.3, 0), Vector3(size_ - 0.02, size_ * 0.24, size_ - 0.02), olive.darkened(0.04 + 0.08 * (k % 2)))
+	_part(at, rot, "box", local + Vector3(0, h - 0.04, 0), Vector3(size_ + 0.03, 0.09, size_ + 0.03), olive.darkened(0.2))
 	for side in [-1.0, 1.0]:
 		for edge in [-1.0, 1.0]:
-			_part(at, rot, "box", local + Vector3(edge * (h - 0.06), 0, side * h), Vector3(0.11, size_, 0.04), wood_)
-			_part(at, rot, "box", local + Vector3(0, edge * (h - 0.06), side * h), Vector3(size_, 0.11, 0.04), wood_)
-			_part(at, rot, "box", local + Vector3(side * h, edge * (h - 0.06), 0), Vector3(0.04, 0.11, size_), wood_)
-			_part(at, rot, "box", local + Vector3(side * h, 0, edge * (h - 0.06)), Vector3(0.04, size_, 0.11), wood_)
-		_part(at, rot, "box", local + Vector3(0, 0, side * (h + 0.005)), Vector3(size_ * 1.22, 0.09, 0.03), wood_.lightened(0.06), Vector3(0, 0, 45))
+			_with("metal", at, rot, "box", local + Vector3(edge * (h - 0.03), 0, side * (h - 0.03)), Vector3(0.085, size_ + 0.02, 0.085), steel)
+		_with("metal", at, rot, "box", local + Vector3(side * size_ * 0.24, 0, 0), Vector3(0.06, size_ + 0.035, size_ + 0.035), steel.lightened(0.08))
+		_with("leather", at, rot, "box", local + Vector3(side * (h + 0.04), size_ * 0.1, 0), Vector3(0.05, 0.05, size_ * 0.36), Color("#8c7850"))
+		var face: float = side * (h + 0.012)
+		_part(at, rot, "box", local + Vector3(0, size_ * 0.06, face), Vector3(size_ * 0.3, size_ * 0.07, 0.006), Color("#d8d0a8"))
+		for k in 4:
+			_part(at, rot, "box", local + Vector3((k - 1.5) * size_ * 0.07, -size_ * 0.1, face), Vector3(size_ * 0.04, size_ * 0.11, 0.006), Color("#d8d0a8"))
 	_collider(at + Basis(Vector3.UP, deg_to_rad(rot)) * local, Vector3.ONE * size_, rot)
 
-## A cargo truck: sloped bonnet, glazed cab, mudguards and a ribbed canvas back.
+## A six-wheeled army truck: flat bonnet, square cab, treaded tyres and a
+## sagging canvas tilt.
 func _truck(at: Vector3, rot: float) -> void:
 	var turn := Basis(Vector3.UP, deg_to_rad(rot))
-	var paint := Color("#56603a")
+	var paint := Color("#4c5434")
 	var dark := Color("#1c1a16")
+	var glass := Color("#4c646c")
+	var mud := Color("#6c5438")
 	var side := func(width: float, x: float, profile: Array, c: Color, mat: String) -> void:
 		_statics.prism(mat, at + turn * Vector3(x, 0, 0), width, profile, c, turn)
-	side.call(1.5, 0.0, [Vector2(-3.3, 0.7), Vector2(-3.3, 0.95), Vector2(2.9, 0.95), Vector2(2.9, 0.7)], dark, "metal")
-	# bonnet and cab
-	side.call(1.35, 0.0, [Vector2(-3.45, 0.85), Vector2(-3.35, 1.55), Vector2(-2.45, 1.7), Vector2(-2.45, 0.85)], paint, "paint")
-	side.call(2.15, 0.0, [Vector2(-2.45, 0.95), Vector2(-2.45, 1.75), Vector2(-2.12, 2.45), Vector2(-1.0, 2.5), Vector2(-0.95, 0.95)], paint.lightened(0.05), "paint")
-	side.call(1.85, 0.0, [Vector2(-2.43, 1.82), Vector2(-2.15, 2.35), Vector2(-2.08, 2.35), Vector2(-2.36, 1.82)], Color("#6c8894"), "metal")
-	for x in [-1.09, 1.09]:
-		side.call(0.03, x, [Vector2(-2.15, 1.75), Vector2(-1.98, 2.32), Vector2(-1.2, 2.34), Vector2(-1.2, 1.75)], Color("#54707c"), "metal")
-		_part(at, rot, "box", Vector3(x, 1.55, -1.25), Vector3(0.05, 0.07, 0.2), dark)
-		_part(at, rot, "box", Vector3(x * 1.2, 1.95, -2.3), Vector3(0.06, 0.3, 0.18), dark)
-	for k in 7:
-		_part(at, rot, "box", Vector3(-0.45 + k * 0.15, 1.22, -3.43), Vector3(0.05, 0.5, 0.06), dark)
-	_part(at, rot, "box", Vector3(0, 0.72, -3.55), Vector3(2.3, 0.2, 0.16), dark)
-	for x in [-0.95, 0.95]:
-		# mudguards arched over the front wheels
-		side.call(0.56, x, [Vector2(-3.4, 0.95), Vector2(-3.15, 1.32), Vector2(-2.3, 1.34), Vector2(-1.95, 0.95), Vector2(-2.3, 1.2), Vector2(-3.1, 1.18)] if false else [Vector2(-3.35, 1.1), Vector2(-3.0, 1.3), Vector2(-2.3, 1.3), Vector2(-1.98, 1.1)], paint.darkened(0.15), "paint")
-		_with("glow", at, rot, "ball", Vector3(x * 0.75, 1.3, -3.38), Vector3(0.12, 0.12, 0), Color("#f0e4b0"))
-		for wz in [-2.65, 0.75, 2.05]:
-			_with("leather", at, rot, "cyl", Vector3(x * 1.1, 0.55, wz), Vector3(0.55, 0.38, 14), dark, Vector3(0, 0, 90))
-			_with("metal", at, rot, "cyl", Vector3(x * 1.31, 0.55, wz), Vector3(0.28, 0.06, 10), paint.darkened(0.1), Vector3(0, 0, 90))
-			_with("metal", at, rot, "cyl", Vector3(x * 1.36, 0.55, wz), Vector3(0.1, 0.06, 8), dark, Vector3(0, 0, 90))
-		_part(at, rot, "box", Vector3(x * 1.12, 1.35, 1.0), Vector3(0.1, 0.7, 3.6), paint.darkened(0.1))
-		for post in 4:
-			_part(at, rot, "box", Vector3(x * 1.19, 1.35, -0.6 + post * 1.1), Vector3(0.05, 0.72, 0.1), paint.darkened(0.28))
-	_part(at, rot, "box", Vector3(0, 1.02, 1.0), Vector3(2.2, 0.14, 3.7), Color("#5c4830"))
-	_part(at, rot, "box", Vector3(0, 1.35, 2.82), Vector3(2.2, 0.7, 0.1), paint.darkened(0.1))
-	# canvas tilt over hoops
-	var canvas := Color("#86764e")
-	var arch := [Vector2(-1.14, 1.65), Vector2(-1.1, 2.35), Vector2(-0.72, 2.72), Vector2(0.0, 2.85), Vector2(0.72, 2.72), Vector2(1.1, 2.35), Vector2(1.14, 1.65)]
-	for k in arch.size() - 1:
-		var a: Vector2 = arch[k]
-		var b: Vector2 = arch[k + 1]
-		var mid := (a + b) * 0.5
-		_with("cloth", at, rot, "box", Vector3(mid.x, mid.y, 1.0), Vector3(a.distance_to(b) + 0.04, 0.05, 3.55), canvas.darkened(0.04 * (k % 2)), Vector3(0, 0, rad_to_deg((b - a).angle())))
-		for hoop in 4:
-			_with("cloth", at, rot, "box", Vector3(mid.x * 1.02, mid.y + 0.015, -0.7 + hoop * 1.13), Vector3(a.distance_to(b) + 0.05, 0.06, 0.09), canvas.darkened(0.25), Vector3(0, 0, rad_to_deg((b - a).angle())))
+	# chassis rails, bumper and tow hooks
+	for x in [-0.55, 0.55]:
+		_part(at, rot, "box", Vector3(x, 0.82, -0.1), Vector3(0.16, 0.26, 6.3), dark)
+	_part(at, rot, "box", Vector3(0, 0.78, -3.56), Vector3(2.4, 0.26, 0.2), paint.darkened(0.35))
+	for x in [-0.6, 0.6]:
+		_with("metal", at, rot, "box", Vector3(x, 0.74, -3.72), Vector3(0.09, 0.14, 0.16), dark)
+	# bonnet, radiator and grille
+	side.call(1.3, 0.0, [Vector2(-3.42, 0.9), Vector2(-3.4, 1.62), Vector2(-3.25, 1.72), Vector2(-2.4, 1.82), Vector2(-2.4, 0.9)], paint, "paint")
+	_part(at, rot, "box", Vector3(0, 1.3, -3.43), Vector3(1.08, 0.68, 0.04), dark)
+	for k in 9:
+		_part(at, rot, "box", Vector3(-0.44 + k * 0.11, 1.3, -3.46), Vector3(0.04, 0.62, 0.03), paint.darkened(0.15))
+	for k in 5:
+		_part(at, rot, "box", Vector3(0.66, 1.35, -3.15 + k * 0.14), Vector3(0.02, 0.34, 0.06), dark)
+		_part(at, rot, "box", Vector3(-0.66, 1.35, -3.15 + k * 0.14), Vector3(0.02, 0.34, 0.06), dark)
+	# cab: body, split windscreen, side windows, roof hatch
+	side.call(2.2, 0.0, [Vector2(-2.42, 0.95), Vector2(-2.42, 1.85), Vector2(-2.22, 2.55), Vector2(-2.05, 2.64), Vector2(-1.0, 2.64), Vector2(-0.92, 0.95)], paint.lightened(0.04), "paint")
+	for x in [-0.5, 0.5]:
+		side.call(0.84, x, [Vector2(-2.43, 1.92), Vector2(-2.27, 2.47), Vector2(-2.23, 2.47), Vector2(-2.39, 1.92)], glass, "metal")
+	_part(at, rot, "box", Vector3(0, 2.7, -1.5), Vector3(0.7, 0.08, 0.6), paint.darkened(0.2))
+	for x in [-1.0, 1.0]:
+		side.call(0.02, x * 1.11, [Vector2(-2.12, 1.86), Vector2(-2.0, 2.42), Vector2(-1.22, 2.44), Vector2(-1.22, 1.86)], glass, "metal")
+		# door seams, handle, red star, step, mirror on its arm
+		for z in [-2.22, -1.12]:
+			_part(at, rot, "box", Vector3(x * 1.115, 1.45, z), Vector3(0.012, 0.95, 0.025), dark)
+		_part(at, rot, "box", Vector3(x * 1.125, 1.72, -1.3), Vector3(0.03, 0.05, 0.16), dark)
+		_statics.star("paint", at + turn * Vector3(x * 1.128, 1.38, -1.68), 0.24, Color("#b42418"), turn * Basis(Vector3.UP, x * PI * 0.5))
+		_part(at, rot, "box", Vector3(x * 1.2, 0.72, -1.65), Vector3(0.28, 0.07, 0.8), dark)
+		_part(at, rot, "box", Vector3(x * 1.27, 1.94, -2.28), Vector3(0.3, 0.04, 0.04), dark)
+		_part(at, rot, "box", Vector3(x * 1.43, 2.08, -2.28), Vector3(0.06, 0.34, 0.2), dark)
+		# front wings: a flat top swelling over the wheel
+		side.call(0.6, x * 0.96, [Vector2(-3.46, 1.06), Vector2(-3.2, 1.3), Vector2(-2.3, 1.36), Vector2(-1.95, 1.05), Vector2(-2.12, 1.02), Vector2(-2.36, 1.22), Vector2(-3.18, 1.18), Vector2(-3.36, 0.98)] if false else [Vector2(-3.44, 1.1), Vector2(-3.15, 1.3), Vector2(-2.28, 1.33), Vector2(-1.96, 1.1)], paint.darkened(0.1), "paint")
+		_part(at, rot, "box", Vector3(x * 0.84, 1.42, -3.3), Vector3(0.3, 0.3, 0.2), paint.darkened(0.1))
+		_with("glow", at, rot, "ball", Vector3(x * 0.84, 1.42, -3.41), Vector3(0.1, 0.1, 0), Color("#e8dcb0"))
+		# wheels with tread blocks and bolted hubs, rear mud flaps
+		for wz in [-2.68, 0.7, 1.95]:
+			var hub := Vector3(x * 1.08, 0.56, wz)
+			_with("leather", at, rot, "cyl", hub, Vector3(0.53, 0.4, 16), dark, Vector3(0, 0, 90))
+			for t in 18:
+				var a := TAU * t / 18.0
+				_statics.box("leather", at + turn * (hub + Vector3(0, sin(a) * 0.54, cos(a) * 0.54)), Vector3(0.42, 0.07, 0.11), dark.lerp(mud, 0.35), turn * Basis(Vector3.RIGHT, a - PI * 0.5), 0.0)
+			_with("metal", at, rot, "cyl", hub + Vector3(x * 0.2, 0, 0), Vector3(0.3, 0.05, 14), paint.darkened(0.05), Vector3(0, 0, 90))
+			_with("metal", at, rot, "cyl", hub + Vector3(x * 0.26, 0, 0), Vector3(0.11, 0.09, 8), paint.darkened(0.3), Vector3(0, 0, 90))
+			for t in 6:
+				var a := TAU * t / 6.0
+				_with("metal", at, rot, "box", hub + Vector3(x * 0.235, sin(a) * 0.2, cos(a) * 0.2), Vector3(0.03, 0.05, 0.05), dark)
+		_part(at, rot, "box", Vector3(x * 1.08, 0.72, 2.66), Vector3(0.42, 0.56, 0.05), dark)
+		# cargo bed sides with stakes
+		_part(at, rot, "box", Vector3(x * 1.12, 1.36, 1.02), Vector3(0.1, 0.66, 3.6), paint.darkened(0.06))
+		for post in 5:
+			_part(at, rot, "box", Vector3(x * 1.19, 1.36, -0.62 + post * 0.82), Vector3(0.05, 0.7, 0.09), paint.darkened(0.25))
+		_part(at, rot, "box", Vector3(x * 1.13, 1.05, 1.02), Vector3(0.11, 0.1, 3.62), mud.darkened(0.2))
+	# fuel tank, spare wheel, exhaust
+	_with("metal", at, rot, "cyl", Vector3(-0.98, 0.78, -0.42), Vector3(0.3, 0.85, 12), paint.darkened(0.2), Vector3(90, 0, 0))
+	_with("leather", at, rot, "cyl", Vector3(0.0, 1.75, -0.74), Vector3(0.52, 0.28, 16), dark, Vector3(90, 0, 0))
+	_with("metal", at, rot, "cyl", Vector3(0.0, 1.75, -0.6), Vector3(0.26, 0.05, 12), paint.darkened(0.1), Vector3(90, 0, 0))
+	_with("metal", at, rot, "cyl", Vector3(0.82, 1.9, -0.78), Vector3(0.09, 2.0, 10), dark)
+	_part(at, rot, "box", Vector3(0, 1.02, 1.02), Vector3(2.2, 0.14, 3.65), Color("#4c3c28"))
+	_part(at, rot, "box", Vector3(0, 1.36, 2.84), Vector3(2.22, 0.66, 0.09), paint.darkened(0.12))
+	for x in [-0.82, 0.82]:
+		_with("glow", at, rot, "box", Vector3(x, 1.05, 2.9), Vector3(0.16, 0.1, 0.03), Color("#c02010"))
+	# canvas: it sags between the hoops and ties down to the bed
+	var canvas := Color("#7c6c48")
+	var arch := [Vector2(-1.15, 1.66), Vector2(-1.12, 2.36), Vector2(-0.76, 2.76), Vector2(0.0, 2.92), Vector2(0.76, 2.76), Vector2(1.12, 2.36), Vector2(1.15, 1.66)]
+	for bay in 6:
+		var z := -0.5 + bay * 0.57
+		var dip := 0.0 if bay % 2 == 0 else 0.045
+		for k in arch.size() - 1:
+			var a: Vector2 = arch[k] * Vector2(1.0 - dip, 1.0) - Vector2(0, dip if k in [2, 3] else 0.0)
+			var b: Vector2 = arch[k + 1] * Vector2(1.0 - dip, 1.0) - Vector2(0, dip if k in [1, 2] else 0.0)
+			var mid := (a + b) * 0.5
+			_with("cloth", at, rot, "box", Vector3(mid.x, mid.y, z + 0.11), Vector3(a.distance_to(b) + 0.05, 0.05, 0.58), canvas.darkened(0.03 + 0.09 * (bay % 2)), Vector3(0, 0, rad_to_deg((b - a).angle())))
+		for x in [-1.0, 1.0]:
+			_with("leather", at, rot, "box", Vector3(x * 1.17, 1.6, z + 0.11), Vector3(0.02, 0.22, 0.03), Color("#3c3020"))
+	side.call(2.2, 0.0, [Vector2(-0.82, 1.68), Vector2(-0.82, 2.7), Vector2(-0.76, 2.7), Vector2(-0.76, 1.68)], canvas.darkened(0.25), "cloth")
 	_collider(at + Vector3(0, 1.4, 0) + turn * Vector3(0, 0, -0.2), Vector3(2.4, 2.6, 6.4), rot)
 
 ## A pine with whorls of drooping needle boughs.

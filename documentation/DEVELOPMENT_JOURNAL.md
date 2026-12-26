@@ -377,3 +377,10 @@ against screenshots.
 - Harder sun with less fill, and a war-film grade with a soft bloom in the PS2 filter.
 - Tanks (KPA, ROK) carry side plates with a star and a number, and road mud low on the hull.
 - Removed the helmet straps that showed as black sticks.
+
+## Entry 19 — 2026-12-26: heavier soldiers and army props
+
+- Uniformed humans are thicker in trunk, limbs, neck and boots and carry a fuller pack. Pleiadians,
+  Kharzathi and Min-Hapi keep their own proportions.
+- Army truck rebuilt (treaded tyres, wings, glazed cab, door stars, fuel tank, spare wheel, sagging canvas);
+  crates are banded and stencilled ammunition crates; sandbags sit askew. Darkest screen tones lifted.
