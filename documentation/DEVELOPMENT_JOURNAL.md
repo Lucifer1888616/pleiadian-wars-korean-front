@@ -384,3 +384,12 @@ against screenshots.
   Kharzathi and Min-Hapi keep their own proportions.
 - Army truck rebuilt (treaded tyres, wings, glazed cab, door stars, fuel tank, spare wheel, sagging canvas);
   crates are banded and stencilled ammunition crates; sandbags sit askew. Darkest screen tones lifted.
+
+## Entry 20 — 2026-12-26: the abstract style (new default)
+
+- Every model is faceted solids in a small poster palette, untextured, with ink outlines.
+- Soldiers are their own compositions: faction colour and head shape give the side, the shape on the back the
+  class. Min-Hapi keeps emerald skin, seven arms, black hair, golden eyes, crown, linen and collar.
+- Ground is broad colour blocks, trees are cones and gems, posters are constructivist shape compositions,
+  mountains sharp flat peaks under a gradient sky.
+- "PS2 classic" and "Enhanced" remain under Options > Graphics; older saved settings move to Abstract once.

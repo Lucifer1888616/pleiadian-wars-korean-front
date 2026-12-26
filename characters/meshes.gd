@@ -20,14 +20,43 @@ const SURFACES := {
 	"rock": ["grime", "stone_n", 0.3, 0.9, 0.9, 0.0],
 }
 
+## Each faction's one colour in the abstract style.
+const SIGNATURE := {"kpa": Color("#d8321c"), "rok": Color("#1c58c8"), "pleiadian": Color("#eceef2"),
+	"minhapi": Color("#14946c"), "kharzathi": Color("#6c2c9c"), "cape": Color("#6c2c9c")}
+
+## Snaps any colour to a small poster palette.
+static func abstract_color(c: Color) -> Color:
+	var out: Color
+	if c.v > 0.8 and c.s < 0.3:
+		return c   # pale tints stay as they are, so that ice never reads as blue
+	if c.s < 0.16 or c.v < 0.14:
+		out = Color("#f2ead4") if c.v > 0.72 else (Color("#7c8494") if c.v > 0.36 else Color("#1c1c28"))
+	else:
+		var hues := [0.015, 0.075, 0.125, 0.36, 0.48, 0.6, 0.76, 0.93, 1.015]
+		var h: float = hues[0]
+		for k in hues:
+			if absf(k - c.h) < absf(h - c.h):
+				h = k
+		var v := 0.95 if c.v > 0.66 else (0.76 if c.v > 0.36 else 0.5)
+		out = Color.from_hsv(fposmod(h, 1.0), 0.76, v)
+	out.a = c.a
+	return out
+
 static func material(key := "default") -> StandardMaterial3D:
 	var classic: bool = DB.ps2()
-	var id := key + str(classic)
+	var id := key + str(DB.settings.style)
 	if _mats.has(id):
 		return _mats[id]
 	var m := StandardMaterial3D.new()
 	m.vertex_color_use_as_albedo = true
 	m.vertex_color_is_srgb = true
+	if DB.abstract():
+		m.roughness = 1.0
+		m.metallic_specular = 0.0
+		if key == "glow":
+			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_mats[id] = m
+		return m
 	if key in ["needles", "leafcard"]:
 		m.albedo_texture = load("res://assets/textures/%s.png" % key)
 		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
@@ -67,7 +96,9 @@ const VARIANTS := [[Vector2(0, 0), 1.0, "#14100c", false, "#e0c478"], [Vector2(0
 	[Vector2(0.5, 0.5), 1.05, "#1c120a", true, "#f0dca0"], [Vector2(0, 0.75), 0.82, "#2c1e10", false, "#b4904c"]]
 
 ## Atlas material shared by soldiers and hand-held weapons.
-static func atlas_material(variant := 0) -> ShaderMaterial:
+static func atlas_material(variant := 0) -> Material:
+	if DB.abstract():
+		return material("default")
 	var classic: bool = DB.ps2()
 	var id := "%s/%d" % [classic, variant]
 	if not _skin.has(id):

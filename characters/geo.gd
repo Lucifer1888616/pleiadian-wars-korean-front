@@ -9,6 +9,8 @@ var smooth := 1.0
 var occlusion := 0.0
 ## Height below which paint takes on road dust and mud; 0 leaves it clean.
 var mud := 0.0
+## Set by builders that have already chosen their own abstract shapes and colours.
+var exact := false
 ## Below 1 builds a coarse copy: fewer sides, no bevels, tiny pieces dropped.
 var detail := 1.0
 ## When set, vertices also get atlas UVs inside `region` (see Geo.CELLS).
@@ -50,7 +52,7 @@ func _grid(mat: String, rows: Array) -> void:
 	if textured:
 		corner = Vector2(cell[0] + 1.5, cell[1] + 1.5)
 		span = cell[2] - 3.0
-	var soft := occlusion <= 0.0 and mat != "glow"
+	var soft := occlusion <= 0.0 and mat != "glow" and not DB.abstract()
 	var middle := Vector2(0.5, 0.5)
 	for row in rows:
 		for q in row:
@@ -113,7 +115,10 @@ func tube(mat: String, rings: Array, sides := 10, rough := 0.0) -> void:
 				if i % 2 == 0 or i == rings.size() - 1:
 					fewer.append(rings[i])
 			rings = fewer
-	if smooth > 1.0 and sides >= 6:
+	if DB.abstract() and not exact:
+		if sides > 4:
+			sides = clampi(sides / 3, 4, 7)
+	elif smooth > 1.0 and sides >= 6:
 		sides = int(sides * smooth)
 	var rows: Array = []
 	var n := rings.size()
@@ -164,6 +169,9 @@ func ellipsoid(mat: String, c: Vector3, r: Vector3, color: Color, bind := [0, 0,
 	elif smooth > 1.0:
 		lat = int(lat * smooth)
 		lon = int(lon * smooth)
+	if DB.abstract() and not exact:
+		lat = 2 if maxf(r.x, r.z) < 1.0 else 4
+		lon = 4 if maxf(r.x, r.z) < 1.0 else 8
 	var rows: Array = []
 	for i in lat + 1:
 		var phi := -PI * 0.5 + PI * i / lat
@@ -178,6 +186,8 @@ func ellipsoid(mat: String, c: Vector3, r: Vector3, color: Color, bind := [0, 0,
 
 ## Box with rounded edges of radius `bevel`.
 func box(mat: String, c: Vector3, size: Vector3, color: Color, rot := Basis.IDENTITY, bevel := 0.0, bind := [0, 0, 0.0]) -> void:
+	if DB.abstract():
+		bevel = 0.0
 	if detail < 1.0:
 		if maxf(size.x, maxf(size.y, size.z)) < 0.08:
 			return
@@ -247,6 +257,8 @@ func prism(mat: String, c: Vector3, width: float, profile: Array, color: Color, 
 ## A flat textured card, visible from both sides. Corners run round from the
 ## texture's bottom-left; `normal` sets how the light falls on it.
 func card(mat: String, corners: Array, normal: Vector3, color: Color, shade := 0.0) -> void:
+	if DB.abstract() and mat in ["needles", "leafcard"]:
+		return
 	var out := _surface(mat)
 	var first := out.v.size()
 	var uvs := [Vector2(0, 1), Vector2(1, 1), Vector2(1, 0), Vector2(0, 0)]
@@ -335,6 +347,8 @@ func commit() -> ArrayMesh:
 ## Assembles the surfaces, first baking creases and overlaps when `occlusion`
 ## is set (the soft top-to-bottom light is otherwise applied as parts are added).
 func _finish(material_for: Callable) -> ArrayMesh:
+	if DB.abstract():
+		return _finish_abstract(material_for)
 	var filled := {}
 	if occlusion > 0.0:
 		var scale := 1.0 / occlusion
@@ -367,6 +381,52 @@ func _finish(material_for: Callable) -> ArrayMesh:
 					var patch := 0.35 + 0.4 * absf(sin(v[i].x * 5.3 + v[i].z * 3.1))
 					c[i] = c[i].lerp(Color(0.46, 0.36, 0.25, c[i].a), k * patch)
 			arr[Mesh.ARRAY_COLOR] = c
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		mesh.surface_set_material(mesh.get_surface_count() - 1, material_for.call(mat))
+	return mesh
+
+## Flat facets, each with its own normal, in palette colour.
+func _finish_abstract(material_for: Callable) -> ArrayMesh:
+	var mesh := ArrayMesh.new()
+	var seen := {}
+	for mat in _surfaces:
+		var from: Surface = _surfaces[mat]
+		if from.index.is_empty():
+			continue
+		var count := from.index.size()
+		var v := PackedVector3Array()
+		var n := PackedVector3Array()
+		var c := PackedColorArray()
+		var bones := PackedInt32Array()
+		var weights := PackedFloat32Array()
+		v.resize(count)
+		n.resize(count)
+		c.resize(count)
+		for t in range(0, count, 3):
+			var a := from.v[from.index[t]]
+			var normal := (from.v[from.index[t + 2]] - a).cross(from.v[from.index[t + 1]] - a).normalized()
+			for k in 3:
+				var i := from.index[t + k]
+				v[t + k] = from.v[i]
+				n[t + k] = normal
+				var colour := from.c[i]
+				if not exact:
+					if not seen.has(colour):
+						seen[colour] = Meshes.abstract_color(colour)
+					colour = seen[colour]
+				c[t + k] = colour
+				if skinned:
+					for b in 4:
+						bones.append(from.bones[i * 4 + b])
+						weights.append(from.weights[i * 4 + b])
+		var arr: Array = []
+		arr.resize(Mesh.ARRAY_MAX)
+		arr[Mesh.ARRAY_VERTEX] = v
+		arr[Mesh.ARRAY_NORMAL] = n
+		arr[Mesh.ARRAY_COLOR] = c
+		if skinned:
+			arr[Mesh.ARRAY_BONES] = bones
+			arr[Mesh.ARRAY_WEIGHTS] = weights
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 		mesh.surface_set_material(mesh.get_surface_count() - 1, material_for.call(mat))
 	return mesh

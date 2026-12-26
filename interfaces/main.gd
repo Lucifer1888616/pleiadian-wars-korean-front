@@ -24,9 +24,12 @@ func _ready() -> void:
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://shaders/ps2_post.gdshader")
 	filter.material = mat
+	_filter = filter
 	post.add_child(filter)
 	post.visible = false
 	show_menu()
+
+var _filter: ColorRect
 
 func show_menu() -> void:
 	get_tree().paused = false
@@ -128,12 +131,18 @@ func _overview() -> void:
 ## 448 lines of 3D in PS2 mode; the interface stays sharp.
 func _apply_style() -> void:
 	var classic: bool = game != null and DB.ps2()
-	post.visible = classic
+	var abstract: bool = game != null and DB.abstract()
+	post.visible = classic or abstract
+	if _filter:
+		var wanted: String = "res://shaders/abstract_post.gdshader" if abstract else "res://shaders/ps2_post.gdshader"
+		var mat := _filter.material as ShaderMaterial
+		if mat.shader.resource_path != wanted:
+			mat.shader = load(wanted)
 	var view := get_viewport()
 	var scale := clampf(448.0 / _screen_height(), 0.35, 1.0) if classic else 1.0
 	if not is_equal_approx(view.scaling_3d_scale, scale):
 		view.scaling_3d_scale = scale
-	view.msaa_3d = Viewport.MSAA_DISABLED if classic else Viewport.MSAA_4X
+	view.msaa_3d = Viewport.MSAA_DISABLED if classic or abstract else Viewport.MSAA_4X
 
 func _screen_height() -> float:
 	return maxf(float(get_viewport().get_visible_rect().size.y), float(DisplayServer.window_get_size().y))

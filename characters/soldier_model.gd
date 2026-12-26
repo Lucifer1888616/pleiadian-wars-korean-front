@@ -65,7 +65,7 @@ func setup(key: String, colors: Dictionary, helmet: String, class_id: String, lo
 	far.material_override = face
 	far.visibility_range_begin = LOD_DISTANCE
 	far.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	if DB.ps2():
+	if DB.ps2() or DB.abstract():
 		_blob = Effects.blob(1.0)
 		add_child(_blob)
 	else:
@@ -299,6 +299,8 @@ static func _w(a: int, b := -1, t := 0.0) -> Array:
 	return [a, a if b < 0 else b, t]
 
 static func _build(colors: Dictionary, helmet: String, class_id: String, look: String, detail: float) -> ArrayMesh:
+	if DB.abstract():
+		return _build_abstract(colors, helmet, class_id, look)
 	var g := Geo.new()
 	g.skinned = true
 	g.detail = detail
@@ -776,3 +778,143 @@ static func _goddess(g: Geo, skin: Color, gold: Color) -> void:
 		g.ellipsoid("metal", root.lerp(elbow, 0.6), Vector3.ONE * 0.05, gold, chest, 5, 8)
 		g.ellipsoid("metal", elbow.lerp(wrist, 0.82), Vector3.ONE * 0.034, gold, chest, 5, 8)
 		g.ellipsoid("skin", wrist + (wrist - elbow).normalized() * 0.04, Vector3(0.032, 0.045, 0.02), skin, chest, 6, 8)
+
+# ------------------------------------------------------------------ abstract
+
+## A square-ish rod from a to b, `ra` and `rb` wide, riding one bone.
+static func _rod_(g: Geo, a: Vector3, b: Vector3, ra: float, rb: float, color: Color, bone: int, sides := 4) -> void:
+	g.tube("default", [[a, 0.001, 0.001, color, _w(bone)], [a, ra, ra, color, _w(bone)], [b, rb, rb, color, _w(bone)], [b, 0.001, 0.001, color, _w(bone)]], sides)
+
+static func _solid_(g: Geo, centre: Vector3, radii: Vector3, color: Color, bone: int, lat := 2, lon := 4, mat := "default") -> void:
+	g.ellipsoid(mat, centre, radii, color, _w(bone), lat, lon)
+
+## The soldier as a composition of solids. Head shape names the people, body
+## colour the side, and the shape carried on the back the duty.
+static func _build_abstract(colors: Dictionary, helmet: String, class_id: String, look: String) -> ArrayMesh:
+	var g := Geo.new()
+	g.skinned = true
+	g.exact = true
+	var goddess := look == "minhapi" and helmet == "atef"
+	var side: Color = Meshes.SIGNATURE.get(look, Meshes.abstract_color(Color(colors.uniform)))
+	var skin := Color("#1e8a62") if goddess else (Color("#38b048") if helmet == "reptile" else Color("#f0c49c"))
+	var ink := Color("#1c1c28")
+	var paper := Color("#f4f0e0")
+	var gold := Color("#f4b820")
+	var accent := Color(colors.accent)
+	var hero := class_id.begins_with("hero")
+	var wide := 1.18 if class_id in ["heavy", "special"] else 1.0
+	var slim := 0.8 if goddess or look == "pleiadian" else 1.0
+	var trunk := skin if goddess else side
+
+	# chest: an inverted wedge; hips: a smaller block in ink
+	g.tube("default", [[Vector3(0, 1.04, 0), 0.001, 0.001, trunk, _w(B.SPINE)], [Vector3(0, 1.04, 0), 0.14 * wide * slim, 0.11 * slim, trunk, _w(B.SPINE)],
+		[Vector3(0, 1.48, 0), 0.34 * wide * slim, 0.19 * slim, trunk, _w(B.CHEST)], [Vector3(0, 1.55, 0), 0.001, 0.001, trunk, _w(B.CHEST)]], 4)
+	g.tube("default", [[Vector3(0, 0.84, 0), 0.001, 0.001, ink, _w(B.HIPS)], [Vector3(0, 0.86, 0), 0.17 * slim, 0.12, ink, _w(B.HIPS)],
+		[Vector3(0, 1.06, 0), 0.2 * slim, 0.13, ink, _w(B.HIPS)], [Vector3(0, 1.08, 0), 0.001, 0.001, ink, _w(B.HIPS)]], 4)
+	g.box("default", Vector3(0, 1.3, -0.17 * slim), Vector3(0.11, 0.11, 0.03), paper if not goddess else gold, Basis(Vector3.BACK, PI * 0.25), 0.0, _w(B.CHEST))
+	_rod_(g, Vector3(0, 1.5, 0), Vector3(0, 1.62, 0), 0.055, 0.05, skin, B.CHEST)
+
+	var head := Vector3(0, 1.73, 0)
+	if goddess:
+		_solid_(g, head, Vector3(0.11, 0.135, 0.11), skin, B.HEAD, 4, 8)
+	else:
+		match look:
+			"kpa":
+				g.box("default", head, Vector3(0.22, 0.22, 0.22), skin, Basis.IDENTITY, 0.0, _w(B.HEAD))
+				g.box("default", head + Vector3(0, 0.14, 0), Vector3(0.28, 0.08, 0.28), side, Basis.IDENTITY, 0.0, _w(B.HEAD))
+			"rok":
+				_solid_(g, head, Vector3(0.12, 0.13, 0.12), skin, B.HEAD, 4, 8)
+				_solid_(g, head + Vector3(0, 0.09, 0), Vector3(0.17, 0.1, 0.17), side, B.HEAD, 3, 8)
+			"pleiadian":
+				_solid_(g, head + Vector3(0, 0.03, 0), Vector3(0.11, 0.21, 0.11), paper, B.HEAD)
+				_solid_(g, head + Vector3(0, 0.32, 0), Vector3(0.05, 0.08, 0.05), gold, B.HEAD)
+			"minhapi":
+				_rod_(g, head + Vector3(0, -0.12, 0), head + Vector3(0, 0.2, 0), 0.17, 0.005, gold, B.HEAD)
+			_:
+				_rod_(g, head + Vector3(0, 0, 0.1), head + Vector3(0, -0.03, -0.24), 0.15, 0.01, skin, B.HEAD, 3)
+				for k in 3:
+					_rod_(g, head + Vector3((k - 1) * 0.07, 0.05, 0.05), head + Vector3((k - 1) * 0.14, 0.27, 0.12), 0.035, 0.002, side, B.HEAD, 3)
+		for px in [-0.05, 0.05]:
+			g.box("glow", head + Vector3(px, 0.02, -0.122), Vector3(0.036, 0.03, 0.01), Color("#ffd020") if helmet == "reptile" else ink, Basis.IDENTITY, 0.0, _w(B.HEAD))
+
+	for i in 2:
+		var x := -0.235 if i == 0 else 0.235
+		var up: int = B.UARM_L if i == 0 else B.UARM_R
+		var sleeve := skin if goddess else side.darkened(0.12)
+		_solid_(g, Vector3(x, 1.44, 0), Vector3(0.1, 0.1, 0.1) * slim, trunk.darkened(0.25) if not goddess else gold, up)
+		_rod_(g, Vector3(x, 1.45, 0), Vector3(x, 1.16, 0), 0.085 * wide * slim, 0.055 * slim, sleeve, up)
+		_rod_(g, Vector3(x, 1.16, 0), Vector3(x, 0.93, 0), 0.07 * slim, 0.045 * slim, sleeve.lightened(0.12), up + 1)
+		g.box("default", Vector3(x, 0.87, 0), Vector3(0.085, 0.1, 0.085) * slim, skin, Basis(Vector3.UP, 0.7), 0.0, _w(B.HAND_L if i == 0 else B.HAND_R))
+		var lx := -0.115 if i == 0 else 0.115
+		var th: int = B.THIGH_L if i == 0 else B.THIGH_R
+		var leg := skin if goddess else ink.lerp(side, 0.35)
+		_rod_(g, Vector3(lx, 0.98, 0), Vector3(lx, 0.5, 0), 0.12 * wide * slim, 0.065 * slim, leg, th)
+		_rod_(g, Vector3(lx, 0.5, 0), Vector3(lx, 0.09, 0), 0.085 * slim, 0.05 * slim, leg.lightened(0.08), th + 1)
+		g.box("default", Vector3(lx, 0.05, -0.06), Vector3(0.14, 0.1, 0.3) * Vector3(slim, 1.0, slim), ink, Basis.IDENTITY, 0.0, _w(B.FOOT_L if i == 0 else B.FOOT_R))
+
+	if helmet == "reptile":
+		_rod_(g, Vector3(0, 0.95, 0.08), Vector3(0, 0.5, 0.6), 0.1, 0.05, skin, B.TAIL, 3)
+		_rod_(g, Vector3(0, 0.5, 0.6), Vector3(0, 0.3, 1.0), 0.05, 0.002, side, B.TAIL, 3)
+
+	if goddess:
+		_abstract_goddess(g, skin, gold, ink, paper)
+	else:
+		var back := Vector3(0, 1.3, 0.27)
+		var mark: Color = gold if class_id == "officer" or hero else accent
+		match class_id:
+			"heavy", "special":
+				g.box("default", back, Vector3(0.34, 0.34, 0.2), mark, Basis.IDENTITY, 0.0, _w(B.CHEST))
+			"engineer":
+				_rod_(g, back + Vector3(-0.2, 0, 0), back + Vector3(0.2, 0, 0), 0.11, 0.11, mark, B.CHEST, 8)
+			"support":
+				_solid_(g, back, Vector3(0.17, 0.17, 0.11), mark, B.CHEST, 4, 8)
+			"marksman":
+				_rod_(g, back + Vector3(0.12, -0.2, 0), back + Vector3(0.18, 0.95, 0.05), 0.02, 0.004, mark, B.CHEST)
+			"officer":
+				_solid_(g, head + Vector3(0, 0.38, 0), Vector3(0.09, 0.09, 0.09), mark, B.HEAD)
+			_:
+				_rod_(g, back + Vector3(0, -0.14, 0), back + Vector3(0, 0.2, 0), 0.16, 0.003, mark, B.CHEST, 3)
+		if hero:
+			# a great triangular cloak
+			g.tube("default", [[Vector3(0, 1.5, 0.17), 0.001, 0.001, mark, _w(B.CHEST)], [Vector3(0, 1.48, 0.19), 0.24, 0.02, side.darkened(0.3), _w(B.CHEST)],
+				[Vector3(0, 0.3, 0.45), 0.5, 0.02, side.darkened(0.45), _w(B.HIPS)]], 4)
+	return g.commit_with(Meshes.atlas_material())
+
+## Min-Hapi in solids: emerald skin, long black hair, golden eyes lined in
+## black, the Atef crown, white linen, the gold Wesekh collar with turquoise
+## and lapis, bracelets, and five arms here to make seven with the living two.
+static func _abstract_goddess(g: Geo, skin: Color, gold: Color, ink: Color, paper: Color) -> void:
+	var head := _w(B.HEAD)
+	var chest := _w(B.CHEST)
+	var turquoise := Color("#20c0c0")
+	var lapis := Color("#1c3cac")
+	g.tube("default", [[Vector3(0, 1.06, 0), 0.13, 0.11, paper, _w(B.HIPS)], [Vector3(0, 0.72, 0), 0.26, 0.19, paper, _w(B.HIPS)], [Vector3(0, 0.3, 0), 0.19, 0.14, paper, _w(B.HIPS)]], 6)
+	g.tube("default", [[Vector3(0, 1.3, 0), 0.24, 0.16, paper, chest], [Vector3(0, 1.08, 0), 0.14, 0.11, paper, chest]], 6)
+	g.tube("default", [[Vector3(0, 1.54, -0.01), 0.07, 0.07, gold, chest], [Vector3(0, 1.45, -0.02), 0.27, 0.18, gold, chest], [Vector3(0, 1.42, -0.02), 0.28, 0.19, turquoise, chest]], 10)
+	for k in 5:
+		g.ellipsoid("default", Vector3((k - 2) * 0.09, 1.43 - absf(k - 2) * -0.012, -0.21), Vector3(0.025, 0.035, 0.02), lapis if k % 2 == 0 else turquoise, chest, 2, 4)
+	# long black hair
+	g.tube("default", [[Vector3(0, 1.84, 0.04), 0.13, 0.08, ink, head], [Vector3(0, 1.62, 0.11), 0.17, 0.06, ink, head], [Vector3(0, 1.18, 0.21), 0.14, 0.03, ink, chest], [Vector3(0, 0.98, 0.21), 0.001, 0.001, ink, chest]], 4)
+	for px in [-1.0, 1.0]:
+		g.box("glow", Vector3(px * 0.045, 1.745, -0.112), Vector3(0.05, 0.03, 0.01), Color("#ffc820"), Basis.IDENTITY, 0.0, head)
+		g.box("glow", Vector3(px * 0.075, 1.752, -0.108), Vector3(0.06, 0.012, 0.012), ink, Basis(Vector3.BACK, px * 0.35), 0.0, head)
+		# crown plumes
+		_rod_(g, Vector3(px * 0.09, 1.84, 0), Vector3(px * 0.16, 2.2, 0), 0.04, 0.008, gold, B.HEAD)
+	_rod_(g, Vector3(0, 1.83, 0), Vector3(0, 2.18, 0), 0.085, 0.035, paper, B.HEAD, 6)
+	_solid_(g, Vector3(0, 2.21, 0), Vector3(0.045, 0.05, 0.045), paper, B.HEAD)
+	g.tube("default", [[Vector3(0, 1.82, 0), 0.125, 0.125, gold, head], [Vector3(0, 1.86, 0), 0.11, 0.11, gold, head]], 8)
+	# five more arms, fanned: two pairs and one rising behind
+	for spec in [[-1.0, 0.55], [1.0, 0.55], [-1.0, -0.15], [1.0, -0.15], [0.0, 1.0]]:
+		var sx: float = spec[0]
+		var lift: float = spec[1]
+		var shoulder := Vector3(sx * 0.16, 1.38, 0.14)
+		var elbow := shoulder + Vector3(sx * 0.3, lift * 0.26, 0.05)
+		var hand := elbow + Vector3(sx * 0.2, 0.2 + lift * 0.12, -0.04)
+		if sx == 0.0:
+			elbow = Vector3(0.1, 1.95, 0.24)
+			hand = Vector3(0.02, 2.4, 0.2)
+		_rod_(g, shoulder, elbow, 0.055, 0.04, skin, B.CHEST)
+		_rod_(g, elbow, hand, 0.042, 0.03, skin.lightened(0.1), B.CHEST)
+		_solid_(g, hand, Vector3(0.045, 0.06, 0.045), skin, B.CHEST)
+		var wrist := elbow.lerp(hand, 0.82)
+		g.tube("default", [[wrist, 0.045, 0.045, gold, chest], [wrist.lerp(hand, 0.35), 0.045, 0.045, gold, chest]], 6)

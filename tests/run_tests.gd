@@ -518,7 +518,9 @@ func test_ragdoll_and_wrecks() -> void:
 		game.add_child(model)
 		model.setup("kpa", DB.factions.kpa.colors, "steel", "rifleman", "kpa", n)
 		var near := model.skeleton.get_child(0) as MeshInstance3D
-		looks["%s %s" % [str(near.material_override.get_shader_parameter("face_offset")), str(model.scale)]] = true
+		var painted := near.material_override as ShaderMaterial
+		var face := str(painted.get_shader_parameter("face_offset")) if painted else ""
+		looks["%s %s" % [face, str(model.scale)]] = true
 		meshes[near.mesh] = true
 		model.free()
 	check(looks.size() == 4, "four soldier variants")

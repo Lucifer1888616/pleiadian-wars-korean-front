@@ -44,7 +44,7 @@ func setup(k: String, fid: String, t: int) -> void:
 	shape.position.y = s.y * 0.5 + 0.1
 	add_child(shape)
 	_build(s)
-	if DB.ps2() and kind != "relay":
+	if (DB.ps2() or DB.abstract()) and kind != "relay":
 		_shadow = Effects.blob(maxf(s.x, s.z) * 1.5)
 		_shadow.visibility_range_end = 150.0
 		add_child(_shadow)
@@ -82,7 +82,12 @@ static func _meshes_for(k: String, fid: String) -> Dictionary:
 	var id := "%s/%s/%s" % [k, fid, DB.settings.style]
 	if not _models.has(id):
 		var f: Dictionary = DB.factions[fid]
-		var parts := VehicleModels.build(k, str(f.get("look", "")), f.colors)
+		var colors: Dictionary = f.colors
+		if DB.abstract():
+			var side: Color = Meshes.SIGNATURE.get(str(f.get("look", "")), Meshes.abstract_color(Color(f.colors.vehicle)))
+			colors = colors.duplicate()
+			colors.vehicle = "#" + side.to_html(false)
+		var parts := VehicleModels.build(k, str(f.get("look", "")), colors)
 		var out := {"turret_y": parts.turret_y, "legs": []}
 		for piece in ["hull", "rotor", "top", "barrel"]:
 			out[piece] = Meshes.build(parts[piece], "metal" if piece == "barrel" else "paint", 1.3 if piece == "hull" and k == "tank" else 0.0) if parts[piece] else null

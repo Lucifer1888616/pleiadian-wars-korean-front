@@ -8,7 +8,7 @@ var vehicles := {}
 var maps := {}
 var lore := {}
 var errors: PackedStringArray = []
-var settings := {"sensitivity": 1.0, "volume": 0.8, "music": 0.5, "invert_y": false, "style": "ps2", "pace": "tactical"}
+var settings := {"sensitivity": 1.0, "volume": 0.8, "music": 0.5, "invert_y": false, "style": "abstract", "pace": "tactical"}
 
 func _ready() -> void:
 	load_all()
@@ -17,15 +17,23 @@ func _ready() -> void:
 	if cfg.load("user://settings.cfg") == OK:
 		for k in settings:
 			settings[k] = cfg.get_value("settings", k, settings[k])
+		# the abstract look is the new default; older saves are moved to it once
+		if not cfg.has_section_key("settings", "look_2"):
+			settings.style = "abstract"
 
-## The default look: per-vertex light, painted textures, 448-line picture.
+## Per-vertex light, painted textures, 448-line picture.
 func ps2() -> bool:
-	return settings.style != "enhanced"
+	return settings.style == "ps2"
+
+## The default look: faceted solids in flat, bold colour, with ink outlines.
+func abstract() -> bool:
+	return settings.style == "abstract"
 
 func save_settings() -> void:
 	var cfg := ConfigFile.new()
 	for k in settings:
 		cfg.set_value("settings", k, settings[k])
+	cfg.set_value("settings", "look_2", true)
 	cfg.save("user://settings.cfg")
 
 func read_json(path: String) -> Variant:

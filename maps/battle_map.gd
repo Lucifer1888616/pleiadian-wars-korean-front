@@ -226,6 +226,18 @@ func _pine(at: Vector3) -> void:
 	var h := rng.randf_range(0.85, 1.25)
 	var bark := Color("#5c4030")
 	var leaf := Color("#3c5c34").lerp(Color("#566c34"), rng.randf())
+	if DB.abstract():
+		var deep: Color = [Color("#1c6c54"), Color("#2c8c5c"), Color("#14506c")][rng.randi() % 3]
+		_statics.exact = true
+		_flat(_cone_rings(at + Vector3(0, 0, 0), 0.16, 1.6 * h, 0.16, Color("#3c2418")), 4)
+		for tier in 3:
+			var c := deep.lightened(tier * 0.16)
+			if snow and tier == 2:
+				c = Color("#f4f0e8")
+			_flat(_cone_rings(at + Vector3(0, (1.3 + tier * 1.55) * h, 0), (1.7 - tier * 0.4) * h, 2.3 * h, 0.01, c), 4 + tier)
+		_statics.exact = false
+		_collider(at + Vector3(0, 1.3, 0), Vector3(0.6, 2.6, 0.6))
+		return
 	_statics.tube("wood", [[at, 0.28 * h, 0.28 * h, bark], [at + Vector3(0.05, 2.6 * h, 0), 0.17 * h, 0.17 * h, bark], [at + Vector3(0, 6.6 * h, 0), 0.03, 0.03, bark]], 7)
 	# a dark core, so the trunk does not show through the crown
 	_statics.tube("foliage", [[at + Vector3(0, 2.0 * h, 0), 0.48 * h, 0.48 * h, leaf.darkened(0.45)], [at + Vector3(0, 4.0 * h, 0), 0.32 * h, 0.32 * h, leaf.darkened(0.35)], [at + Vector3(0, 6.4 * h, 0), 0.04, 0.04, leaf.darkened(0.2)]], 9, 0.3)
@@ -250,6 +262,14 @@ func _pine(at: Vector3) -> void:
 		_statics.card("needles", [foot - side, foot + Vector3(0, 1.3 * h, 0) - side * 0.1, foot + Vector3(0, 1.3 * h, 0) + side * 0.1, foot + side], Vector3.UP, leaf)
 	_collider(at + Vector3(0, 1.3, 0), Vector3(0.6, 2.6, 0.6))
 
+## Rings for a closed cone or post from `base` upwards.
+func _cone_rings(base: Vector3, bottom: float, height: float, top: float, color: Color) -> Array:
+	var up := base + Vector3(0, height, 0)
+	return [[base, 0.001, 0.001, color.darkened(0.3)], [base, bottom, bottom, color.darkened(0.15)], [up, top, top, color], [up, 0.001, 0.001, color]]
+
+func _flat(rings: Array, sides: int) -> void:
+	_statics.tube("default", rings, sides)
+
 ## A broadleaf tree: forked limbs carrying clusters of leaf cards.
 func _broadleaf(at: Vector3) -> void:
 	var rng := RandomNumberGenerator.new()
@@ -258,6 +278,15 @@ func _broadleaf(at: Vector3) -> void:
 	var bark := Color("#54402e")
 	var leaf := Color("#66803a").lerp(Color("#a08c30"), rng.randf())
 	var fork := at + Vector3(rng.randf_range(-0.15, 0.15), 2.2 * h, rng.randf_range(-0.15, 0.15))
+	if DB.abstract():
+		var crown: Color = [Color("#f4a41c"), Color("#e4542c"), Color("#f4d02c"), Color("#4ca45c")][rng.randi() % 4]
+		_statics.exact = true
+		_flat(_cone_rings(at, 0.18, 2.6 * h, 0.14, Color("#3c2418")), 4)
+		_statics.ellipsoid("default", at + Vector3(0, 3.7 * h, 0), Vector3(1.6, 1.5, 1.6) * h, crown, [0, 0, 0.0], 3, 6)
+		_statics.ellipsoid("default", at + Vector3(1.2 * h, 2.7 * h, 0.4), Vector3.ONE * 0.6 * h, crown.darkened(0.25), [0, 0, 0.0], 2, 4)
+		_statics.exact = false
+		_collider(at + Vector3(0, 1.4, 0), Vector3(0.6, 2.8, 0.6))
+		return
 	_statics.tube("wood", [[at, 0.38 * h, 0.38 * h, bark], [at.lerp(fork, 0.4), 0.25 * h, 0.25 * h, bark], [fork, 0.2 * h, 0.2 * h, bark]], 8)
 	for limb in 5:
 		var a := TAU * limb / 5.0 + rng.randf()
@@ -287,6 +316,36 @@ func _statue(at: Vector3, rot: float) -> void:
 	model.scale = Vector3.ONE * 2.6
 
 # -------------------------------------------------------------------- props
+
+## A constructivist board: a disc, bars and a wedge on a plain field.
+func _composition(at: Vector3, rot: float, seed_: int) -> void:
+	var turn := _turn(rot)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_ * 977 + 13
+	var inks := [Color("#d8321c"), Color("#1c1c28"), Color("#1c58c8"), Color("#f4b820"), Color("#14946c")]
+	var field: Color = [Color("#f4ecd4"), Color("#e8dcc0"), Color("#f4b820")][rng.randi() % 3]
+	_statics.exact = true
+	for face in [1.0, -1.0]:
+		var b := turn * Basis(Vector3.UP, 0.0 if face > 0.0 else PI)
+		var mid: Vector3 = at + Vector3(0, 4.6, 0) + turn * Vector3(0, 0, -0.2)
+		var on := func(x: float, y: float, depth: float) -> Vector3:
+			return mid + b * Vector3(x, y, depth)
+		_statics.box("default", on.call(0, 0, 0.12), Vector3(4.5, 6.0, 0.02), field, b)
+		var centre := Vector2(rng.randf_range(-0.8, 0.8), rng.randf_range(0.2, 1.6))
+		var disc: Color = inks[rng.randi() % inks.size()]
+		var radius := rng.randf_range(0.9, 1.5)
+		_statics.tube("default", [[on.call(centre.x, centre.y, 0.13), radius, radius, disc], [on.call(centre.x, centre.y, 0.16), radius, radius, disc], [on.call(centre.x, centre.y, 0.16), 0.001, 0.001, disc]], 24)
+		for k in 3:
+			var tilt := Basis(Vector3.BACK, rng.randf_range(-0.9, 0.9))
+			_statics.box("default", on.call(rng.randf_range(-0.7, 0.7), rng.randf_range(-2.0, 0.6), 0.17 + k * 0.01), Vector3(rng.randf_range(1.4, 3.0), rng.randf_range(0.14, 0.55), 0.02), inks[(rng.randi() + k) % inks.size()], b * tilt)
+		var tip := Vector2(rng.randf_range(-1.4, 1.4), rng.randf_range(1.0, 2.6))
+		var wedge: Color = inks[rng.randi() % inks.size()]
+		var p0: Vector3 = on.call(-1.9, -2.7, 0.2)
+		var p1: Vector3 = on.call(-0.5, -2.7, 0.2)
+		var p2: Vector3 = on.call(tip.x, tip.y, 0.2)
+		var out: Vector3 = b.z
+		_statics._grid("default", [[[p0, out, wedge, [0, 0, 0.0]], [p1, out, wedge, [0, 0, 0.0]]], [[p2, out, wedge, [0, 0, 0.0]], [p2, out, wedge, [0, 0, 0.0]]]])
+	_statics.exact = false
 
 ## A pole with a crossbar and a hanging cloth that stirs in the wind.
 func _banner(at: Vector3, rot: float, side: int) -> void:
@@ -328,6 +387,15 @@ func _rock(at: Vector3, rot: float) -> void:
 
 ## Twiggy shrubs of leaf cards.
 func _bush(at: Vector3) -> void:
+	if DB.abstract():
+		var pick := int(absf(at.x * 7.0 + at.z * 3.0))
+		var c: Color = [Color("#2c8c5c"), Color("#e4a42c"), Color("#7cb44c"), Color("#d85c34")][pick % 4]
+		if theme.get("snow", false):
+			c = Color("#a8c4dc")
+		_statics.exact = true
+		_statics.ellipsoid("default", at + Vector3(0, 0.35, 0), Vector3(0.6, 0.55, 0.6), c, [0, 0, 0.0], 2, 3 + pick % 3)
+		_statics.exact = false
+		return
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(at.x * 31.0 + at.z * 17.0)
 	var leaf := Color("#5c7438").lerp(Color("#948030"), rng.randf())
@@ -691,6 +759,25 @@ func height_at(x: float, z: float) -> float:
 func _tone(key: String, fallback: String) -> Color:
 	return Color(str(theme.get(key, fallback)))
 
+## The abstract ground: broad tilted blocks of a few related colours.
+func _field(x: float, z: float, road: bool, shade: float) -> Color:
+	var snow: bool = theme.get("snow", false)
+	var city: bool = str(data.get("id", "")) == "pyongyang"
+	var tones: Array = [Color("#d4b878"), Color("#a8ac5c"), Color("#dcc490"), Color("#7ca074")]
+	if snow:
+		tones = [Color("#e4e8f0"), Color("#ccd8e8"), Color("#f0ece4"), Color("#d8d8ec")]
+	elif city:
+		tones = [Color("#d4ccbc"), Color("#bcb8b4"), Color("#e0d4c0"), Color("#c8bcb0")]
+	var u := x * 0.8 + z * 0.6
+	var v := z * 0.8 - x * 0.6
+	var cell := absi(int(floorf(u / 21.0)) * 7 + int(floorf(v / 27.0)) * 3)
+	var c: Color = tones[cell % tones.size()]
+	if road:
+		c = Color("#c4583c")
+	elif height_at(x, z) > 4.0:
+		c = Color("#b4c4dc") if snow else Color("#4c8c74")
+	return c.darkened(shade * 0.5)
+
 ## Road segments are [x1, z1, x2, z2, half_width].
 func _on_road(x: float, z: float) -> bool:
 	if not data.has("roads"):
@@ -760,6 +847,25 @@ func _environment() -> void:
 		env.adjustment_contrast = 1.14
 		env.adjustment_saturation = 0.82
 	env.glow_intensity = 0.4
+	if DB.abstract():
+		mat.sky_cover = null
+		var top := Meshes.abstract_color(_tone("sky_top", "#4c6484")).darkened(0.15)
+		var low := Color("#f6e4bc").lerp(_tone("sky_horizon", "#d4c4a4"), 0.3)
+		mat.sky_top_color = top
+		mat.sky_horizon_color = low
+		mat.sky_curve = 0.3
+		mat.ground_horizon_color = low
+		mat.sun_angle_max = 6.0
+		mat.sun_curve = 0.02
+		env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+		env.tonemap_exposure = 1.0
+		env.adjustment_enabled = false
+		env.glow_enabled = false
+		env.fog_light_color = low
+		env.fog_density = 0.0022
+		env.fog_sky_affect = 0.0
+		env.ambient_light_color = Color("#c8ccdc")
+		env.ambient_light_energy = 0.55
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
@@ -767,7 +873,10 @@ func _environment() -> void:
 	sun.rotation_degrees = Vector3(-32, 48, 0)
 	sun.light_color = _tone("sun", "#ffecd0")
 	sun.light_energy = 1.85 if DB.ps2() else 1.15
-	sun.shadow_enabled = not DB.ps2()
+	sun.shadow_enabled = not DB.ps2() and not DB.abstract()
+	if DB.abstract():
+		sun.light_color = Color("#fff4dc")
+		sun.light_energy = 0.6
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	sun.directional_shadow_max_distance = 90.0
 	add_child(sun)
@@ -805,6 +914,8 @@ func _terrain() -> void:
 			c = _tone("high", "#68743c")
 		c = c.lightened(tint[i * (n + 1) + j]) if tint[i * (n + 1) + j] > 0 else c.darkened(-tint[i * (n + 1) + j])
 		c = c.darkened(shade[i * (n + 1) + j])
+		if DB.abstract():
+			c = _field(x, z, road > 0.0, shade[i * (n + 1) + j])
 		st.set_color(c)
 		st.set_uv2(Vector2(road, 0.0))
 		st.set_uv(Vector2(x, z) / 5.0)
@@ -813,9 +924,12 @@ func _terrain() -> void:
 		for j in n:
 			for q in [[0, 0], [1, 0], [0, 1], [1, 0], [1, 1], [0, 1]]:
 				vert.call(i + q[0], j + q[1])
-	st.index()
-	st.generate_normals()
-	st.generate_tangents()
+	if DB.abstract():
+		st.generate_normals()
+	else:
+		st.index()
+		st.generate_normals()
+		st.generate_tangents()
 	var mesh := st.commit()
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://shaders/terrain.gdshader")
@@ -825,7 +939,7 @@ func _terrain() -> void:
 		mat.set_shader_parameter(names[i] + "_tex", load("res://assets/textures/ground_%s.png" % layers[i]))
 		mat.set_shader_parameter(names[i] + "_n", load("res://assets/textures/ground_%s_n.png" % layers[i]))
 	mat.set_shader_parameter("bump", 0.0 if DB.ps2() else 0.55)
-	mesh.surface_set_material(0, mat)
+	mesh.surface_set_material(0, Meshes.material("default") if DB.abstract() else mat)
 	Meshes.instance(mesh, self)
 	var cs := CollisionShape3D.new()
 	cs.shape = mesh.create_trimesh_shape()
@@ -833,7 +947,7 @@ func _terrain() -> void:
 	# Distant plain so the world does not end at the border hills.
 	var plain := PlaneMesh.new()
 	plain.size = Vector2(760, 760)
-	plain.material = Meshes.flat_material(_tone("plain", "#4c5028"))
+	plain.material = Meshes.flat_material(_field(999.0, 999.0, false, 0.0) if DB.abstract() else _tone("plain", "#4c5028"))
 	Meshes.instance(plain, self, Vector3(0, -0.6, 0))
 
 func _collider(center: Vector3, s: Vector3, rot_deg := 0.0, block := true) -> void:
@@ -863,6 +977,8 @@ func _with(surface: String, origin: Vector3, rot: float, shape: String, pos: Vec
 
 ## Ground tufts scattered off the roads; one MultiMesh, no collision.
 func _grass() -> void:
+	if DB.abstract():
+		return
 	var kind: String = theme.get("layers", ["grass", "dirt"])[0]
 	if kind == "paving":
 		return
@@ -1092,6 +1208,9 @@ func _shape_object(o: Dictionary) -> void:
 			for px in [-2.2, 2.2]:
 				_part(at, rot, "box", Vector3(px, 2.0, -0.2), Vector3(0.25, 4.0, 0.25), wood)
 			_solid(at, rot, Vector3(0, 4.6, -0.2), Vector3(4.8, 6.3, 0.2), Color("#3a2418"))
+			if DB.abstract():
+				_composition(at, rot, int(o.get("art", 0)) + int(absf(at.x)))
+				return
 			var mat := StandardMaterial3D.new()
 			mat.albedo_texture = load("res://assets/textures/poster_%d.png" % int(o.get("art", 0)))
 			mat.emission_enabled = true
@@ -1231,9 +1350,11 @@ func _horizon() -> void:
 	for layer in [[390.0, 34.0, 34.0, 0.45], [300.0, 15.0, 22.0, 0.22]]:
 		# distance turns ranges blue-grey before they fade into the sky
 		var rock := Color("#3c4c68" if snow else "#2c3a44").lerp(_tone("sky_top", "#3c5c96"), 0.2).lerp(haze, layer[3])
+		if DB.abstract():
+			rock = (Color("#2c4c84") if layer[0] > 350.0 else Color("#b4546c")).lerp(Color("#f6e4bc"), layer[3] * 0.6)
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		var n := 240
+		var n := 36 if DB.abstract() else 240
 		var phase := [rng.randf() * TAU, rng.randf() * TAU, rng.randf() * TAU]
 		var ridge: Array = []
 		for i in n:

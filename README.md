@@ -3,6 +3,8 @@
 An early playable build of a 2005-style Conquest shooter set in an alternate 1957.
 It is fiction and describes no real government or people.
 
+**Art style:** abstract by default (faceted solids, flat colour, ink lines); PS2 classic and Enhanced are under Options > Graphics.
+
 ## Run it
 1. Install [Godot 4.5](https://godotengine.org/download) (standard edition, not .NET).
 2. Open `project.godot` in Godot and press F5, or run `godot --path .` in this folder.
