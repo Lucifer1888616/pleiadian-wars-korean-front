@@ -76,6 +76,12 @@ func setup(key: String, colors: Dictionary, helmet: String, class_id: String, lo
 	add_child(gun)
 	animate(0.0, Vector3.ZERO, 0.0, false, -1.0, false)
 
+## Builds and caches the meshes for a look ahead of time.
+static func prepare(key: String, colors: Dictionary, helmet: String, class_id: String, look: String) -> void:
+	var id := "%s/%s/%s/%s" % [key, class_id, look, DB.settings.style]
+	if not _cache.has(id):
+		_cache[id] = [_build(colors, helmet, class_id, look, 1.0), _build(colors, helmet, class_id, look, 0.45)]
+
 func _attach(mesh: Mesh, skin: Skin) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh
@@ -297,6 +303,9 @@ static func _build(colors: Dictionary, helmet: String, class_id: String, look: S
 	g.skinned = true
 	g.detail = detail
 	g.textured = true
+	if detail >= 1.0:
+		g.smooth = 1.2
+		g.occlusion = 0.028
 	var u := Color(colors.uniform)
 	var a := Color(colors.armor)
 	var s := Color(colors.skin)

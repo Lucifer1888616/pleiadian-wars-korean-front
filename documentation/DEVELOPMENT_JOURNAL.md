@@ -353,3 +353,16 @@ Direction: keep improving models.
 - The Atomic Dawn monument with a fluted column, bronze reliefs and three bronze figures.
 
 Collision footprints are unchanged apart from the two new colossi, so mission routes are unaffected (tested).
+
+## Entry 17 — 2026-12-26: model quality pass
+
+- Shading is baked into vertex colours: soft top-to-bottom light everywhere, crease darkening on soldiers,
+  weapons and vehicles. Curved parts have more sides.
+- Surface textures and the character atlas doubled in size, with grain, weave and scratches.
+- Rebuilt: rocks (faceted boulders), bushes, barrels, banners (moving cloth), radar masts, supply pickups.
+  Walkers, hovercraft and saucers gained rivets, hatches, hoses, lamps, rails and landing struts.
+- The mesh builder now fills arrays directly instead of using SurfaceTool: in headless timing a soldier built in
+  59 ms (was 75) and maps in 0.9–1.1 s (was 1.2–2.1). Vehicle meshes are cached, and soldier and vehicle
+  meshes are built during loading.
+
+Cost (software GL, Kaesong, 64 bots): about 20% more triangles, 7–10% longer frames. Not measured on a real GPU.

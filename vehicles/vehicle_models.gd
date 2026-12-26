@@ -12,10 +12,13 @@ static func build(kind: String, look: String, c: Dictionary) -> Dictionary:
 				_stowage(Color(c.vehicle), out.hull, out.top)
 		"walker":
 			_walker(look, c, out)
+			_walker_detail(c, out)
 		"hover":
 			_hover(look, c, out)
+			_hover_detail(c, out)
 		"saucer":
 			_saucer(look, c, out)
+			_saucer_detail(c, out)
 		"turret":
 			_turret(look, c, out)
 		"relay":
@@ -52,6 +55,86 @@ static func _stowage(v: Color, hull: Array, top: Array) -> void:
 	_box(top, Vector3(0.42, 1.34, 0.05), Vector3(0.12, 0.16, 0.5), d, Vector3.ZERO, "metal")
 	_rod(top, Vector3(0.42, 1.36, -0.15), Vector3(0.42, 1.36, -1.0), 0.028, Color("#1c1c1c"))
 	_box(top, Vector3(0.56, 1.28, 0.12), Vector3(0.16, 0.2, 0.24), v.darkened(0.3))
+
+# ---------------------------------------------------------------- fittings
+
+## A ring of rivet heads.
+static func _rivets(list: Array, centre: Vector3, radius: float, count: int, color: Color, size := 0.045) -> void:
+	for i in count:
+		var a := TAU * i / count
+		_ball(list, centre + Vector3(cos(a) * radius, 0, sin(a) * radius), size, size * 0.8, color, "metal")
+
+## A sagging hose between two points.
+static func _hose(list: Array, a: Vector3, b: Vector3, sag: float, r: float, color: Color) -> void:
+	var mid := (a + b) * 0.5 - Vector3(0, sag, 0)
+	_loft(list, Vector3.ZERO, color, [[a, r], [a.lerp(mid, 0.6), r], [mid, r], [mid.lerp(b, 0.4), r], [b, r]], 7, "leather")
+
+static func _walker_detail(c: Dictionary, out: Dictionary) -> void:
+	var d := Color(c.vehicle).darkened(0.45)
+	var v := Color(c.vehicle)
+	var top: Array = out.top
+	var rubber := Color("#1c1a18")
+	# turntable bearing, crew hatch with handle, vents, hydraulic hoses, lamps, aerial
+	_rivets(top, Vector3(0, -0.42, 0), 0.92, 16, d)
+	_cyl(top, Vector3(-0.45, 1.05, -0.35), 0.3, 0.09, v.darkened(0.2), Vector3.ZERO, "paint", 12)
+	_rod(top, Vector3(-0.6, 1.14, -0.35), Vector3(-0.3, 1.14, -0.35), 0.025, d)
+	for i in 4:
+		_box(top, Vector3(0.5, 0.95 - i * 0.09, 1.12), Vector3(0.5, 0.035, 0.1), rubber, Vector3.ZERO, "metal")
+	for x in [-1.0, 1.0]:
+		_hose(top, Vector3(x * 0.7, -0.2, 0.9), Vector3(x * 1.3, 0.05, 0.3), 0.35, 0.07, rubber)
+		_cyl(top, Vector3(x * 0.82, 0.78, -1.0), 0.11, 0.16, d, Vector3(90, 0, 0), "metal", 10)
+		_ball(top, Vector3(x * 0.82, 0.78, -1.09), 0.08, 0.08, Color("#fff0c0"), "glow")
+	_rod(top, Vector3(0.75, 0.9, 0.7), Vector3(0.85, 2.3, 0.85), 0.018, rubber)
+	for leg in out.legs:
+		var parts: Array = leg.parts
+		_rod(parts, Vector3(0.0, -0.15, 0.22), Vector3(0.0, -1.0, 0.62), 0.05, Color("#b8bcc0"))
+		_hose(parts, Vector3(0.15, -0.1, 0.1), Vector3(0.12, -1.3, 0.55), 0.15, 0.035, rubber)
+
+static func _hover_detail(c: Dictionary, out: Dictionary) -> void:
+	var v := Color(c.vehicle)
+	var d := v.darkened(0.45)
+	var hull: Array = out.hull
+	var top: Array = out.top
+	# hand rails, deck hatches, headlamps, tail lamps and a whip aerial
+	for x in [-1.05, 1.05]:
+		_rod(hull, Vector3(x, 1.55, -0.8), Vector3(x, 1.55, 1.3), 0.03, d)
+		for z in [-0.8, 0.25, 1.3]:
+			_rod(hull, Vector3(x, 1.25, z), Vector3(x, 1.55, z), 0.025, d)
+		_cyl(hull, Vector3(x * 0.6, 1.05, -2.45), 0.13, 0.14, d, Vector3(90, 0, 0), "metal", 12)
+		_ball(hull, Vector3(x * 0.6, 1.05, -2.53), 0.1, 0.1, Color("#fff0c0"), "glow")
+		_box(hull, Vector3(x * 0.8, 1.15, 2.2), Vector3(0.18, 0.1, 0.05), Color("#e02818"), Vector3.ZERO, "glow")
+	for z in [0.7, 1.45]:
+		_box(hull, Vector3(0, 1.37, z), Vector3(0.7, 0.07, 0.55), v.darkened(0.22))
+		_rod(hull, Vector3(-0.15, 1.45, z), Vector3(0.15, 1.45, z), 0.022, d)
+	_rod(hull, Vector3(-0.95, 1.2, 1.8), Vector3(-1.1, 3.0, 2.1), 0.016, Color("#1c1a18"))
+	_rivets(top, Vector3(0, 0.02, 0.1), 0.56, 12, d, 0.035)
+
+static func _saucer_detail(c: Dictionary, out: Dictionary) -> void:
+	var v := Color(c.vehicle)
+	var d := v.darkened(0.45)
+	var rotor: Array = out.rotor
+	var hull: Array = out.hull
+	# rivet seams, portholes round the dome, hatch lines
+	_rivets(rotor, Vector3(0, 0.1, 0), 2.95, 40, d)
+	_rivets(rotor, Vector3(0, 0.34, 0), 2.05, 28, d)
+	for i in 10:
+		var a := TAU * (i + 0.5) / 10.0
+		var at := Vector3(cos(a) * 1.22, 0.55, sin(a) * 1.22)
+		_ball(rotor, at, 0.13, 0.11, d, "metal")
+		_ball(rotor, at * Vector3(1.06, 1.0, 1.06), 0.08, 0.07, Color("#ffe8a0"), "glow")
+	for i in 5:
+		var a := TAU * i / 5.0
+		_box(rotor, Vector3(cos(a) * 2.45, 0.2, sin(a) * 2.45), Vector3(0.75, 0.05, 0.05), d, Vector3(0, -rad_to_deg(a), -12), "metal")
+	# three folded landing struts and a belly emitter
+	for i in 3:
+		var a := TAU * i / 3.0 + PI / 2
+		var root := Vector3(cos(a) * 1.5, 0.45, sin(a) * 1.5)
+		var foot := Vector3(cos(a) * 2.1, -0.02, sin(a) * 2.1)
+		_rod(hull, root, foot, 0.09, d)
+		_rod(hull, root + Vector3(0, -0.05, 0), foot.lerp(root, 0.4) + Vector3(0, -0.15, 0), 0.05, Color("#b8bcc0"))
+		_cyl(hull, foot, 0.28, 0.09, d, Vector3.ZERO, "metal", 12)
+	_cyl(hull, Vector3(0, 0.18, 0), 0.6, 0.16, d, Vector3.ZERO, "metal", 16)
+	_ball(hull, Vector3(0, 0.08, 0), 0.34, 0.16, Color(c.glow), "glow")
 
 # ------------------------------------------------------------------- helpers
 

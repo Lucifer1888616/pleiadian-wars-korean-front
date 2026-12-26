@@ -77,6 +77,7 @@ func setup(cfg: Dictionary) -> void:
 			posts[i].force_owner(int(mission.posts[i]))
 		# the enemy's home post cannot be taken, so their troops keep arriving
 		posts[posts.size() - 1].locked = true
+	_prepare_models()
 	for v in (map.data.get("vehicles", []) if mission.get("vehicles", true) else []):
 		_vehicle_slots.append({"data": v, "vehicle": null, "timer": 0.0})
 	_update_vehicle_spawns(0.0)
@@ -107,6 +108,22 @@ func setup(cfg: Dictionary) -> void:
 		director = MissionDirector.new()
 		add_child(director)
 		director.setup(self, mission)
+
+## Every soldier and vehicle mesh this battle can call on, built during loading
+## so that none is built in the middle of a fight.
+func _prepare_models() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	for fid in config.factions:
+		var f: Dictionary = DB.factions[fid]
+		for c in f.classes:
+			SoldierModel.prepare(fid, c.get("colors", f.colors), c.get("helmet", f.helmet), c.id, str(f.get("look", "")))
+		if config.heroes:
+			for id in f.heroes:
+				var h: Dictionary = DB.heroes[id]
+				SoldierModel.prepare(h.name, h.get("colors", f.colors), h.get("helmet", f.helmet), "hero", str(h.get("look", "")))
+		for spec in map.data.get("vehicles", []):
+			Vehicle._meshes_for(spec.kind, fid)
 
 func _make_unit(t: int, i: int, is_p: bool) -> Soldier:
 	var u := Soldier.new()

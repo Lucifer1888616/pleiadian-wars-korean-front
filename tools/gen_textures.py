@@ -508,3 +508,47 @@ for k in range(150):
     d.line([tail, tip], fill=(int(v * 0.75),) * 3 + (255,), width=1)
 im.save("assets/textures/leafcard.png")
 print("cards written")
+
+# ------------------------------------------------------------------ fine detail
+# Every surface texture is doubled and given grain, so models hold up close to.
+def fine(name, grain, scratches=0, sharpen=1.6):
+    path = f"assets/textures/{name}.png"
+    im = Image.open(path).convert("RGB")
+    im = im.resize((im.width * 2, im.height * 2), Image.BICUBIC).filter(ImageFilter.UnsharpMask(radius=2, percent=int(sharpen * 50)))
+    a = np.asarray(im, float)
+    h, w = a.shape[:2]
+    a += (rng.random((h, w)) - 0.5)[:, :, None] * grain
+    img = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
+    d = ImageDraw.Draw(img)
+    for _ in range(scratches):
+        x, y = random.randrange(w), random.randrange(h)
+        tone = img.getpixel((x, y))
+        k = random.choice((0.72, 1.22))
+        d.line([(x, y), (x + random.randint(-18, 18), y + random.randint(-6, 6))], fill=tuple(min(255, int(c * k)) for c in tone))
+    img.save(path)
+
+# the character atlas: weave on cloth, pores on faces, nicks on metal and leather
+atlas = Image.open("assets/textures/atlas.png").convert("RGB").resize((1024, 2048), Image.BICUBIC).filter(ImageFilter.UnsharpMask(radius=2, percent=90))
+a = np.asarray(atlas, float)
+gy, gx = np.mgrid[0:2048, 0:1024]
+weave = (((gx // 2) + (gy // 2)) % 2) * 2.0 - 1.0
+noise_ = (rng.random((2048, 1024)) - 0.5)
+
+def over(cell_x, cell_y, size, weave_amp, noise_amp):
+    x0, y0, s = cell_x * 2, cell_y * 2, size * 2
+    a[y0:y0 + s, x0:x0 + s] += (weave[y0:y0 + s, x0:x0 + s] * weave_amp + noise_[y0:y0 + s, x0:x0 + s] * noise_amp)[:, :, None]
+
+for cell in ((256, 0), (384, 0), (256, 128), (128, 256), (0, 384), (128, 384)):
+    over(cell[0], cell[1], 128, 5.0, 9.0)
+for cell in ((384, 128), (0, 256), (384, 384), (384, 256)):
+    over(cell[0], cell[1], 128, 0.0, 14.0)
+for cell in ((0, 0), (0, 512), (256, 512), (0, 768)):
+    over(cell[0], cell[1], 256, 0.0, 8.0)
+Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).save("assets/textures/atlas.png")
+for name, grain, marks in (("stone", 22, 120), ("wood", 14, 220), ("roof", 14, 90), ("grime", 16, 160), ("hull", 12, 260), ("cloth", 12, 0),
+                           ("grain", 10, 0), ("leaves", 10, 0), ("scales", 8, 0), ("ground_grass", 14, 0), ("ground_dirt", 16, 140),
+                           ("ground_paving", 14, 100), ("ground_snow", 6, 0)):
+    fine(name, grain, marks)
+for name in ("stone_n", "wood_n", "roof_n", "scales_n", "cloth_n", "grain_n"):
+    fine(name, 4)
+print("fine detail added")

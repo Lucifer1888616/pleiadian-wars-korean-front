@@ -8,9 +8,17 @@ var charges := 3
 
 func _ready() -> void:
 	Meshes.instance(Meshes.build([
-		["box", Vector3(0, 0.25, 0), Vector3(0.6, 0.4, 0.5), Color("#c8bfa0")],
-		["box", Vector3(0, 0.47, 0), Vector3(0.36, 0.05, 0.1), Color("#c02020")],
-		["box", Vector3(0, 0.47, 0), Vector3(0.1, 0.05, 0.36), Color("#c02020")]]), self)
+		# ammunition tin with latches and stencil band
+		["box", Vector3(-0.16, 0.2, 0), Vector3(0.34, 0.36, 0.52), Color("#4c5434"), Vector3.ZERO, "paint"],
+		["box", Vector3(-0.16, 0.4, 0), Vector3(0.36, 0.05, 0.54), Color("#3c4428"), Vector3.ZERO, "paint"],
+		["box", Vector3(-0.16, 0.22, 0.265), Vector3(0.3, 0.07, 0.01), Color("#d8b830")],
+		["cyl", Vector3(-0.16, 0.46, 0), Vector3(0.025, 0.24, 8), Color("#2c2c28"), Vector3(90, 0, 0), "metal"],
+		# field dressing satchel with its cross
+		["box", Vector3(0.22, 0.17, 0), Vector3(0.34, 0.3, 0.44), Color("#c8bfa0"), Vector3.ZERO, "cloth"],
+		["box", Vector3(0.22, 0.33, 0), Vector3(0.36, 0.05, 0.46), Color("#b0a684"), Vector3.ZERO, "cloth"],
+		["box", Vector3(0.22, 0.365, 0), Vector3(0.22, 0.015, 0.07), Color("#c02020")],
+		["box", Vector3(0.22, 0.365, 0), Vector3(0.07, 0.015, 0.22), Color("#c02020")],
+		["box", Vector3(0.22, 0.2, 0.228), Vector3(0.05, 0.3, 0.012), Color("#6c5c3c"), Vector3.ZERO, "leather"]]), self)
 
 func _physics_process(delta: float) -> void:
 	life -= delta

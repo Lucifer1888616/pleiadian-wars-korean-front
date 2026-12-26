@@ -49,32 +49,47 @@ func setup(k: String, fid: String, t: int) -> void:
 		_shadow.visibility_range_end = 150.0
 		add_child(_shadow)
 
+static var _models := {}
+
 func _build(_s: Vector3) -> void:
-	var f: Dictionary = DB.factions[faction_id]
-	var m := VehicleModels.build(kind, str(f.get("look", "")), f.colors)
+	var m := _meshes_for(kind, faction_id)
 	if m.hull:
-		Meshes.instance(Meshes.build(m.hull, "paint"), self)
+		Meshes.instance(m.hull, self)
 	if m.rotor:
 		_rotor = Node3D.new()
 		_rotor.position.y = 0.9
 		add_child(_rotor)
-		Meshes.instance(Meshes.build(m.rotor, "paint"), _rotor)
+		Meshes.instance(m.rotor, _rotor)
 	for spec in m.legs:
 		var leg := Node3D.new()
 		leg.position = spec.at
 		add_child(leg)
-		Meshes.instance(Meshes.build(spec.parts, "paint"), leg)
+		Meshes.instance(spec.mesh, leg)
 		_legs.append(leg)
 	_turret = Node3D.new()
 	_turret.position.y = m.turret_y
 	add_child(_turret)
 	if m.top:
-		Meshes.instance(Meshes.build(m.top, "paint"), _turret)
+		Meshes.instance(m.top, _turret)
 	_barrel = Node3D.new()
 	_barrel.position.y = 0.3
 	_turret.add_child(_barrel)
 	if m.barrel:
-		Meshes.instance(Meshes.build(m.barrel, "metal"), _barrel)
+		Meshes.instance(m.barrel, _barrel)
+
+## Built once for each kind, faction and graphics style.
+static func _meshes_for(k: String, fid: String) -> Dictionary:
+	var id := "%s/%s/%s" % [k, fid, DB.settings.style]
+	if not _models.has(id):
+		var f: Dictionary = DB.factions[fid]
+		var parts := VehicleModels.build(k, str(f.get("look", "")), f.colors)
+		var out := {"turret_y": parts.turret_y, "legs": []}
+		for piece in ["hull", "rotor", "top", "barrel"]:
+			out[piece] = Meshes.build(parts[piece], "metal" if piece == "barrel" else "paint") if parts[piece] else null
+		for spec in parts.legs:
+			out.legs.append({"at": spec.at, "mesh": Meshes.build(spec.parts, "paint")})
+		_models[id] = out
+	return _models[id]
 
 func set_heading(h: float) -> void:
 	_heading = h

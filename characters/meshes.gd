@@ -99,6 +99,13 @@ static func flat_material(c: Color, unshaded := false) -> StandardMaterial3D:
 ## shape: "box", "cyl" (size = radius, height, sides), "cone", "ball"
 static func build(parts: Array, surface := "default") -> ArrayMesh:
 	var g := Geo.new()
+	# the crease-shading cell follows the size of the thing being built
+	var span := 0.0
+	for p in parts:
+		var at: Vector3 = p[1]
+		span = maxf(span, at.length() + (p[2] as Vector3).x * 0.5)
+	g.occlusion = clampf(span * 0.04, 0.03, 0.16)
+	g.smooth = 1.25
 	for p in parts:
 		add_part(g, p, surface)
 	return g.commit()

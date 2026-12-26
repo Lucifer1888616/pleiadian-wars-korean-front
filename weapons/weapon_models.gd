@@ -10,6 +10,8 @@ static func mesh(id: String, glow: Color, accent: Color) -> ArrayMesh:
 	var g := Geo.new()
 	g.textured = true
 	g.region = "metal"
+	g.smooth = 1.4
+	g.occlusion = 0.018
 	var steel := Color("#2c2c30")
 	var dark := Color("#141416")
 	var wood := Color("#6c4020")

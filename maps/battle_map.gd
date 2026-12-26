@@ -236,6 +236,124 @@ func _statue(at: Vector3, rot: float) -> void:
 	model.rotation.y = deg_to_rad(rot) + PI
 	model.scale = Vector3.ONE * 2.6
 
+# -------------------------------------------------------------------- props
+
+## A pole with a crossbar and a hanging cloth that stirs in the wind.
+func _banner(at: Vector3, rot: float, side: int) -> void:
+	var turn := _turn(rot)
+	var brass := Color("#b09850")
+	_statics.tube("metal", [[at, 0.16, 0.16, Color("#5c5440")], [at + Vector3(0, 0.5, 0), 0.11, 0.11, brass], [at + Vector3(0, 8.0, 0), 0.08, 0.08, brass]], 8)
+	_statics.ellipsoid("metal", at + Vector3(0, 8.14, 0), Vector3(0.14, 0.18, 0.14), brass)
+	_statics.tube("metal", [[at + Vector3(0, 7.8, 0), 0.05, 0.05, brass], [at + turn * Vector3(2.0, 7.8, 0), 0.05, 0.05, brass]], 7)
+	var sheet := QuadMesh.new()
+	sheet.size = Vector2(1.8, 3.2)
+	sheet.subdivide_width = 10
+	sheet.subdivide_depth = 6
+	var cloth := ShaderMaterial.new()
+	cloth.shader = load("res://shaders/flag.gdshader")
+	cloth.set_shader_parameter("cloth", Color("#a01c1c") if side == 0 else Color("#46288c"))
+	sheet.material = cloth
+	var flag := Meshes.instance(sheet, self, at + turn * Vector3(1.0, 6.18, 0))
+	flag.rotation.y = deg_to_rad(rot)
+
+## A weathered outcrop: a split boulder with smaller blocks and scree about it.
+func _rock(at: Vector3, rot: float) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(at.x * 23.0 + at.z * 61.0)
+	var snow: bool = theme.get("snow", false)
+	var grey := Color("#746e68")
+	var yaw := rng.randf() * TAU
+	for part in [[Vector3(0, 0.55, 0), Vector3(1.35, 1.05, 1.15)], [Vector3(0.95, 0.25, 0.35), Vector3(0.75, 0.6, 0.7)], [Vector3(-0.85, 0.15, -0.5), Vector3(0.6, 0.5, 0.65)]]:
+		var turn := Basis.from_euler(Vector3(rng.randf_range(-0.2, 0.2), rng.randf() * TAU, rng.randf_range(-0.2, 0.2)))
+		var p: Vector3 = at + Basis(Vector3.UP, yaw) * (part[0] as Vector3)
+		var r: Vector3 = part[1]
+		_statics.boulder("rock", p, r, grey, rng, turn)
+		if snow:
+			_statics.boulder("plaster", p + Vector3(0, r.y * 0.72, 0), Vector3(r.x * 0.72, r.y * 0.3, r.z * 0.72), Color("#e8eef8"), rng, turn)
+	for k in 7:
+		var a := rng.randf() * TAU
+		var q := at + Vector3(cos(a) * rng.randf_range(1.5, 2.3), 0.05, sin(a) * rng.randf_range(1.5, 2.3))
+		_statics.boulder("rock", q, Vector3(0.22, 0.14, 0.18) * rng.randf_range(0.6, 1.5), grey.darkened(0.15), rng)
+	_collider(at + Vector3(0, 0.7, 0), Vector3(2.8, 1.6, 2.4), rot)
+
+## Twiggy shrubs of leaf cards.
+func _bush(at: Vector3) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(at.x * 31.0 + at.z * 17.0)
+	var leaf := Color("#5c7438").lerp(Color("#948030"), rng.randf())
+	if theme.get("snow", false):
+		leaf = Color("#8c948c")
+	for k in 5:
+		var a := TAU * k / 5.0 + rng.randf()
+		var tip := at + Vector3(cos(a) * 0.55, rng.randf_range(0.45, 0.85), sin(a) * 0.55)
+		_statics.tube("wood", [[at, 0.035, 0.035, Color("#3c2c1c")], [tip, 0.008, 0.008, Color("#3c2c1c")]], 4)
+	for k in 14:
+		var c := at + Vector3(rng.randf_range(-0.65, 0.65), rng.randf_range(0.2, 0.75), rng.randf_range(-0.65, 0.65))
+		var turn := Basis.from_euler(Vector3(rng.randf_range(-0.8, 0.8), rng.randf() * TAU, rng.randf_range(-0.4, 0.4)))
+		var h := rng.randf_range(0.28, 0.45)
+		_statics.card("leafcard", [c + turn * Vector3(-h, -h, 0), c + turn * Vector3(h, -h, 0), c + turn * Vector3(h, h, 0), c + turn * Vector3(-h, h, 0)],
+			(c - at).normalized().lerp(Vector3.UP, 0.6).normalized(), leaf.darkened(rng.randf_range(0.0, 0.35)))
+
+## Fuel drums with rolled hoops, recessed lids and filler caps.
+func _barrels(at: Vector3, rot: float) -> void:
+	var turn := _turn(rot)
+	var olive := Color("#5c6448")
+	var rust := Color("#8c4c2c")
+	for spot in [Vector3(0, 0, 0), Vector3(0.84, 0, 0.15), Vector3(0.36, 0, -0.74)]:
+		var p: Vector3 = at + turn * spot
+		var c := olive.lerp(rust, absf(sin(spot.x * 7.0 + at.x)))
+		var rings: Array = []
+		for r in [[0.0, 0.37], [0.04, 0.41], [0.09, 0.385], [0.36, 0.385], [0.4, 0.42], [0.45, 0.385], [0.76, 0.385], [0.8, 0.42], [0.85, 0.385], [1.11, 0.385], [1.16, 0.41], [1.2, 0.39]]:
+			rings.append([p + Vector3(0, r[0], 0), r[1], r[1], c.darkened(0.3) if r[1] > 0.4 else c])
+		_statics.tube("paint", rings, 16)
+		_statics.tube("metal", [[p + Vector3(0, 1.165, 0), 0.35, 0.35, c.darkened(0.25)], [p + Vector3(0, 1.175, 0), 0.35, 0.35, c.darkened(0.25)]], 16)
+		_statics.tube("metal", [[p + turn * Vector3(0.2, 1.17, 0.08), 0.06, 0.06, Color("#3c3c38")], [p + turn * Vector3(0.2, 1.22, 0.08), 0.05, 0.05, Color("#3c3c38")]], 8)
+		_statics.box("paint", p + turn * Vector3(0, 0.6, 0.386), Vector3(0.3, 0.18, 0.012), Color("#d8b830"), turn, 0.0)
+	_collider(at + turn * Vector3(0.35, 0.6, -0.15), Vector3(1.7, 1.2, 1.5), rot)
+
+## A lattice mast carrying a turning, ribbed dish.
+func _radar(at: Vector3, rot: float) -> void:
+	var steel := Color("#7c848c")
+	var dark := Color("#3c4046")
+	_solid(at, rot, Vector3(0, 0.2, 0), Vector3(2.6, 0.4, 2.6), Color("#8a8478"), false)
+	for corner in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+		_statics.tube("metal", [[at + Vector3(corner.x * 0.8, 0.3, corner.y * 0.8), 0.07, 0.07, steel], [at + Vector3(corner.x * 0.3, 8.0, corner.y * 0.3), 0.055, 0.055, steel]], 6)
+	var ring := func(y: float) -> Array:
+		var w := lerpf(0.8, 0.3, y / 8.0)
+		return [at + Vector3(-w, y, -w), at + Vector3(w, y, -w), at + Vector3(w, y, w), at + Vector3(-w, y, w)]
+	for level in 6:
+		var low: Array = ring.call(0.4 + level * 1.26)
+		var high: Array = ring.call(0.4 + (level + 1) * 1.26)
+		for i in 4:
+			var j := (i + 1) % 4
+			_statics.tube("metal", [[low[i], 0.028, 0.028, dark], [high[j], 0.028, 0.028, dark]], 4)
+			_statics.tube("metal", [[high[i], 0.03, 0.03, dark], [high[j], 0.03, 0.03, dark]], 4)
+	_statics.box("paint", at + Vector3(0, 8.15, 0), Vector3(1.0, 0.3, 1.0), dark, Basis.IDENTITY, 0.05)
+	_collider(at + Vector3(0, 4.0, 0), Vector3(1.4, 8.0, 1.4), rot)
+	var dish := Node3D.new()
+	dish.position = at + Vector3(0, 8.9, 0)
+	_holder.add_child(dish)
+	var g := Geo.new()
+	var tilt := Basis(Vector3.RIGHT, deg_to_rad(70))
+	var bowl := func(r: float, a: float) -> Vector3:
+		return tilt * Vector3(cos(a) * r, r * r * 0.13, sin(a) * r) + Vector3(0, 0.4, 0)
+	for i in 20:
+		var a := TAU * i / 20.0
+		var b := TAU * (i + 1) / 20.0
+		for k in 4:
+			var r0 := 0.1 + k * 0.65
+			var r1 := r0 + 0.65
+			g.card("metal", [bowl.call(r0, a), bowl.call(r0, b), bowl.call(r1, b), bowl.call(r1, a)], tilt.y, steel.lightened(0.2 if i % 2 else 0.12))
+			g.card("metal", [bowl.call(r1, a), bowl.call(r1, b), bowl.call(r0, b), bowl.call(r0, a)], -tilt.y, steel.darkened(0.2))
+		g.tube("metal", [[bowl.call(2.7, a), 0.045, 0.045, dark], [bowl.call(2.7, b), 0.045, 0.045, dark]], 5)
+	var focus: Vector3 = tilt * Vector3(0, 2.1, 0) + Vector3(0, 0.4, 0)
+	for k in 3:
+		g.tube("metal", [[bowl.call(2.5, TAU * k / 3.0), 0.03, 0.03, dark], [focus, 0.03, 0.03, dark]], 5)
+	g.ellipsoid("paint", focus, Vector3.ONE * 0.16, Color("#c02828"))
+	g.tube("metal", [[Vector3(0, -0.6, 0), 0.22, 0.22, dark], [bowl.call(0.0, 0.0), 0.12, 0.12, dark]], 8)
+	Meshes.instance(g.commit(), dish)
+	_spinners.append(dish)
+
 # ------------------------------------------------------ ruins and monuments
 
 func _turn(rot: float) -> Basis:
@@ -919,14 +1037,7 @@ func _shape_object(o: Dictionary) -> void:
 		"lab":
 			_lab(at, rot)
 		"radar":
-			var steel := Color("#70767c")
-			_solid(at, rot, Vector3(0, 4.0, 0), Vector3(1.4, 8.0, 1.4), steel)
-			var dish := Node3D.new()
-			dish.position = at + Vector3(0, 8.6, 0)
-			_holder.add_child(dish)
-			Meshes.instance(Meshes.build([["cyl", Vector3(0, 0.6, 0), Vector3(2.4, 0.25, 14), steel.lightened(0.3), Vector3(70, 0, 0)],
-				["cyl", Vector3(0, 0.7, 1.0), Vector3(0.1, 2.0, 6), Color("#c02020"), Vector3(70, 0, 0)]]), dish)
-			_spinners.append(dish)
+			_radar(at, rot)
 		"poster":
 			for px in [-2.2, 2.2]:
 				_part(at, rot, "box", Vector3(px, 2.0, -0.2), Vector3(0.25, 4.0, 0.25), wood)
@@ -944,30 +1055,18 @@ func _shape_object(o: Dictionary) -> void:
 				var mi := Meshes.instance(quad, self, at + Vector3(0, 4.6, 0) + Basis(Vector3.UP, deg_to_rad(rot)) * Vector3(0, 0, -0.2) + Basis(Vector3.UP, yaw) * Vector3(0, 0, 0.12))
 				mi.rotation.y = yaw
 		"banner":
-			var red := Color("#b01c1c") if int(o.get("side", 0)) == 0 else Color("#4c2c8c")
-			_part(at, rot, "cyl", Vector3(0, 4.0, 0), Vector3(0.12, 8.0, 6), Color("#c0a050"))
-			_part(at, rot, "box", Vector3(0.95, 6.2, 0), Vector3(1.8, 3.2, 0.08), red)
-			_part(at, rot, "cyl", Vector3(0.95, 6.6, 0), Vector3(0.45, 0.12, 7), Color("#f0d060"), Vector3(90, 0, 0))
+			_banner(at, rot, int(o.get("side", 0)))
 		"cover":
 			_sandbags(at, rot)
 			_crate(at, rot, Vector3(2.5, 0.6, 0.2), 1.2, Color("#6c6c44"))
 		"tree":
 			_broadleaf(at)
 		"bush":
-			var leaf := Color("#46592a").lerp(Color("#76682c"), absf(sin(x + z * 0.7)))
-			if theme.get("snow", false):
-				leaf = Color("#5c6660")
-			for k in 3:
-				_statics.ellipsoid("foliage", at + Vector3(cos(k * 2.4) * 0.5, 0.28, sin(k * 2.4) * 0.5), Vector3(0.65, 0.5, 0.65) * (1.0 - k * 0.15), leaf.darkened(k * 0.08), [0, 0, 0.0], 4, 8, 0.35)
+			_bush(at)
 		"truck":
 			_truck(at, rot)
 		"barrels":
-			var steel := Color("#5c6048")
-			for spot in [Vector3(0, 0.6, 0), Vector3(0.82, 0.6, 0.15), Vector3(0.35, 0.6, -0.72)]:
-				_part(at, rot, "cyl", spot, Vector3(0.39, 1.2, 8), steel.lerp(Color("#8c4428"), absf(sin(spot.x * 7.0 + x))))
-				for band in [-0.35, 0.35]:
-					_part(at, rot, "cyl", spot + Vector3(0, band, 0), Vector3(0.42, 0.07, 8), steel.darkened(0.3))
-			_collider(at + Vector3(0.35, 0.6, -0.15), Vector3(1.7, 1.2, 1.5), rot)
+			_barrels(at, rot)
 		"crates":
 			var pine := Color("#94764a")
 			for spot in [[Vector3(0, 0.55, 0), 1.1, 0.0], [Vector3(1.2, 0.45, 0.1), 0.9, 14.0], [Vector3(0.25, 1.45, 0.05), 0.7, 32.0]]:
@@ -992,12 +1091,7 @@ func _shape_object(o: Dictionary) -> void:
 					_statics.tube("metal", run, 4)
 			_collider(at + Vector3(0, 1.5, 0), Vector3(0.4, 3.0, 0.4))
 		"rock":
-			var grey := Color("#7a7a7e")
-			_statics.ellipsoid("rock", at + Vector3(0, 0.45, 0), Vector3(1.5, 1.1, 1.3), grey, [0, 0, 0.0], 9, 13, 0.22)
-			_statics.ellipsoid("rock", at + Vector3(1.1, 0.25, 0.4), Vector3(0.85, 0.7, 0.9), grey.darkened(0.15), [0, 0, 0.0], 7, 10, 0.25)
-			if theme.get("snow", false):
-				_statics.ellipsoid("plaster", at + Vector3(0, 1.25, 0), Vector3(1.05, 0.38, 0.95), Color("#eef2fa"), [0, 0, 0.0], 6, 12, 0.18)
-			_collider(at + Vector3(0, 0.7, 0), Vector3(2.8, 1.6, 2.4), rot)
+			_rock(at, rot)
 		"lake":
 			var disc := CylinderMesh.new()
 			disc.top_radius = o.get("radius", 20.0)

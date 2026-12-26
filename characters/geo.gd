@@ -3,6 +3,10 @@ class_name Geo
 ## normals, grouped into one surface per material, optionally skinned.
 
 var skinned := false
+## Above 1 gives curved pieces more sides.
+var smooth := 1.0
+## Cell size for baked crevice shading; 0 bakes only the soft top-to-bottom light.
+var occlusion := 0.0
 ## Below 1 builds a coarse copy: fewer sides, no bevels, tiny pieces dropped.
 var detail := 1.0
 ## When set, vertices also get atlas UVs inside `region` (see Geo.CELLS).
@@ -13,43 +17,83 @@ var region := "plain"
 const CELLS := {"face": [0, 0, 256], "torso": [256, 0, 128], "legs": [384, 0, 128], "sleeve": [256, 128, 128], "boots": [384, 128, 128],
 	"metal": [0, 256, 128], "cloth": [128, 256, 128], "scales": [256, 256, 128], "hair": [384, 256, 128], "pouch": [0, 384, 128],
 	"armor": [128, 384, 128], "plain": [256, 384, 128], "wood": [384, 384, 128]}
-var _tools := {}
+## material -> vertex arrays, filled directly (far quicker than a SurfaceTool)
+var _surfaces := {}
 
-func _tool(mat: String) -> SurfaceTool:
-	if not _tools.has(mat):
-		var st := SurfaceTool.new()
-		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		_tools[mat] = st
-	return _tools[mat]
+class Surface:
+	var v := PackedVector3Array()
+	var n := PackedVector3Array()
+	var c := PackedColorArray()
+	var uv := PackedVector2Array()
+	var bones := PackedInt32Array()
+	var weights := PackedFloat32Array()
+	var index := PackedInt32Array()
 
-## bind is [bone_a, bone_b, weight_b]
-func _vertex(st: SurfaceTool, p: Vector3, n: Vector3, c: Color, bind: Array, uv := Vector2(0.5, 0.5)) -> void:
-	if textured:
-		var cell: Array = CELLS[region]
-		st.set_uv((Vector2(cell[0], cell[1]) + Vector2(1.5, 1.5) + uv * (cell[2] - 3.0)) / Vector2(512.0, 1024.0))
-	st.set_color(c)
-	st.set_normal(n)
-	if skinned:
-		st.set_bones(PackedInt32Array([bind[0], bind[1], 0, 0]))
-		st.set_weights(PackedFloat32Array([1.0 - bind[2], bind[2], 0.0, 0.0]))
-	st.add_vertex(p)
+func _surface(mat: String) -> Surface:
+	var out: Surface = _surfaces.get(mat)
+	if out == null:
+		out = Surface.new()
+		_surfaces[mat] = out
+	return out
 
-## Adds a quad grid given as rows of [position, normal, colour, bind, (uv)]; the winding
-## is chosen per triangle so that it faces along the normals.
+## Adds a quad grid given as rows of [position, normal, colour, bind, (uv)]; the
+## winding is chosen per triangle so that it faces along the normals.
 func _grid(mat: String, rows: Array) -> void:
-	var st := _tool(mat)
+	var out := _surface(mat)
+	var first := out.v.size()
+	var wide: int = rows[0].size()
+	var cell: Array = CELLS[region] if textured else []
+	var corner := Vector2.ZERO
+	var span := 0.0
+	if textured:
+		corner = Vector2(cell[0] + 1.5, cell[1] + 1.5)
+		span = cell[2] - 3.0
+	var soft := occlusion <= 0.0 and mat != "glow"
+	var middle := Vector2(0.5, 0.5)
+	for row in rows:
+		for q in row:
+			var normal: Vector3 = q[1]
+			var colour: Color = q[2]
+			if soft:
+				var light := 0.86 + 0.16 * (normal.y * 0.5 + 0.5)
+				colour = Color(colour.r * light, colour.g * light, colour.b * light, colour.a)
+			out.v.append(q[0])
+			out.n.append(normal)
+			out.c.append(colour)
+			var uv: Vector2 = q[4] if q.size() > 4 else middle
+			out.uv.append((corner + uv * span) / Vector2(512.0, 1024.0) if textured else uv)
+			if skinned:
+				var bind: Array = q[3]
+				var blend: float = bind[2]
+				out.bones.append(bind[0])
+				out.bones.append(bind[1])
+				out.bones.append(0)
+				out.bones.append(0)
+				out.weights.append(1.0 - blend)
+				out.weights.append(blend)
+				out.weights.append(0.0)
+				out.weights.append(0.0)
+	var v := out.v
+	var n := out.n
 	for i in rows.size() - 1:
-		var a: Array = rows[i]
-		var b: Array = rows[i + 1]
-		for j in a.size() - 1:
-			for tri in [[a[j], b[j], b[j + 1]], [a[j], b[j + 1], a[j + 1]]]:
-				var face: Vector3 = (tri[1][0] - tri[0][0]).cross(tri[2][0] - tri[0][0])
+		for j in wide - 1:
+			var a := first + i * wide + j
+			var b := a + wide
+			for tri in 2:
+				var p := a
+				var q := b if tri == 0 else b + 1
+				var r := b + 1 if tri == 0 else a + 1
+				var face := (v[q] - v[p]).cross(v[r] - v[p])
 				if face.length_squared() < 1e-12:
 					continue
 				# Godot treats clockwise triangles as front faces.
-				var order: Array = [0, 1, 2] if face.dot(tri[0][1] + tri[1][1] + tri[2][1]) < 0.0 else [0, 2, 1]
-				for k in order:
-					_vertex(st, tri[k][0], tri[k][1], tri[k][2], tri[k][3], tri[k][4] if tri[k].size() > 4 else Vector2(0.5, 0.5))
+				out.index.append(p)
+				if face.dot(n[p] + n[q] + n[r]) < 0.0:
+					out.index.append(q)
+					out.index.append(r)
+				else:
+					out.index.append(r)
+					out.index.append(q)
 
 ## A tube through `rings`, each [centre, radius_side, radius_depth, colour, bind].
 ## The axis may point any way; both ends are closed.
@@ -67,6 +111,8 @@ func tube(mat: String, rings: Array, sides := 10, rough := 0.0) -> void:
 				if i % 2 == 0 or i == rings.size() - 1:
 					fewer.append(rings[i])
 			rings = fewer
+	if smooth > 1.0 and sides >= 6:
+		sides = int(sides * smooth)
 	var rows: Array = []
 	var n := rings.size()
 	var low := INF
@@ -113,6 +159,9 @@ func ellipsoid(mat: String, c: Vector3, r: Vector3, color: Color, bind := [0, 0,
 			return
 		lat = maxi(int(lat * detail), 3)
 		lon = maxi(int(lon * detail), 5)
+	elif smooth > 1.0:
+		lat = int(lat * smooth)
+		lon = int(lon * smooth)
 	var rows: Array = []
 	for i in lat + 1:
 		var phi := -PI * 0.5 + PI * i / lat
@@ -196,13 +245,16 @@ func prism(mat: String, c: Vector3, width: float, profile: Array, color: Color, 
 ## A flat textured card, visible from both sides. Corners run round from the
 ## texture's bottom-left; `normal` sets how the light falls on it.
 func card(mat: String, corners: Array, normal: Vector3, color: Color, shade := 0.0) -> void:
-	var st := _tool(mat)
+	var out := _surface(mat)
+	var first := out.v.size()
 	var uvs := [Vector2(0, 1), Vector2(1, 1), Vector2(1, 0), Vector2(0, 0)]
+	for k in 4:
+		out.v.append(corners[k])
+		out.n.append(normal)
+		out.c.append(color.darkened(shade) if k in [0, 3] else color)
+		out.uv.append(uvs[k])
 	for k in [0, 1, 2, 0, 2, 3]:
-		st.set_color(color.darkened(shade) if k in [0, 3] else color)
-		st.set_normal(normal)
-		st.set_uv(uvs[k])
-		st.add_vertex(corners[k])
+		out.index.append(first + k)
 
 ## A tapering four-sided block: `bottom` and `top` are half widths (x, z).
 func frustum(mat: String, base: Vector3, bottom: Vector2, top: Vector2, height: float, color: Color, rot := Basis.IDENTITY) -> void:
@@ -221,21 +273,99 @@ func frustum(mat: String, base: Vector3, bottom: Vector2, top: Vector2, height: 
 	_grid(mat, [[[base + rot * high[0], up, color, [0, 0, 0.0]], [base + rot * high[1], up, color, [0, 0, 0.0]]],
 		[[base + rot * high[3], up, color, [0, 0, 0.0]], [base + rot * high[2], up, color, [0, 0, 0.0]]]])
 
+## A broken stone: a coarse ball pushed about at random, each face kept flat so
+## that it catches the light like a split surface.
+func boulder(mat: String, centre: Vector3, radii: Vector3, color: Color, rng: RandomNumberGenerator, rot := Basis.IDENTITY) -> void:
+	var lat := 5
+	var lon := 9
+	var points: Array = []
+	for i in lat + 1:
+		var row: Array = []
+		var v := PI * i / lat
+		for j in lon:
+			var u := TAU * (j + (i % 2) * 0.5) / lon
+			var d := Vector3(sin(v) * cos(u), -cos(v), sin(v) * sin(u))
+			var r := rng.randf_range(0.72, 1.18)
+			# squash towards a block, so that it has shoulders and flat flanks
+			d = Vector3(signf(d.x) * pow(absf(d.x), 0.7), signf(d.y) * pow(absf(d.y), 0.7), signf(d.z) * pow(absf(d.z), 0.7))
+			row.append(centre + rot * (d * radii * (r if i > 0 and i < lat else 1.0)))
+		points.append(row)
+	for i in lat:
+		for j in lon:
+			var a: Vector3 = points[i][j]
+			var b: Vector3 = points[i][(j + 1) % lon]
+			var c: Vector3 = points[i + 1][(j + 1) % lon]
+			var d2: Vector3 = points[i + 1][j]
+			for tri in [[a, b, c], [a, c, d2]]:
+				var n: Vector3 = (tri[1] - tri[0]).cross(tri[2] - tri[0])
+				if n.length_squared() < 1e-10:
+					continue
+				n = n.normalized()
+				if n.dot((tri[0] + tri[1] + tri[2]) / 3.0 - centre) < 0.0:
+					n = -n
+				var tone := color.darkened(rng.randf_range(0.0, 0.14))
+				var corners: Array = []
+				for q in tri:
+					corners.append([q, n, tone, [0, 0, 0.0]])
+				_grid(mat, [[corners[0], corners[1]], [corners[2], corners[2]]])
+
+## Surfaces that glow or are flat cards keep their colours as given.
+const UNSHADED := ["glow", "needles", "leafcard"]
+
 ## One surface with the given material (used for atlas-textured models).
 func commit_with(material: Material) -> ArrayMesh:
-	var mesh := ArrayMesh.new()
-	for mat in _tools:
-		var st: SurfaceTool = _tools[mat]
-		st.index()
-		st.commit(mesh)
-		mesh.surface_set_material(mesh.get_surface_count() - 1, material)
-	return mesh
+	return _finish(func(_mat: String) -> Material: return material)
 
 func commit() -> ArrayMesh:
+	return _finish(func(mat: String) -> Material: return Meshes.material(mat))
+
+## Assembles the surfaces, first baking creases and overlaps when `occlusion`
+## is set (the soft top-to-bottom light is otherwise applied as parts are added).
+func _finish(material_for: Callable) -> ArrayMesh:
+	var filled := {}
+	if occlusion > 0.0:
+		var scale := 1.0 / occlusion
+		for surface in _surfaces.values():
+			for p in (surface as Surface).v:
+				filled[Vector3i((p * scale).floor())] = true
 	var mesh := ArrayMesh.new()
-	for mat in _tools:
-		var st: SurfaceTool = _tools[mat]
-		st.index()
-		st.commit(mesh)
-		mesh.surface_set_material(mesh.get_surface_count() - 1, Meshes.material(mat))
+	for mat in _surfaces:
+		var from: Surface = _surfaces[mat]
+		if from.index.is_empty():
+			continue
+		var arr: Array = []
+		arr.resize(Mesh.ARRAY_MAX)
+		arr[Mesh.ARRAY_VERTEX] = from.v
+		arr[Mesh.ARRAY_NORMAL] = from.n
+		arr[Mesh.ARRAY_COLOR] = from.c
+		arr[Mesh.ARRAY_TEX_UV] = from.uv
+		if skinned:
+			arr[Mesh.ARRAY_BONES] = from.bones
+			arr[Mesh.ARRAY_WEIGHTS] = from.weights
+		arr[Mesh.ARRAY_INDEX] = from.index
+		if occlusion > 0.0 and mat not in UNSHADED:
+			_shade(arr, filled)
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		mesh.surface_set_material(mesh.get_surface_count() - 1, material_for.call(mat))
 	return mesh
+
+## A vertex darkens for each nearby cell, out along its normal, that holds surface.
+func _shade(arr: Array, filled: Dictionary) -> void:
+	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var n: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+	var c: PackedColorArray = arr[Mesh.ARRAY_COLOR]
+	var scale := 1.0 / occlusion
+	var reach := occlusion * 2.3
+	for i in v.size():
+		var normal := n[i]
+		var at := v[i] + normal * reach
+		var light := 0.86 + 0.16 * (normal.y * 0.5 + 0.5)
+		if filled.has(Vector3i((at * scale).floor())):
+			light *= 0.8
+		if filled.has(Vector3i(((at + Vector3(normal.y, normal.z, normal.x) * reach) * scale).floor())):
+			light *= 0.88
+		if filled.has(Vector3i(((at - Vector3(normal.z, normal.x, normal.y) * reach) * scale).floor())):
+			light *= 0.88
+		var col := c[i]
+		c[i] = Color(col.r * light, col.g * light, col.b * light, col.a)
+	arr[Mesh.ARRAY_COLOR] = c
