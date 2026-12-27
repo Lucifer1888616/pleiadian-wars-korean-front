@@ -87,6 +87,8 @@ static func _meshes_for(k: String, fid: String) -> Dictionary:
 		if DB.abstract():
 			var side: Color = Meshes.SIGNATURE.get(str(f.get("look", "")), Meshes.abstract_color(Color(f.colors.vehicle)))
 			colors = colors.duplicate()
+			if DB.front():
+				side = side.lerp(Color("#5c5c4c"), 0.38)
 			colors.vehicle = "#" + side.to_html(false)
 		var parts := VehicleModels.build(k, str(f.get("look", "")), colors)
 		var out := {"turret_y": parts.turret_y, "legs": []}

@@ -48,7 +48,7 @@ func build(d: Dictionary) -> void:
 	_statics = null
 	_horizon()
 	if theme.get("snow", false) and DisplayServer.get_name() != "headless":
-		if not DB.abstract():   # the ink lines would turn flakes into specks
+		if not DB.poster():   # ink lines would turn flakes into specks
 			_snowfall()
 	nav.build(size, blockers + water, 0.6)
 	vehicle_nav.build(size, blockers + water, 2.4)
@@ -75,7 +75,7 @@ func _water() -> void:
 		barrier.add_child(cs)
 		var sheet := PlaneMesh.new()
 		sheet.size = rect.size
-		var surface := Meshes.flat_material(Color("#2870a8") if DB.abstract() else Color("#3c5c6c"))
+		var surface := Meshes.flat_material(Color("#2870a8") if DB.poster() else Color("#3c5c6c"))
 		surface.roughness = 0.15
 		sheet.material = surface
 		Meshes.instance(sheet, self, Vector3(rect.get_center().x, 0.06, rect.get_center().y))
@@ -859,6 +859,14 @@ func _field(x: float, z: float, road: bool, shade: float) -> Color:
 		tones = [Color("#d4ccbc"), Color("#bcb8b4"), Color("#e0d4c0"), Color("#c8bcb0")]
 	if theme.get("cavern", false):
 		tones = [Color("#645c84"), Color("#4c4870"), Color("#746890"), Color("#3c5074")]
+	if DB.front():
+		tones = [Color("#6c7048"), Color("#7c764c"), Color("#5c6440"), Color("#807050")]
+		if snow:
+			tones = [Color("#c4ccd4"), Color("#b0bac8"), Color("#d0d0cc"), Color("#bcc0cc")]
+		elif city:
+			tones = [Color("#8c887c"), Color("#7c7870"), Color("#989084"), Color("#84807c")]
+		if theme.get("cavern", false):
+			tones = [Color("#545068"), Color("#44425c"), Color("#5c5670"), Color("#3c485c")]
 	var u := x * 0.8 + z * 0.6
 	var v := z * 0.8 - x * 0.6
 	var cell := absi(int(floorf(u / 21.0)) * 7 + int(floorf(v / 27.0)) * 3)
@@ -866,8 +874,12 @@ func _field(x: float, z: float, road: bool, shade: float) -> Color:
 	var cavern: bool = theme.get("cavern", false)
 	if road:
 		c = Color("#2c8ca0") if cavern else Color("#c4583c")
+		if DB.front():
+			c = Color("#3c6470") if cavern else (Color("#98948c") if snow else (Color("#605c58") if city else Color("#94785c")))
 	elif height_at(x, z) > 4.0:
 		c = Color("#b4c4dc") if snow else (Color("#2c2444") if cavern else Color("#4c8c74"))
+		if DB.front() and not cavern:
+			c = Color("#a8b4c4") if snow else Color("#545c3c")
 	return c.darkened(shade * 0.5)
 
 ## Road segments are [x1, z1, x2, z2, half_width].
@@ -966,6 +978,27 @@ func _environment() -> void:
 			env.fog_density = 0.006
 			env.ambient_light_color = Color("#a0a8e0")
 			env.ambient_light_energy = 0.75
+	if DB.front():
+		# painted clouds, heavy haze and a low warm sun
+		mat.sky_cover = load("res://assets/textures/clouds.png")
+		var cavern: bool = theme.get("cavern", false)
+		var high := _tone("sky_top", "#4c6484")
+		var low := _tone("sky_horizon", "#d4c4a4").lerp(Color("#c8c4b8"), 0.45)
+		if not cavern:
+			mat.sky_top_color = high.lerp(Color("#6c7c94"), 0.45)
+			mat.sky_horizon_color = low
+			mat.ground_horizon_color = low.darkened(0.1)
+			env.fog_light_color = low.darkened(0.06)
+			env.fog_density = 0.0032
+			env.fog_sky_affect = 0.3
+			env.ambient_light_color = _tone("ambient", "#8c8c94").lerp(Color("#c0c0c4"), 0.4)
+			env.ambient_light_energy = 0.7
+		if cavern:
+			env.fog_density = 0.0038
+			env.fog_light_color = Color("#2c2c40")
+		env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+		env.tonemap_exposure = 1.18
+		env.tonemap_white = 1.6
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
@@ -977,6 +1010,9 @@ func _environment() -> void:
 	if DB.abstract():
 		sun.light_color = Color("#fff4dc")
 		sun.light_energy = 0.6
+	if DB.front():
+		sun.light_color = _tone("sun", "#ffecd0")
+		sun.light_energy = 1.0
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	sun.directional_shadow_max_distance = 90.0
 	add_child(sun)
@@ -1077,7 +1113,7 @@ func _with(surface: String, origin: Vector3, rot: float, shape: String, pos: Vec
 
 ## Ground tufts scattered off the roads; one MultiMesh, no collision.
 func _grass() -> void:
-	if DB.abstract():
+	if DB.poster():
 		return
 	var kind: String = theme.get("layers", ["grass", "dirt"])[0]
 	if kind == "paving":
@@ -1461,6 +1497,8 @@ func _horizon() -> void:
 		var rock := Color("#3c4c68" if snow else "#2c3a44").lerp(_tone("sky_top", "#3c5c96"), 0.2).lerp(haze, layer[3])
 		if DB.abstract():
 			rock = (Color("#2c4c84") if layer[0] > 350.0 else Color("#b4546c")).lerp(Color("#f6e4bc"), layer[3] * 0.6)
+			if DB.front():
+				rock = (Color("#4c5c74") if layer[0] > 350.0 else Color("#4c5848")).lerp(haze.lerp(Color("#c8c4b8"), 0.45), layer[3] * 1.4)
 			if theme.get("cavern", false):
 				rock = Color("#1c1834") if layer[0] > 350.0 else Color("#342c58")
 		var st := SurfaceTool.new()

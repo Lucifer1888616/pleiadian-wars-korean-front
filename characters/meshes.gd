@@ -29,6 +29,11 @@ static func abstract_color(c: Color) -> Color:
 	var out: Color
 	if c.v > 0.8 and c.s < 0.3:
 		return c   # pale tints stay as they are, so that ice never reads as blue
+	if DB.front():
+		# field colours: the same hue, dulled, in a few steps of light
+		var muted := Color.from_hsv(c.h, minf(c.s, 0.8) * 0.68, clampf(snappedf(c.v, 0.11), 0.11, 0.9))
+		muted.a = c.a
+		return muted
 	if c.s < 0.16 or c.v < 0.14:
 		out = Color("#f2ead4") if c.v > 0.72 else (Color("#7c8494") if c.v > 0.36 else Color("#1c1c28"))
 	else:

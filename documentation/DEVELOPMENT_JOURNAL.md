@@ -404,3 +404,12 @@ against screenshots.
   hovercraft and saucers.
 - Missions can name an allied people (every other comrade) and a different enemy. The campaign menu shows one act
   at a time.
+
+## Entry 22 — 2026-12-27: the abstract battlefield look (new default)
+
+- Asked for the look of Battlefront II (2005), abstract. Original art only; matched from memory, not from
+  screenshots, and none of that game's assets are used.
+- Faceted shapes in muted colours, painted cloud skies, haze, hazy ridges, grass, a soft glow and warm grade.
+- Soldiers gain helmets, visors, plates, shoulder and knee guards; side colour on helmet band and shoulders.
+- Energy bolts are long, solid and coloured by side.
+- "Abstract poster" keeps the previous look. Older saved settings move to the new default once.

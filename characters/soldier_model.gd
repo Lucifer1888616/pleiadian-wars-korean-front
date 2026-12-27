@@ -803,8 +803,15 @@ static func _build_abstract(colors: Dictionary, helmet: String, class_id: String
 	var accent := Color(colors.accent)
 	var hero := class_id.begins_with("hero")
 	var wide := 1.18 if class_id in ["heavy", "special"] else 1.0
+	var field := DB.front() and not goddess
+	if field:
+		wide *= 1.12
 	var slim := 0.8 if goddess or look == "pleiadian" else 1.0
 	var trunk := skin if goddess else side
+	if DB.front() and not goddess:
+		# fatigues in army drab; the side colour stays bright on the helmet
+		trunk = side.lerp(Color("#55543f"), 0.74)
+		ink = Color("#2c2c28")
 
 	# chest: an inverted wedge; hips: a smaller block in ink
 	g.tube("default", [[Vector3(0, 1.04, 0), 0.001, 0.001, trunk, _w(B.SPINE)], [Vector3(0, 1.04, 0), 0.14 * wide * slim, 0.11 * slim, trunk, _w(B.SPINE)],
@@ -821,10 +828,12 @@ static func _build_abstract(colors: Dictionary, helmet: String, class_id: String
 		match look:
 			"kpa":
 				g.box("default", head, Vector3(0.22, 0.22, 0.22), skin, Basis.IDENTITY, 0.0, _w(B.HEAD))
-				g.box("default", head + Vector3(0, 0.14, 0), Vector3(0.28, 0.08, 0.28), side, Basis.IDENTITY, 0.0, _w(B.HEAD))
+				if not (DB.front()):
+					g.box("default", head + Vector3(0, 0.14, 0), Vector3(0.28, 0.08, 0.28), side, Basis.IDENTITY, 0.0, _w(B.HEAD))
 			"rok":
 				_solid_(g, head, Vector3(0.12, 0.13, 0.12), skin, B.HEAD, 4, 8)
-				_solid_(g, head + Vector3(0, 0.09, 0), Vector3(0.17, 0.1, 0.17), side, B.HEAD, 3, 8)
+				if not (DB.front()):
+					_solid_(g, head + Vector3(0, 0.09, 0), Vector3(0.17, 0.1, 0.17), side, B.HEAD, 3, 8)
 			"pleiadian":
 				_solid_(g, head + Vector3(0, 0.03, 0), Vector3(0.11, 0.21, 0.11), paper, B.HEAD)
 				_solid_(g, head + Vector3(0, 0.32, 0), Vector3(0.05, 0.08, 0.05), gold, B.HEAD)
@@ -840,14 +849,14 @@ static func _build_abstract(colors: Dictionary, helmet: String, class_id: String
 	for i in 2:
 		var x := -0.235 if i == 0 else 0.235
 		var up: int = B.UARM_L if i == 0 else B.UARM_R
-		var sleeve := skin if goddess else side.darkened(0.12)
+		var sleeve := skin if goddess else (trunk if field else side).darkened(0.12)
 		_solid_(g, Vector3(x, 1.44, 0), Vector3(0.1, 0.1, 0.1) * slim, trunk.darkened(0.25) if not goddess else gold, up)
 		_rod_(g, Vector3(x, 1.45, 0), Vector3(x, 1.16, 0), 0.085 * wide * slim, 0.055 * slim, sleeve, up)
 		_rod_(g, Vector3(x, 1.16, 0), Vector3(x, 0.93, 0), 0.07 * slim, 0.045 * slim, sleeve.lightened(0.12), up + 1)
 		g.box("default", Vector3(x, 0.87, 0), Vector3(0.085, 0.1, 0.085) * slim, skin, Basis(Vector3.UP, 0.7), 0.0, _w(B.HAND_L if i == 0 else B.HAND_R))
 		var lx := -0.115 if i == 0 else 0.115
 		var th: int = B.THIGH_L if i == 0 else B.THIGH_R
-		var leg := skin if goddess else ink.lerp(side, 0.35)
+		var leg := skin if goddess else ink.lerp(trunk if field else side, 0.55 if field else 0.35)
 		_rod_(g, Vector3(lx, 0.98, 0), Vector3(lx, 0.5, 0), 0.12 * wide * slim, 0.065 * slim, leg, th)
 		_rod_(g, Vector3(lx, 0.5, 0), Vector3(lx, 0.09, 0), 0.085 * slim, 0.05 * slim, leg.lightened(0.08), th + 1)
 		g.box("default", Vector3(lx, 0.05, -0.06), Vector3(0.14, 0.1, 0.3) * Vector3(slim, 1.0, slim), ink, Basis.IDENTITY, 0.0, _w(B.FOOT_L if i == 0 else B.FOOT_R))
@@ -856,6 +865,8 @@ static func _build_abstract(colors: Dictionary, helmet: String, class_id: String
 		_rod_(g, Vector3(0, 0.95, 0.08), Vector3(0, 0.5, 0.6), 0.1, 0.05, skin, B.TAIL, 3)
 		_rod_(g, Vector3(0, 0.5, 0.6), Vector3(0, 0.3, 1.0), 0.05, 0.002, side, B.TAIL, 3)
 
+	if field:
+		_field_armor(g, side, trunk, ink, helmet == "reptile", look, wide)
 	if goddess:
 		_abstract_goddess(g, skin, gold, ink, paper)
 	else:
@@ -879,6 +890,35 @@ static func _build_abstract(colors: Dictionary, helmet: String, class_id: String
 			g.tube("default", [[Vector3(0, 1.5, 0.17), 0.001, 0.001, mark, _w(B.CHEST)], [Vector3(0, 1.48, 0.19), 0.24, 0.02, side.darkened(0.3), _w(B.CHEST)],
 				[Vector3(0, 0.3, 0.45), 0.5, 0.02, side.darkened(0.45), _w(B.HIPS)]], 4)
 	return g.commit_with(Meshes.atlas_material())
+
+## Frontline armour over the solids: a helmet with a dark visor, plate across
+## the chest and back, shoulder and knee guards, and kit on the belt. The side's
+## colour is on the helmet band, the shoulders and a chest flash.
+static func _field_armor(g: Geo, side: Color, trunk: Color, ink: Color, reptile: bool, look: String, wide: float) -> void:
+	var plate := trunk.lightened(0.18)
+	var head := Vector3(0, 1.73, 0)
+	var chest := _w(B.CHEST)
+	var hips := _w(B.HIPS)
+	if not reptile:
+		var shell := plate if look != "pleiadian" else Color("#e4e6ea")
+		g.tube("default", [[head + Vector3(0, 0.01, 0.01), 0.175, 0.19, shell.darkened(0.2), _w(B.HEAD)], [head + Vector3(0, 0.1, 0.01), 0.16, 0.175, shell, _w(B.HEAD)],
+			[head + Vector3(0, 0.19, 0.01), 0.09, 0.1, shell, _w(B.HEAD)], [head + Vector3(0, 0.21, 0.01), 0.001, 0.001, shell, _w(B.HEAD)]], 8)
+		g.tube("default", [[head + Vector3(0, 0.055, 0.01), 0.176, 0.192, side, _w(B.HEAD)], [head + Vector3(0, 0.09, 0.01), 0.17, 0.186, side, _w(B.HEAD)]], 8)
+		g.box("default", head + Vector3(0, 0.005, -0.135), Vector3(0.21, 0.055, 0.04), ink, Basis.IDENTITY, 0.0, _w(B.HEAD))
+	g.box("default", Vector3(0, 1.32, -0.17), Vector3(0.36 * wide, 0.26, 0.07), plate, Basis(Vector3.RIGHT, -0.08), 0.0, chest)
+	g.box("default", Vector3(0.09, 1.38, -0.212), Vector3(0.09, 0.07, 0.012), side, Basis.IDENTITY, 0.0, chest)
+	g.box("default", Vector3(0, 1.31, 0.165), Vector3(0.38 * wide, 0.32, 0.07), plate.darkened(0.15), Basis.IDENTITY, 0.0, chest)
+	g.box("default", Vector3(0, 1.04, 0), Vector3(0.42, 0.075, 0.28), ink, Basis.IDENTITY, 0.0, hips)
+	for x in [-0.14, -0.045, 0.14]:
+		g.box("default", Vector3(x, 0.97, -0.155), Vector3(0.08, 0.11, 0.07), trunk.darkened(0.25), Basis.IDENTITY, 0.0, hips)
+	for i in 2:
+		var x := -0.29 * wide if i == 0 else 0.29 * wide
+		var up: int = B.UARM_L if i == 0 else B.UARM_R
+		g.ellipsoid("default", Vector3(x * 0.92, 1.47, 0), Vector3(0.13, 0.09, 0.14), side, _w(up, B.CHEST, 0.35), 3, 8)
+		var lx := -0.115 if i == 0 else 0.115
+		var shin: int = B.SHIN_L if i == 0 else B.SHIN_R
+		g.box("default", Vector3(lx, 0.5, -0.085), Vector3(0.12, 0.13, 0.06), plate, Basis.IDENTITY, 0.0, _w(shin))
+		g.box("default", Vector3(lx, 0.17, 0), Vector3(0.14, 0.2, 0.16), ink, Basis.IDENTITY, 0.0, _w(shin))
 
 ## Min-Hapi in solids: emerald skin, long black hair, golden eyes lined in
 ## black, the Atef crown, white linen, the gold Wesekh collar with turquoise

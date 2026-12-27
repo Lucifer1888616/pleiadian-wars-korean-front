@@ -134,7 +134,9 @@ func _apply_style() -> void:
 	var abstract: bool = game != null and DB.abstract()
 	post.visible = classic or abstract
 	if _filter:
-		var wanted: String = "res://shaders/abstract_post.gdshader" if abstract else "res://shaders/ps2_post.gdshader"
+		var wanted: String = "res://shaders/ps2_post.gdshader"
+		if abstract:
+			wanted = "res://shaders/front_post.gdshader" if DB.front() else "res://shaders/abstract_post.gdshader"
 		var mat := _filter.material as ShaderMaterial
 		if mat.shader.resource_path != wanted:
 			mat.shader = load(wanted)

@@ -3,7 +3,7 @@
 An early playable build of a 2005-style Conquest shooter set in an alternate 1957.
 It is fiction and describes no real government or people.
 
-**Art style:** abstract by default (faceted solids, flat colour, ink lines); PS2 classic and Enhanced are under Options > Graphics.
+**Art style:** abstract battlefield by default (faceted shapes, muted war colours, haze, glow and side-coloured bolts); abstract poster, PS2 classic and Enhanced are under Settings > Graphics.
 
 ## Run it
 1. Install [Godot 4.5](https://godotengine.org/download) (standard edition, not .NET).

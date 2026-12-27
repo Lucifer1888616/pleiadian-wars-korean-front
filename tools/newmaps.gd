@@ -8,7 +8,7 @@ func _ready() -> void:
 	var filter := ColorRect.new()
 	filter.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var mat := ShaderMaterial.new()
-	mat.shader = load("res://shaders/abstract_post.gdshader")
+	mat.shader = load("res://shaders/front_post.gdshader")
 	filter.material = mat
 	post.add_child(filter)
 	var cam := Camera3D.new()
