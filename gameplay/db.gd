@@ -8,7 +8,7 @@ var vehicles := {}
 var maps := {}
 var lore := {}
 var errors: PackedStringArray = []
-var settings := {"sensitivity": 1.0, "volume": 0.8, "music": 0.5, "invert_y": false, "style": "front", "pace": "tactical"}
+var settings := {"sensitivity": 1.0, "volume": 0.8, "music": 0.5, "invert_y": false, "style": "ps2", "pace": "tactical"}
 
 func _ready() -> void:
 	load_all()
@@ -17,31 +17,18 @@ func _ready() -> void:
 	if cfg.load("user://settings.cfg") == OK:
 		for k in settings:
 			settings[k] = cfg.get_value("settings", k, settings[k])
-		# the default look has changed; older saves are moved to it once
-		if not cfg.has_section_key("settings", "look_3"):
-			settings.style = "front"
+		# the abstract looks were removed
+		if settings.style not in ["ps2", "enhanced"]:
+			settings.style = "ps2"
 
 ## Per-vertex light, painted textures, 448-line picture.
 func ps2() -> bool:
 	return settings.style == "ps2"
 
-## Faceted solids in flat colour: the default battlefield look and the poster one.
-func abstract() -> bool:
-	return settings.style in ["front", "abstract"]
-
-## The default: abstract shapes in muted war colours, haze, glow and bright bolts.
-func front() -> bool:
-	return settings.style == "front"
-
-## Bold flat colour with ink outlines.
-func poster() -> bool:
-	return settings.style == "abstract"
-
 func save_settings() -> void:
 	var cfg := ConfigFile.new()
 	for k in settings:
 		cfg.set_value("settings", k, settings[k])
-	cfg.set_value("settings", "look_3", true)
 	cfg.save("user://settings.cfg")
 
 func read_json(path: String) -> Variant:

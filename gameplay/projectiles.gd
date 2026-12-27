@@ -3,8 +3,6 @@ extends Node3D
 ## Pooled energy bolts and grenades, ray-marched against world, infantry and vehicles.
 
 const MAX := 600
-## Bolt colour for each people in the default look.
-const BOLTS := {"kpa": Color("#ff3018"), "rok": Color("#2870ff"), "pleiadian": Color("#70e8ff"), "minhapi": Color("#30ff80"), "kharzathi": Color("#c040ff")}
 var game: Game
 var live: Array = []
 var _mm := MultiMesh.new()
@@ -12,18 +10,12 @@ var _query := PhysicsRayQueryParameters3D.new()
 
 func _ready() -> void:
 	var bolt := BoxMesh.new()
-	bolt.size = Vector3(0.075, 0.075, 2.0) if DB.front() else Vector3(0.045, 0.045, 1.0)
+	bolt.size = Vector3(0.045, 0.045, 1.0)
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.vertex_color_use_as_albedo = true
 	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	if DB.front():
-		# solid colour: added light washes out to white against a bright sky
-		mat.blend_mode = BaseMaterial3D.BLEND_MODE_MIX
-		mat.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
-		mat.vertex_color_is_srgb = true
-		mat.disable_fog = true
 	bolt.material = mat
 	_mm.transform_format = MultiMesh.TRANSFORM_3D
 	_mm.use_colors = true
@@ -44,7 +36,7 @@ func fire(owner: Soldier, from: Vector3, dir: Vector3, d: Dictionary, boost := 1
 		exclude.append(owner.vehicle.get_rid())
 	live.append({"pos": from, "vel": dir * float(d.speed), "owner": owner, "team": owner.team,
 		"damage": float(d.damage) * boost, "splash": float(d.get("splash", 0.0)), "life": float(d.get("life", 1.6)),
-		"color": BOLTS.get(owner.faction_id, Color("#ffd060")) if DB.front() else Color(d.get("color", "#ffd060")), "grenade": false, "exclude": exclude})
+		"color": Color(d.get("color", "#ffd060")), "grenade": false, "exclude": exclude})
 
 func grenade(owner: Soldier, from: Vector3, vel: Vector3) -> void:
 	if live.size() < MAX:

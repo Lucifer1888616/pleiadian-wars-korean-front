@@ -71,8 +71,8 @@ finish(m, [("tree", 30, lambda x, z: abs(z) > 16 and abs(x) > 18), ("pine", 24, 
 # ------------------------------------------------------- Wonsan, the harbour
 m = {"id": "wonsan", "name": "Wonsan — The Celestial Harbor", "size": 240,
      "description": "A northern port where Pleiadian craft put down: two long piers, moored ships, cranes and crystal defence pylons.",
-     "theme": {"sky_top": "#2c5490", "sky_horizon": "#d8e4ec", "ground": "#b4ac94", "road": "#848088",
-               "high": "#6c8460", "plain": "#707460", "fog": "#c8d8e4", "sun": "#fff0d0", "ambient": "#90a0b4", "snow": False, "layers": ["grass", "paving"]},
+     "theme": {"sky_top": "#27466e", "sky_horizon": "#8ea4b8", "ground": "#857e68", "road": "#605e66",
+               "high": "#4c6040", "plain": "#4c5040", "fog": "#8c9cac", "sun": "#ffe4bc", "ambient": "#8490a0", "snow": False, "layers": ["grass", "paving"]},
      # sea to the east, with two piers reaching into it
      "water": [[40, -72, 120, -39], [40, -21, 120, 21], [40, 39, 120, 72], [92, -39, 120, -21], [92, 21, 120, 39]],
      "roads": [[0, -110, 0, 110, 8], [-70, 0, 36, 0, 6], [0, -30, 88, -30, 4], [0, 30, 88, 30, 4]],

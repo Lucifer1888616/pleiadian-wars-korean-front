@@ -413,3 +413,9 @@ against screenshots.
 - Soldiers gain helmets, visors, plates, shoulder and knee guards; side colour on helmet band and shoulders.
 - Energy bolts are long, solid and coloured by side.
 - "Abstract poster" keeps the previous look. Older saved settings move to the new default once.
+
+## Entry 23 — 2026-12-27: back to PlayStation 2 realism
+
+- Both abstract styles removed at the player's request (git history keeps them, up to commit 0fea210).
+  Saved settings that named one move to PS2.
+- River and sea get a rippled, drifting water shader; Wonsan's light was retuned and its ships sit lower.

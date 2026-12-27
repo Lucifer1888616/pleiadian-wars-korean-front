@@ -627,3 +627,17 @@ for name, grain, marks in (("stone", 22, 120), ("wood", 14, 220), ("roof", 14, 9
 for name in ("stone_n", "wood_n", "roof_n", "scales_n", "cloth_n", "grain_n"):
     fine(name, 4)
 print("fine detail added")
+
+# tileable ripple heights for the water shader, spread over the full range
+def ripples(n=256):
+    total = np.zeros((n, n))
+    for cells, weight in ((6, 0.55), (14, 0.3), (32, 0.15)):
+        a = np.random.default_rng(cells).random((cells, cells))
+        wrapped = np.pad(a, ((2, 2), (2, 2)), mode="wrap")
+        big = Image.fromarray((wrapped * 255).astype(np.uint8)).resize((n * (cells + 4) // cells,) * 2, Image.BICUBIC)
+        edge = n * 2 // cells
+        total += weight * np.asarray(big.crop((edge, edge, edge + n, edge + n)), float) / 255.0
+    total = (total - total.min()) / (total.max() - total.min())
+    Image.fromarray((total * 255).astype(np.uint8)).save("assets/textures/water.png")
+
+ripples()
