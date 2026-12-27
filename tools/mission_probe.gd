@@ -34,6 +34,7 @@ func _ready() -> void:
 				if walking:
 					p.fire = false
 				if not p.alive or o.is_empty():
+					route = []   # a new life starts somewhere else
 					continue
 				var at: Variant = d.marker()
 				if at != null and o.type in ["reach", "scan", "destroy", "duel", "hold", "capture"]:

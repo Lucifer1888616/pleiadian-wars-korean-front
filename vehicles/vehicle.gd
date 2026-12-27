@@ -35,7 +35,8 @@ func setup(k: String, fid: String, t: int) -> void:
 	health = def.health
 	occupants.resize(int(def.seats))
 	collision_layer = 4
-	collision_mask = 1 | 4
+	# hovercraft and saucers cross water
+	collision_mask = 1 | 4 | (0 if kind in ["hover", "saucer"] else 8)
 	var s := Vector3(def.size[0], def.size[1], def.size[2])
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()

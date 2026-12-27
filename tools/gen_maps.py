@@ -92,6 +92,9 @@ for z in (-76, -56, -36, 36, 56, 76):
 for x, z, r in [(-8, -44, 0), (8, -30, 0), (-8, 24, 0), (8, 40, 0), (-24, -8, 90), (24, 8, 90), (-42, 6, 90), (42, -6, 90),
                 (-60, -26, 0), (60, 26, 0), (-60, 30, 0), (60, -30, 0), (-18, 76, 0), (18, -76, 0), (0, 22, 0)]: o("cover", x, z, r)
 finish(m, [("pine", 40, lambda x, z: abs(x) > 72 and abs(z) > 12)])
+import sys
+sys.path.insert(0, "tools")
+import gen_maps_act2  # noqa: F401  writes the Act II maps
 print("maps written")
 import runpy
 runpy.run_path("tools/dress_maps.py")

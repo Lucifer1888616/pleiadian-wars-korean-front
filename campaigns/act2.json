@@ -1,0 +1,598 @@
+{
+ "act": 2,
+ "title": "The Arrival of the Seven Stars",
+ "note": "Game story (not book canon), except Vaelith Aranor's recorded warning, quoted from Vol. II, ch. 93.",
+ "missions": [
+  {
+   "id": "contact",
+   "title": "First Contact with the Pleiadians",
+   "map": "paektu",
+   "briefing": "Seven lights stand over Mount Paektu. The southern command means to seize whatever comes down. Reach the crater lake first, and do not fire on the visitors.",
+   "debrief": "The visitors ask for nothing but leave to stay. Captain Ri gives no answer for her government, only for her company: tonight they are guests.",
+   "allies": 17,
+   "enemies": 11,
+   "lives": 18,
+   "vehicles": true,
+   "posts": [
+    0,
+    0,
+    -1,
+    1,
+    1
+   ],
+   "focus": 2,
+   "objectives": [
+    {
+     "type": "reach",
+     "text": "Meet the lights on the crater lake",
+     "say_start": [
+      [
+       "Captain Ri Sun-hui",
+       "Rifles down unless someone else raises theirs. We go to the lake."
+      ],
+      [
+       "Sergeant Pak",
+       "And if they're not friendly, Captain?"
+      ],
+      [
+       "Captain Ri Sun-hui",
+       "Then we will have been polite first."
+      ]
+     ],
+     "say_done": [],
+     "at": [
+      0,
+      -10
+     ],
+     "radius": 7
+    },
+    {
+     "type": "hold",
+     "text": "Guard the landing",
+     "say_start": [
+      [
+       "Seraya Elanthir",
+       "Please hold your ground. Our craft cannot defend themselves while they descend."
+      ],
+      [
+       "Sergeant Pak",
+       "It talks like a schoolteacher."
+      ]
+     ],
+     "say_done": [
+      [
+       "Commander Aelion Vaelor",
+       "You protected strangers. We will remember that without asking you to owe us for it."
+      ]
+     ],
+     "post": 2,
+     "seconds": 45
+    },
+    {
+     "type": "destroy",
+     "text": "Bring down the southern saucers",
+     "say_start": [
+      [
+       "Captain Ri Sun-hui",
+       "Their saucers are coming over the east ridge. Bring them down."
+      ]
+     ],
+     "say_done": [],
+     "targets": [
+      {
+       "kind": "saucer",
+       "at": [
+        36,
+        8
+       ],
+       "health": 1600
+      },
+      {
+       "kind": "saucer",
+       "at": [
+        20,
+        26
+       ],
+       "health": 1600
+      }
+     ]
+    },
+    {
+     "type": "capture",
+     "text": "Clear the Emerald Watch",
+     "say_start": [
+      [
+       "Commander Aelion Vaelor",
+       "My Wing will move with you, if you will have us."
+      ]
+     ],
+     "say_done": [
+      [
+       "Prophet Moshe Reed",
+       "Guests and hosts. Let neither become a master."
+      ]
+     ],
+     "post": 3,
+     "focus": 3
+    }
+   ],
+   "ally": "pleiadian"
+  },
+  {
+   "id": "alliance",
+   "title": "The Northern Radiant Alliance",
+   "map": "pyongyang",
+   "briefing": "The alliance is to be spoken at the Atomic Dawn monument. The Kharzathi have no intention of letting anyone finish the sentence.",
+   "debrief": "The alliance is declared, with one clause the Pleiadians insisted upon and the Captain liked: any member may leave it.",
+   "allies": 17,
+   "enemies": 12,
+   "lives": 18,
+   "vehicles": true,
+   "posts": [
+    0,
+    -1,
+    0,
+    1,
+    1
+   ],
+   "focus": 1,
+   "objectives": [
+    {
+     "type": "capture",
+     "text": "Take Chollima Plaza",
+     "say_start": [
+      [
+       "Captain Ri Sun-hui",
+       "Kharzathi in the western plaza. The delegates don't walk until it's clear."
+      ]
+     ],
+     "say_done": [],
+     "post": 1,
+     "focus": 1
+    },
+    {
+     "type": "hold",
+     "text": "Hold the monument while the alliance is declared",
+     "say_start": [
+      [
+       "Seraya Elanthir",
+       "The declaration takes a little under a minute. We kept it short."
+      ],
+      [
+       "Sergeant Pak",
+       "Shortest thing a delegate ever said."
+      ]
+     ],
+     "say_done": [
+      [
+       "Commander Aelion Vaelor",
+       "It is done. Seven stars, and as many voices as care to speak."
+      ]
+     ],
+     "post": 2,
+     "seconds": 55,
+     "focus": 2
+    },
+    {
+     "type": "destroy",
+     "text": "Destroy the two Kharzathi relays",
+     "say_start": [
+      [
+       "Master Kaelen Astravar",
+       "They are sending every word to Mars. Silence the relays. Strike without hatred."
+      ]
+     ],
+     "say_done": [],
+     "targets": [
+      {
+       "kind": "relay",
+       "at": [
+        54,
+        -10
+       ],
+       "health": 1100
+      },
+      {
+       "kind": "relay",
+       "at": [
+        54,
+        12
+       ],
+       "health": 1100
+      }
+     ],
+     "focus": 3
+    },
+    {
+     "type": "eliminate",
+     "text": "Drive the raiders from the capital",
+     "say_start": [],
+     "say_done": [
+      [
+       "Captain Ri Sun-hui",
+       "Stand down. Count your people, and count theirs too."
+      ]
+     ],
+     "count": 12
+    }
+   ],
+   "ally": "pleiadian",
+   "enemy": "kharzathi"
+  },
+  {
+   "id": "taedong",
+   "title": "The Battle of the Taedong River",
+   "map": "taedong",
+   "briefing": "The southern army is at the Taedong with armour behind it. Three bridges stand between them and the capital. Take the crossings and keep them.",
+   "debrief": "The river is ours to the far bank. The prisoners say their officers were told the visitors eat the dead. Seraya asks leave to speak with them herself.",
+   "allies": 16,
+   "enemies": 14,
+   "lives": 20,
+   "vehicles": true,
+   "posts": [
+    0,
+    -1,
+    -1,
+    1,
+    1
+   ],
+   "focus": 1,
+   "objectives": [
+    {
+     "type": "capture",
+     "text": "Seize the West Bridgehead",
+     "say_start": [
+      [
+       "Captain Ri Sun-hui",
+       "West bridge first. Hovercraft can cross the water; boots cannot."
+      ]
+     ],
+     "say_done": [],
+     "post": 1,
+     "focus": 1
+    },
+    {
+     "type": "hold",
+     "text": "Hold the Great Crimson Bridge",
+     "say_start": [
+      [
+       "Sergeant Pak",
+       "Here they come, the whole width of the road."
+      ]
+     ],
+     "say_done": [
+      [
+       "Commander Aelion Vaelor",
+       "Their first assault is broken."
+      ]
+     ],
+     "post": 2,
+     "seconds": 55,
+     "focus": 2
+    },
+    {
+     "type": "destroy",
+     "text": "Destroy the southern tanks",
+     "say_start": [
+      [
+       "Captain Ri Sun-hui",
+       "Two tanks on the far bank. Use the launchers, or take a tank of your own."
+      ]
+     ],
+     "say_done": [],
+     "targets": [
+      {
+       "kind": "tank",
+       "at": [
+        -20,
+        44
+       ],
+       "health": 1900
+      },
+      {
+       "kind": "tank",
+       "at": [
+        24,
+        48
+       ],
+       "health": 1900
+      }
+     ],
+     "focus": 3
+    },
+    {
+     "type": "capture",
+     "text": "Take the East Works",
+     "say_start": [
+      [
+       "Captain Ri Sun-hui",
+       "Across. Take the works before they dig in."
+      ]
+     ],
+     "say_done": [
+      [
+       "Sergeant Pak",
+       "We're on the south bank, Captain. I didn't think I'd see it."
+      ]
+     ],
+     "post": 3,
+     "focus": 3
+    }
+   ],
+   "ally": "pleiadian"
+  },
+  {
+   "id": "harbor",
+   "title": "The Celestial Harbor",
+   "map": "wonsan",
+   "briefing": "The first Pleiadian supply craft are moored at Wonsan. Warmaster Varkhul has come by sea and by night to see that they never unload.",
+   "debrief": "The cargo is medicine, seed and listening instruments. No weapons. Pak checks twice.",
+   "allies": 16,
+   "enemies": 13,
+   "lives": 20,
+   "vehicles": true,
+   "posts": [
+    0,
+    0,
+    -1,
+    -1,
+    1
+   ],
+   "focus": 2,
+   "objectives": [
+    {
+     "type": "reach",
+     "text": "Reach Harbor Command",
+     "say_start": [
+      [
+       "Seraya Elanthir",
+       "The harbor's defenders have stopped answering."
+      ]
+     ],
+     "say_done": [],
+     "at": [
+      8,
+      -6
+     ],
+     "radius": 7,
+     "focus": 2
+    },
+    {
+     "type": "scan",
+     "text": "Recover the three cargo manifests",
+     "say_start": [
+      [
+       "Seraya Elanthir",
+       "I need the manifests before the craft can be traced. Stand by each while I copy it."
+      ]
+     ],
+     "say_done": [
+      [
+       "Seraya Elanthir",
+       "I have them. Thank you."
+      ]
+     ],
+     "points": [
+      [
+       34,
+       -36
+      ],
+      [
+       34,
+       36
+      ],
+      [
+       54,
+       32
+      ]
+     ],
+     "seconds": 4,
+     "focus": 2
+    },
+    {
+     "type": "capture",
+     "text": "Retake the Celestial Pier",
+     "say_start": [
+      [
+       "Captain Ri Sun-hui",
+       "The pier is narrow. Go together."
+      ]
+     ],
+     "say_done": [],
+     "post": 3,
+     "focus": 3
+    },
+    {
+     "type": "destroy",
+     "text": "Destroy the boarding relays",
+     "say_start": [
+      [
+       "Commander Aelion Vaelor",
+       "Three relays are guiding their boats in."
+      ]
+     ],
+     "say_done": [],
+     "targets": [
+      {
+       "kind": "relay",
+       "at": [
+        56,
+        -30
+       ],
+       "health": 1000
+      },
+      {
+       "kind": "relay",
+       "at": [
+        72,
+        -33
+       ],
+       "health": 1000
+      },
+      {
+       "kind": "relay",
+       "at": [
+        20,
+        30
+       ],
+       "health": 1000
+      }
+     ],
+     "focus": 3
+    },
+    {
+     "type": "duel",
+     "text": "Face Warmaster Varkhul",
+     "say_start": [
+      [
+       "Warmaster Varkhul Dra'Keth",
+       "Little people with borrowed friends. Come and be conquered properly."
+      ]
+     ],
+     "say_done": [
+      [
+       "Warmaster Varkhul Dra'Keth",
+       "This pier is not worth my blood. The next place will be."
+      ],
+      [
+       "Master Kaelen Astravar",
+       "He calls it retreat by another name. Let him have the name."
+      ]
+     ],
+     "hero": "varkhul",
+     "at": [
+      50,
+      -30
+     ],
+     "health": 1700,
+     "withdraw": true,
+     "focus": 3
+    }
+   ],
+   "ally": "pleiadian",
+   "enemy": "kharzathi"
+  },
+  {
+   "id": "sanctuary",
+   "title": "The Forgotten Sanctuary",
+   "map": "sanctuary",
+   "briefing": "Seraya has found the sanctuary Vaelith Aranor's expedition built, where Pleiadians, humans and Mantid dissidents once worked side by side. High Priest Zha'Rakk has found it too.",
+   "debrief": "The last journal breaks off mid-sentence. Of Vaelith herself there is no sign. Somewhere to the east, a green light has begun to answer the crystals.",
+   "allies": 13,
+   "enemies": 12,
+   "lives": 20,
+   "vehicles": false,
+   "posts": [
+    0,
+    -1,
+    -1,
+    1,
+    1
+   ],
+   "focus": 1,
+   "objectives": [
+    {
+     "type": "capture",
+     "text": "Take the West Chambers",
+     "say_start": [
+      [
+       "Seraya Elanthir",
+       "Go gently. People lived here."
+      ]
+     ],
+     "say_done": [],
+     "post": 1,
+     "focus": 1
+    },
+    {
+     "type": "scan",
+     "text": "Recover Vaelith's journals",
+     "say_start": [
+      [
+       "Seraya Elanthir",
+       "Her journals were divided among three chambers, so that no one hand could take them all."
+      ]
+     ],
+     "say_done": [
+      [
+       "Vaelith Aranor (recording)",
+       "The inhabitants of this planet are not children belonging to an eternal guardian. Their ignorance of our civilization does not grant us ownership of theirs."
+      ],
+      [
+       "Captain Ri Sun-hui",
+       "She wrote that about us?"
+      ],
+      [
+       "Seraya Elanthir",
+       "And about us."
+      ]
+     ],
+     "points": [
+      [
+       -48,
+       12
+      ],
+      [
+       48,
+       -12
+      ],
+      [
+       3,
+       -8
+      ]
+     ],
+     "seconds": 4,
+     "focus": 2
+    },
+    {
+     "type": "hold",
+     "text": "Hold the Heart of the Sanctuary",
+     "say_start": [
+      [
+       "High Priest Zha'Rakk",
+       "An archive of disobedience. It will be sealed, and you with it."
+      ],
+      [
+       "Captain Ri Sun-hui",
+       "Hold the centre. Nothing burns today."
+      ]
+     ],
+     "say_done": [],
+     "post": 2,
+     "seconds": 55,
+     "focus": 2
+    },
+    {
+     "type": "duel",
+     "text": "Confront High Priest Zha'Rakk",
+     "say_start": [
+      [
+       "Master Kaelen Astravar",
+       "He cannot imagine that he is mistaken. That is where he is weakest."
+      ]
+     ],
+     "say_done": [
+      [
+       "High Priest Zha'Rakk",
+       "Keep your pages. The Cube has no need of reading."
+      ],
+      [
+       "Prophet Moshe Reed",
+       "The emerald light is not yours, and not mine. Come and see whose it is."
+      ]
+     ],
+     "hero": "zharakk",
+     "at": [
+      0,
+      16
+     ],
+     "health": 1800,
+     "withdraw": true,
+     "focus": 2
+    }
+   ],
+   "ally": "pleiadian",
+   "enemy": "kharzathi"
+  }
+ ]
+}

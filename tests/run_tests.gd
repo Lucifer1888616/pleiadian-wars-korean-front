@@ -41,6 +41,7 @@ func _ready() -> void:
 		await test_all_factions()
 		await test_maps()
 		await test_heroes()
+		await test_water()
 		await test_campaign()
 		await test_campaign_ui()
 		await test_ragdoll_and_wrecks()
@@ -239,7 +240,7 @@ func press(action: String, n := 3) -> void:
 
 ## Every battlefield: clear spawns, connected posts, and an AI battle to the end.
 func test_maps() -> void:
-	check(DB.maps.size() == 3, "three battlefields")
+	check(DB.maps.size() == 6, "six battlefields")
 	for id in DB.maps:
 		await new_game({"map": id, "bots": 32, "tickets": 60, "spectate": true})
 		for p in game.posts:
@@ -372,11 +373,43 @@ func start_mission(id: String) -> Game:
 	await frames(3)
 	return game
 
+## Every post can be walked to, rivers stop soldiers but not shots, and allies
+## from a second people take the field.
+func test_water() -> void:
+	for id in DB.maps:
+		await new_game({"map": id, "bots": 0, "spectate": true})
+		var home: Vector3 = game.posts[0].global_position
+		for p in game.posts:
+			var route := game.map.nav.path(home + Vector3(3, 0, 3), p.global_position + Vector3(3, 0, 0))
+			var near := route.size() > 0 and Vector2(route[-1].x - p.global_position.x, route[-1].z - p.global_position.z).length() < 9.0
+			check(near or p == game.posts[0], "%s: %s is reachable on foot" % [id, p.post_name])
+			check(not game.map.in_water(p.position.x, p.position.z), "%s: %s is on land" % [id, p.post_name])
+	await new_game({"map": "taedong", "bots": 2, "spectate": true})
+	var u: Soldier = game.units[0]
+	u.brain = null
+	u.is_player = true
+	game.deploy(u, game.posts[0], DB.factions.kpa.classes[0])
+	u.global_position = Vector3(-30, 0.2, -16)
+	u.move = Vector3(0, 0, 1)
+	await frames(150)
+	check(u.global_position.z < -10.5, "a soldier cannot wade the river (z %.1f)" % u.global_position.z)
+	u.global_position = Vector3(0, 0.2, -16)
+	await frames(150)
+	check(u.global_position.z > -9.0, "the bridge carries a soldier over (z %.1f)" % u.global_position.z)
+	check(ray_blocked(Vector3(-30, 1.4, -14), Vector3(-30, 1.4, 14)) == null, "shots cross the river")
+	await new_game(Campaign.config("contact"))
+	var peoples := {}
+	for x in game.units:
+		if x.team == 0:
+			peoples[x.faction_id] = int(peoples.get(x.faction_id, 0)) + 1
+	check(int(peoples.get("pleiadian", 0)) >= 6 and int(peoples.get("kpa", 0)) >= 6, "allies fight beside the company %s" % str(peoples))
+
 func test_campaign() -> void:
 	Campaign.save_path = "user://test_campaign.cfg"
 	DirAccess.remove_absolute(Campaign.save_path)
 	var list := Campaign.missions()
-	check(list.size() == 5, "Act I has five missions")
+	check(list.size() == 10, "Acts I and II have five missions each")
+	check(Campaign.act_of("covenant") == 1 and Campaign.act_of("contact") == 2, "missions know their act")
 	check(Campaign.progress() == 0, "fresh save")
 	for m in list:
 		var g := await start_mission(m.id)

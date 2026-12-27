@@ -2,10 +2,10 @@
 """Adds scenery (trees, bushes, trucks, barrels, crates, telegraph poles) to every map,
 keeping clear of posts, vehicle bays, roads, structures and mission locations.
 Safe to run again: earlier scenery is replaced."""
-import json, math, random
+import glob, json, math, random
 
 mission_spots = {}
-for m in json.load(open("campaigns/act1.json"))["missions"]:
+for m in [m for act in sorted(glob.glob("campaigns/act*.json")) for m in json.load(open(act))["missions"]]:
     s = mission_spots.setdefault(m["map"], [])
     for o in m["objectives"]:
         s += o.get("points", []) + ([o["at"]] if "at" in o else []) + [t["at"] for t in o.get("targets", [])]

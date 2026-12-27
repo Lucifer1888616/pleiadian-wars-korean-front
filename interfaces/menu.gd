@@ -54,7 +54,7 @@ func _clear() -> void:
 
 func show_main() -> void:
 	_clear()
-	Ui.button("CAMPAIGN — The Atomic Peninsula", show_campaign, _box, 360)
+	Ui.button("CAMPAIGN", show_campaign, _box, 360)
 	Ui.button("INSTANT ACTION — Conquest", show_setup, _box, 360)
 	Ui.button("CODEX", show_codex, _box, 360)
 	Ui.button("SETTINGS", show_settings, _box, 360)
@@ -73,18 +73,34 @@ func _option(label: String, items: Array, values: Array, current: Variant, on_pi
 	o.item_selected.connect(func(i): on_pick.call(values[i]))
 	row.add_child(o)
 
-func show_campaign() -> void:
+## One act at a time; opens on the act holding the next unfinished mission.
+func show_campaign(which := 0) -> void:
 	_clear()
 	_panel.position.y = 180
-	var act := Campaign.act()
-	Ui.label("ACT I — %s" % str(act.title).to_upper(), _box, 20, Color("#d8b05a"))
+	var acts := Campaign.acts()
 	var done := Campaign.progress()
+	var every := Campaign.missions()
+	if which == 0:
+		which = Campaign.act_of(every[mini(done, every.size() - 1)].id)
+	var before := 0
+	var roman := ["I", "II", "III", "IV", "V", "VI"]
+	for i in which - 1:
+		before += acts[i].missions.size()
+	var act: Dictionary = acts[which - 1]
+	Ui.label("ACT %s — %s" % [roman[which - 1], str(act.title).to_upper()], _box, 20, Color("#d8b05a"))
 	var list: Array = act.missions
 	for i in list.size():
 		var id: String = list[i].id
-		var mark := "✓ " if i < done else ""
-		var b := Ui.button("%s%d. %s" % [mark, i + 1, list[i].title], show_briefing.bind(id), _box, 420)
-		b.disabled = i > done
+		var number := before + i
+		var mark := "✓ " if number < done else ""
+		var b := Ui.button("%s%d. %s" % [mark, number + 1, list[i].title], show_briefing.bind(id), _box, 420)
+		b.disabled = number > done
+	# the other acts, below the list so that a gamepad starts on a mission
+	var row := HBoxContainer.new()
+	_box.add_child(row)
+	for i in acts.size():
+		var tab := Ui.button("Act %s" % roman[i], show_campaign.bind(i + 1), row, 100)
+		tab.disabled = i + 1 == which
 	Ui.button("Back", show_main, _box)
 
 func show_briefing(id: String) -> void:
@@ -98,7 +114,7 @@ func show_briefing(id: String) -> void:
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_option("Difficulty", ["Recruit", "Veteran", "Elite"], [0.6, 1.0, 1.7], choice.difficulty, func(v): choice.difficulty = v)
 	Ui.button("BEGIN MISSION", func(): start_mission.emit(id), _box)
-	Ui.button("Back", show_campaign, _box)
+	Ui.button("Back", show_campaign.bind(Campaign.act_of(id)), _box)
 
 func show_setup() -> void:
 	_clear()

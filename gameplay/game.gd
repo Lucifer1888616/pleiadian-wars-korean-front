@@ -114,7 +114,10 @@ func setup(cfg: Dictionary) -> void:
 func _prepare_models() -> void:
 	if DisplayServer.get_name() == "headless":
 		return
-	for fid in config.factions:
+	var peoples: Array = config.factions.duplicate()
+	if str(config.get("ally", "")) != "":
+		peoples.append(config.ally)
+	for fid in peoples:
 		var f: Dictionary = DB.factions[fid]
 		for c in f.classes:
 			SoldierModel.prepare(fid, c.get("colors", f.colors), c.get("helmet", f.helmet), c.id, str(f.get("look", "")))
@@ -130,6 +133,9 @@ func _make_unit(t: int, i: int, is_p: bool) -> Soldier:
 	u.game = self
 	u.team = t
 	u.faction_id = config.factions[t]
+	# in some missions every other comrade comes from an allied people
+	if t == 0 and not is_p and i % 2 == 1 and str(config.get("ally", "")) != "":
+		u.faction_id = str(config.ally)
 	u.is_player = is_p
 	u.variant = 0 if is_p else (i + t) % 4
 	u.display_name = "You" if is_p else "%s-%02d" % [DB.factions[u.faction_id].short, i + 1]

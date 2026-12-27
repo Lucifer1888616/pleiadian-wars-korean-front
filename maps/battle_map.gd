@@ -15,6 +15,8 @@ var _surface := "default"
 var theme: Dictionary = {}
 var _train: Node3D
 var _snow: CPUParticles3D
+## Impassable rectangles of water. Units cannot wade them; shots fly over.
+var water: Array = []
 var _rings: Array[Node3D] = []
 var _body := StaticBody3D.new()
 var structures: Array[Structure] = []
@@ -34,6 +36,7 @@ func build(d: Dictionary) -> void:
 	for o in d.get("objects", []):
 		_object(o)
 	_terrain()
+	_water()
 	for p in d.get("posts", []):
 		var x: float = p.pos[0]
 		var z: float = p.pos[1]
@@ -47,11 +50,96 @@ func build(d: Dictionary) -> void:
 	if theme.get("snow", false) and DisplayServer.get_name() != "headless":
 		if not DB.abstract():   # the ink lines would turn flakes into specks
 			_snowfall()
-	nav.build(size, blockers, 0.6)
-	vehicle_nav.build(size, blockers, 2.4)
+	nav.build(size, blockers + water, 0.6)
+	vehicle_nav.build(size, blockers + water, 2.4)
 	_find_cover_points()
 	if DisplayServer.get_name() != "headless":
 		_grass()
+
+## Each rectangle gets a sheet of water and a barrier on its own collision
+## layer (8), which soldiers and ground vehicles touch but shots do not.
+func _water() -> void:
+	water = []
+	var barrier := StaticBody3D.new()
+	barrier.collision_layer = 8
+	barrier.collision_mask = 0
+	add_child(barrier)
+	for r in data.get("water", []):
+		var rect := Rect2(r[0], r[1], r[2] - r[0], r[3] - r[1])
+		water.append(rect)
+		var cs := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = Vector3(rect.size.x, 6.0, rect.size.y)
+		cs.shape = box
+		cs.position = Vector3(rect.get_center().x, 2.0, rect.get_center().y)
+		barrier.add_child(cs)
+		var sheet := PlaneMesh.new()
+		sheet.size = rect.size
+		var surface := Meshes.flat_material(Color("#2870a8") if DB.abstract() else Color("#3c5c6c"))
+		surface.roughness = 0.15
+		sheet.material = surface
+		Meshes.instance(sheet, self, Vector3(rect.get_center().x, 0.06, rect.get_center().y))
+
+func in_water(x: float, z: float) -> bool:
+	return water.any(func(r): return r.has_point(Vector2(x, z)))
+
+## A road deck over the river, with railings and crimson gate towers.
+func _bridge(at: Vector3, rot: float, width: float, length: float) -> void:
+	var turn := _turn(rot)
+	var red := Color("#a82c20")
+	var stone := Color("#8c8478")
+	_statics.box("stone", at + Vector3(0, 0.07, 0), Vector3(width, 0.06, length), stone, turn, 0.0)
+	for side in [-1.0, 1.0]:
+		var x: float = side * (width * 0.5 - 0.15)
+		_statics.box("stone", at + turn * Vector3(x, 0.2, 0), Vector3(0.4, 0.34, length), stone.darkened(0.2), turn, 0.0)
+		_statics.box("metal", at + turn * Vector3(x, 1.1, 0), Vector3(0.14, 0.14, length), red, turn, 0.0)
+		for k in int(length / 3.0) + 1:
+			_statics.box("metal", at + turn * Vector3(x, 0.7, -length * 0.5 + k * 3.0), Vector3(0.14, 0.9, 0.14), red.darkened(0.2), turn, 0.0)
+		for end in [-1.0, 1.0]:
+			var foot: Vector3 = at + turn * Vector3(side * (width * 0.5 + 0.7), 0, end * (length * 0.5 - 0.6))
+			_statics.box("stone", foot + Vector3(0, 0.6, 0), Vector3(1.5, 1.2, 1.5), stone, turn, 0.05)
+			_statics.frustum("paint", foot + Vector3(0, 1.2, 0), Vector2(0.55, 0.55), Vector2(0.38, 0.38), 6.0, red, turn)
+			_statics.frustum("metal", foot + Vector3(0, 7.2, 0), Vector2(0.6, 0.6), Vector2(0.02, 0.02), 1.1, Color("#e0b040"), turn)
+			_statics.star("glow", foot + Vector3(0, 8.7, 0), 0.45, Color("#ff4030"), turn)
+			_collider(foot + Vector3(0, 3.0, 0), Vector3(1.4, 6.0, 1.4), rot, false)
+
+## A small naval ship of the atomic age, lying at anchor.
+func _ship(at: Vector3, rot: float) -> void:
+	var turn := _turn(rot)
+	var hull := Color("#5c6670")
+	var deck := Color("#8c7858")
+	_statics.prism("paint", at, 7.0, [Vector2(-13.0, 2.6), Vector2(-9.0, 0.0), Vector2(9.0, 0.0), Vector2(11.0, 2.4)], hull, turn)
+	_statics.box("wood", at + Vector3(0, 2.62, -1.0), Vector3(6.6, 0.08, 19.0), deck, turn, 0.0)
+	_statics.box("paint", at + turn * Vector3(0, 3.7, 1.0), Vector3(4.2, 2.1, 6.0), hull.lightened(0.15), turn, 0.08)
+	_statics.box("paint", at + turn * Vector3(0, 5.4, 0.2), Vector3(3.0, 1.3, 3.0), hull.lightened(0.25), turn, 0.08)
+	_statics.box("glow", at + turn * Vector3(0, 5.55, -1.32), Vector3(2.6, 0.4, 0.04), Color("#ffe8a0"), turn, 0.0)
+	_statics.tube("paint", [[at + turn * Vector3(0, 4.6, 3.0), 0.9, 0.9, Color("#a83c28")], [at + turn * Vector3(0, 7.4, 3.3), 0.75, 0.75, Color("#a83c28")]], 12)
+	_statics.tube("metal", [[at + turn * Vector3(0, 6.0, -0.4), 0.12, 0.12, hull], [at + turn * Vector3(0, 11.0, -0.4), 0.05, 0.05, hull]], 6)
+	for z in [-6.5, 7.0]:
+		_statics.tube("paint", [[at + turn * Vector3(0, 2.6, z), 1.3, 1.3, hull], [at + turn * Vector3(0, 3.5, z), 0.9, 0.9, hull]], 10)
+		for x in [-0.3, 0.3]:
+			_statics.tube("metal", [[at + turn * Vector3(x, 3.25, z), 0.13, 0.13, hull.darkened(0.3)], [at + turn * Vector3(x, 3.4, z + signf(z) * 3.0), 0.1, 0.1, hull.darkened(0.3)]], 8)
+	_collider(at + Vector3(0, 3.0, 0), Vector3(7.0, 6.0, 22.0), rot, false)
+
+## A dockside crane: braced mast, jib and hanging load.
+func _crane(at: Vector3, rot: float) -> void:
+	var turn := _turn(rot)
+	var yellow := Color("#d09c28")
+	var dark := Color("#34302c")
+	for x in [-1.0, 1.0]:
+		for z in [-1.0, 1.0]:
+			_statics.tube("metal", [[at + turn * Vector3(x * 1.2, 0, z * 1.2), 0.14, 0.14, yellow], [at + turn * Vector3(x * 0.6, 10.0, z * 0.6), 0.11, 0.11, yellow]], 6)
+	for k in 5:
+		var y := 1.0 + k * 2.0
+		var w := lerpf(1.18, 0.62, y / 10.0)
+		for side in 4:
+			var b := turn * Basis(Vector3.UP, side * PI * 0.5)
+			_statics.tube("metal", [[at + b * Vector3(-w, y, w), 0.05, 0.05, dark], [at + b * Vector3(w * 0.9, y + 2.0 * 0.9, w * 0.9), 0.05, 0.05, dark]], 4)
+	_statics.box("paint", at + Vector3(0, 10.6, 0), Vector3(2.0, 1.2, 2.0), yellow.darkened(0.2), turn, 0.08)
+	_statics.tube("metal", [[at + Vector3(0, 11.0, 0), 0.18, 0.18, yellow], [at + turn * Vector3(0, 13.5, -9.0), 0.1, 0.1, yellow]], 6)
+	_statics.tube("metal", [[at + turn * Vector3(0, 13.5, -9.0), 0.03, 0.03, dark], [at + turn * Vector3(0, 7.0, -9.0), 0.03, 0.03, dark]], 4)
+	_statics.box("wood", at + turn * Vector3(0, 6.4, -9.0), Vector3(1.4, 1.2, 1.4), Color("#8c6c40"), turn, 0.05)
+	_collider(at + Vector3(0, 5.0, 0), Vector3(2.4, 10.0, 2.4), rot)
 
 func _find_cover_points() -> void:
 	cover_points = PackedVector3Array()
@@ -769,14 +857,17 @@ func _field(x: float, z: float, road: bool, shade: float) -> Color:
 		tones = [Color("#e4e8f0"), Color("#ccd8e8"), Color("#f0ece4"), Color("#d8d8ec")]
 	elif city:
 		tones = [Color("#d4ccbc"), Color("#bcb8b4"), Color("#e0d4c0"), Color("#c8bcb0")]
+	if theme.get("cavern", false):
+		tones = [Color("#645c84"), Color("#4c4870"), Color("#746890"), Color("#3c5074")]
 	var u := x * 0.8 + z * 0.6
 	var v := z * 0.8 - x * 0.6
 	var cell := absi(int(floorf(u / 21.0)) * 7 + int(floorf(v / 27.0)) * 3)
 	var c: Color = tones[cell % tones.size()]
+	var cavern: bool = theme.get("cavern", false)
 	if road:
-		c = Color("#c4583c")
+		c = Color("#2c8ca0") if cavern else Color("#c4583c")
 	elif height_at(x, z) > 4.0:
-		c = Color("#b4c4dc") if snow else Color("#4c8c74")
+		c = Color("#b4c4dc") if snow else (Color("#2c2444") if cavern else Color("#4c8c74"))
 	return c.darkened(shade * 0.5)
 
 ## Road segments are [x1, z1, x2, z2, half_width].
@@ -867,6 +958,14 @@ func _environment() -> void:
 		env.fog_sky_affect = 0.0
 		env.ambient_light_color = Color("#c8ccdc")
 		env.ambient_light_energy = 0.55
+		if theme.get("cavern", false):
+			mat.sky_top_color = Color("#0c0a1c")
+			mat.sky_horizon_color = Color("#241c44")
+			mat.ground_horizon_color = Color("#241c44")
+			env.fog_light_color = Color("#2c2450")
+			env.fog_density = 0.006
+			env.ambient_light_color = Color("#a0a8e0")
+			env.ambient_light_energy = 0.75
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
@@ -1013,6 +1112,8 @@ func _grass() -> void:
 			for i in count / 36:
 				var x := -size * 0.5 + (cx + rng.randf()) * cell
 				var z := -size * 0.5 + (cz + rng.randf()) * cell
+				if in_water(x, z):
+					continue
 				if not _on_road(x, z) and not nav.is_blocked(Vector3(x, 0, z)):
 					spots.append(Vector3(x, height_at(x, z) - 0.03, z))
 			var mm := MultiMesh.new()
@@ -1132,8 +1233,8 @@ func on_structure_destroyed(s: Structure) -> void:
 
 func rebuild_navigation() -> void:
 	_nav_dirty = false
-	nav.build(size, blockers, 0.6)
-	vehicle_nav.build(size, blockers, 2.4)
+	nav.build(size, blockers + water, 0.6)
+	vehicle_nav.build(size, blockers + water, 2.4)
 	_find_cover_points()
 
 func _physics_process(_delta: float) -> void:
@@ -1151,7 +1252,7 @@ func _shape_object(o: Dictionary) -> void:
 	var jade := Color("#2c7c64")
 	_surface = {"hanok": "wood", "gate": "stone", "wall": "stone", "shrine": "stone", "sanctuary": "stone", "obelisk": "metal",
 		"lab": "metal", "radar": "metal", "poster": "wood", "banner": "cloth", "cover": "cloth", "pine": "foliage", "rock": "rock",
-		"temple": "metal", "colossus": "rock", "tree": "foliage", "bush": "foliage", "truck": "paint", "barrels": "metal", "crates": "wood", "pole": "wood", "emerald": "stone", "block": "plaster", "monument": "stone", "pad": "metal", "rail": "metal"}.get(o.type, "default")
+		"temple": "metal", "colossus": "rock", "bridge": "stone", "ship": "paint", "crane": "metal", "tree": "foliage", "bush": "foliage", "truck": "paint", "barrels": "metal", "crates": "wood", "pole": "wood", "emerald": "stone", "block": "plaster", "monument": "stone", "pad": "metal", "rail": "metal"}.get(o.type, "default")
 	match o.type:
 		"hanok":
 			_solid(at, rot, Vector3(0, 0.3, 0), Vector3(10, 0.6, 7), stone)
@@ -1332,6 +1433,12 @@ func _shape_object(o: Dictionary) -> void:
 			_pine(at)
 		"colossus":
 			_colossus(at, rot)
+		"bridge":
+			_bridge(at, rot, float(o.get("w", 14.0)), float(o.get("length", 26.0)))
+		"ship":
+			_ship(at, rot)
+		"crane":
+			_crane(at, rot)
 
 ## Painted mountain ranges standing beyond the play area, hazed with distance.
 func _horizon() -> void:
@@ -1348,11 +1455,14 @@ func _horizon() -> void:
 	mat.disable_fog = true
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	# radius, base height, relief, how far it has faded into the sky
-	for layer in [[390.0, 34.0, 34.0, 0.45], [300.0, 15.0, 22.0, 0.22]]:
+	var deep: bool = theme.get("cavern", false)
+	for layer in ([[240.0, 150.0, 40.0, 0.0], [160.0, 46.0, 34.0, 0.0]] if deep else [[390.0, 34.0, 34.0, 0.45], [300.0, 15.0, 22.0, 0.22]]):
 		# distance turns ranges blue-grey before they fade into the sky
 		var rock := Color("#3c4c68" if snow else "#2c3a44").lerp(_tone("sky_top", "#3c5c96"), 0.2).lerp(haze, layer[3])
 		if DB.abstract():
 			rock = (Color("#2c4c84") if layer[0] > 350.0 else Color("#b4546c")).lerp(Color("#f6e4bc"), layer[3] * 0.6)
+			if theme.get("cavern", false):
+				rock = Color("#1c1834") if layer[0] > 350.0 else Color("#342c58")
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
 		var n := 36 if DB.abstract() else 240

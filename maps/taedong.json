@@ -1,0 +1,1469 @@
+{
+"id": "taedong",
+"name": "Taedong River — Battle of the Crimson Bridges",
+"size": 240,
+"description": "A wide river through the capital's works, crossed by three crimson bridges. Saucers and hovercraft cross the water; everything else needs a bridge.",
+"theme": {
+"sky_top": "#3c4c7c",
+"sky_horizon": "#f0b878",
+"ground": "#a89c88",
+"road": "#706c74",
+"high": "#6c7c64",
+"plain": "#686458",
+"fog": "#dcb088",
+"sun": "#ffdca8",
+"ambient": "#948a9c",
+"snow": false,
+"layers": [
+"paving",
+"dirt"
+]
+},
+"water": [
+[
+-120,
+-11,
+-67,
+11
+],
+[
+-53,
+-11,
+-10,
+11
+],
+[
+10,
+-11,
+53,
+11
+],
+[
+67,
+-11,
+120,
+11
+]
+],
+"roads": [
+[
+0,
+-110,
+0,
+110,
+8
+],
+[
+-60,
+-92,
+-60,
+92,
+5
+],
+[
+60,
+-92,
+60,
+92,
+5
+],
+[
+-70,
+-30,
+70,
+-30,
+4
+],
+[
+-70,
+30,
+70,
+30,
+4
+]
+],
+"posts": [
+{
+"name": "Northern Embankment",
+"pos": [
+0,
+-92
+],
+"owner": 0
+},
+{
+"name": "West Bridgehead",
+"pos": [
+-60,
+-28
+],
+"owner": -1
+},
+{
+"name": "Great Crimson Bridge",
+"pos": [
+0,
+0
+],
+"owner": -1
+},
+{
+"name": "East Works",
+"pos": [
+60,
+28
+],
+"owner": -1
+},
+{
+"name": "Southern Rail Head",
+"pos": [
+0,
+92
+],
+"owner": 1
+}
+],
+"vehicles": [
+{
+"kind": "tank",
+"post": 0,
+"offset": [
+-14,
+-4
+]
+},
+{
+"kind": "walker",
+"post": 0,
+"offset": [
+14,
+-4
+]
+},
+{
+"kind": "hover",
+"post": 0,
+"offset": [
+-24,
+4
+]
+},
+{
+"kind": "saucer",
+"post": 0,
+"offset": [
+26,
+-8
+]
+},
+{
+"kind": "turret",
+"post": 0,
+"offset": [
+8,
+12
+]
+},
+{
+"kind": "tank",
+"post": 4,
+"offset": [
+14,
+4
+]
+},
+{
+"kind": "walker",
+"post": 4,
+"offset": [
+-14,
+4
+]
+},
+{
+"kind": "hover",
+"post": 4,
+"offset": [
+24,
+-4
+]
+},
+{
+"kind": "saucer",
+"post": 4,
+"offset": [
+-26,
+8
+]
+},
+{
+"kind": "turret",
+"post": 4,
+"offset": [
+-8,
+-12
+]
+},
+{
+"kind": "hover",
+"post": 1,
+"offset": [
+-12,
+-6
+]
+},
+{
+"kind": "turret",
+"post": 2,
+"offset": [
+6,
+-4
+]
+},
+{
+"kind": "hover",
+"post": 3,
+"offset": [
+12,
+8
+]
+}
+],
+"objects": [
+{
+"type": "bridge",
+"pos": [
+-60,
+0
+],
+"rot": 0,
+"w": 14,
+"length": 26
+},
+{
+"type": "bridge",
+"pos": [
+0,
+0
+],
+"rot": 0,
+"w": 20,
+"length": 26
+},
+{
+"type": "bridge",
+"pos": [
+60,
+0
+],
+"rot": 0,
+"w": 14,
+"length": 26
+},
+{
+"type": "block",
+"pos": [
+-30,
+-62
+],
+"rot": 90,
+"w": 18,
+"h": 18,
+"d": 10
+},
+{
+"type": "block",
+"pos": [
+-30,
+62
+],
+"rot": 90,
+"w": 18,
+"h": 14,
+"d": 10
+},
+{
+"type": "block",
+"pos": [
+-90,
+-56
+],
+"rot": 90,
+"w": 18,
+"h": 12,
+"d": 10
+},
+{
+"type": "block",
+"pos": [
+-90,
+56
+],
+"rot": 90,
+"w": 18,
+"h": 16,
+"d": 10
+},
+{
+"type": "block",
+"pos": [
+30,
+-62
+],
+"rot": -90,
+"w": 18,
+"h": 18,
+"d": 10
+},
+{
+"type": "block",
+"pos": [
+30,
+62
+],
+"rot": -90,
+"w": 18,
+"h": 14,
+"d": 10
+},
+{
+"type": "block",
+"pos": [
+90,
+-56
+],
+"rot": -90,
+"w": 18,
+"h": 12,
+"d": 10
+},
+{
+"type": "block",
+"pos": [
+90,
+56
+],
+"rot": -90,
+"w": 18,
+"h": 16,
+"d": 10
+},
+{
+"type": "lab",
+"pos": [
+-90,
+30
+],
+"rot": 0
+},
+{
+"type": "lab",
+"pos": [
+90,
+-30
+],
+"rot": 0
+},
+{
+"type": "radar",
+"pos": [
+-34,
+-100
+],
+"rot": 0
+},
+{
+"type": "radar",
+"pos": [
+34,
+100
+],
+"rot": 0
+},
+{
+"type": "poster",
+"pos": [
+-15,
+-62
+],
+"rot": 90,
+"art": 1
+},
+{
+"type": "poster",
+"pos": [
+15,
+-44
+],
+"rot": -90,
+"art": 2
+},
+{
+"type": "poster",
+"pos": [
+-15,
+44
+],
+"rot": 90,
+"art": 3
+},
+{
+"type": "poster",
+"pos": [
+15,
+62
+],
+"rot": -90,
+"art": 4
+},
+{
+"type": "banner",
+"pos": [
+-12,
+-20
+],
+"rot": 0,
+"side": 0
+},
+{
+"type": "banner",
+"pos": [
+-12,
+-48
+],
+"rot": 0,
+"side": 0
+},
+{
+"type": "banner",
+"pos": [
+-12,
+20
+],
+"rot": 0,
+"side": 1
+},
+{
+"type": "banner",
+"pos": [
+-12,
+48
+],
+"rot": 0,
+"side": 1
+},
+{
+"type": "banner",
+"pos": [
+12,
+-20
+],
+"rot": 0,
+"side": 0
+},
+{
+"type": "banner",
+"pos": [
+12,
+-48
+],
+"rot": 0,
+"side": 0
+},
+{
+"type": "banner",
+"pos": [
+12,
+20
+],
+"rot": 0,
+"side": 1
+},
+{
+"type": "banner",
+"pos": [
+12,
+48
+],
+"rot": 0,
+"side": 1
+},
+{
+"type": "cover",
+"pos": [
+-6,
+-22
+],
+"rot": 0
+},
+{
+"type": "cover",
+"pos": [
+7,
+-34
+],
+"rot": 0
+},
+{
+"type": "cover",
+"pos": [
+-7,
+34
+],
+"rot": 0
+},
+{
+"type": "cover",
+"pos": [
+6,
+22
+],
+"rot": 0
+},
+{
+"type": "cover",
+"pos": [
+-52,
+-20
+],
+"rot": 30
+},
+{
+"type": "cover",
+"pos": [
+-68,
+20
+],
+"rot": 0
+},
+{
+"type": "cover",
+"pos": [
+52,
+20
+],
+"rot": 30
+},
+{
+"type": "cover",
+"pos": [
+68,
+-20
+],
+"rot": 0
+},
+{
+"type": "cover",
+"pos": [
+-24,
+-26
+],
+"rot": 0
+},
+{
+"type": "cover",
+"pos": [
+24,
+26
+],
+"rot": 0
+},
+{
+"type": "cover",
+"pos": [
+-24,
+26
+],
+"rot": 0
+},
+{
+"type": "cover",
+"pos": [
+24,
+-26
+],
+"rot": 0
+},
+{
+"type": "cover",
+"pos": [
+-60,
+-56
+],
+"rot": 0
+},
+{
+"type": "cover",
+"pos": [
+60,
+56
+],
+"rot": 0
+},
+{
+"type": "cover",
+"pos": [
+0,
+-68
+],
+"rot": 0
+},
+{
+"type": "cover",
+"pos": [
+0,
+68
+],
+"rot": 0
+},
+{
+"type": "crates",
+"pos": [
+-42,
+-40
+],
+"rot": 20
+},
+{
+"type": "barrels",
+"pos": [
+-38,
+-35
+],
+"rot": 0
+},
+{
+"type": "crates",
+"pos": [
+44,
+42
+],
+"rot": 20
+},
+{
+"type": "barrels",
+"pos": [
+48,
+47
+],
+"rot": 0
+},
+{
+"type": "crates",
+"pos": [
+-40,
+46
+],
+"rot": 20
+},
+{
+"type": "barrels",
+"pos": [
+-36,
+51
+],
+"rot": 0
+},
+{
+"type": "crates",
+"pos": [
+40,
+-46
+],
+"rot": 20
+},
+{
+"type": "barrels",
+"pos": [
+44,
+-41
+],
+"rot": 0
+},
+{
+"type": "crates",
+"pos": [
+-76,
+-46
+],
+"rot": 20
+},
+{
+"type": "barrels",
+"pos": [
+-72,
+-41
+],
+"rot": 0
+},
+{
+"type": "crates",
+"pos": [
+76,
+46
+],
+"rot": 20
+},
+{
+"type": "barrels",
+"pos": [
+80,
+51
+],
+"rot": 0
+},
+{
+"type": "tree",
+"pos": [
+-46.9,
+69.1
+],
+"rot": 34
+},
+{
+"type": "tree",
+"pos": [
+-84.1,
+-21.1
+],
+"rot": 189
+},
+{
+"type": "tree",
+"pos": [
+42.6,
+68.2
+],
+"rot": 244
+},
+{
+"type": "tree",
+"pos": [
+29.8,
+-88.9
+],
+"rot": 189
+},
+{
+"type": "tree",
+"pos": [
+-82.1,
+-68.0
+],
+"rot": 163
+},
+{
+"type": "tree",
+"pos": [
+-67.5,
+80.9
+],
+"rot": 90
+},
+{
+"type": "tree",
+"pos": [
+55.4,
+-79.9
+],
+"rot": 216
+},
+{
+"type": "tree",
+"pos": [
+87.7,
+85.9
+],
+"rot": 349
+},
+{
+"type": "tree",
+"pos": [
+-68.2,
+106.7
+],
+"rot": 237
+},
+{
+"type": "tree",
+"pos": [
+-54.1,
+-94.4
+],
+"rot": 343
+},
+{
+"type": "tree",
+"pos": [
+73.1,
+-107.0
+],
+"rot": 333
+},
+{
+"type": "tree",
+"pos": [
+-80.2,
+38.7
+],
+"rot": 91
+},
+{
+"type": "tree",
+"pos": [
+-20.3,
+-86.6
+],
+"rot": 300
+},
+{
+"type": "tree",
+"pos": [
+105.2,
+23.1
+],
+"rot": 289
+},
+{
+"type": "tree",
+"pos": [
+56.6,
+74.1
+],
+"rot": 304
+},
+{
+"type": "tree",
+"pos": [
+94.5,
+64.9
+],
+"rot": 265
+},
+{
+"type": "tree",
+"pos": [
+-103.7,
+25.5
+],
+"rot": 213
+},
+{
+"type": "tree",
+"pos": [
+-100.3,
+16.7
+],
+"rot": 332
+},
+{
+"type": "tree",
+"pos": [
+33.2,
+29.0
+],
+"rot": 162
+},
+{
+"type": "tree",
+"pos": [
+30.2,
+-78.7
+],
+"rot": 358
+},
+{
+"type": "tree",
+"pos": [
+-38.2,
+-108.1
+],
+"rot": 312
+},
+{
+"type": "tree",
+"pos": [
+-22.8,
+107.4
+],
+"rot": 22
+},
+{
+"type": "tree",
+"pos": [
+62.4,
+-62.7
+],
+"rot": 33
+},
+{
+"type": "tree",
+"pos": [
+91.8,
+96.5
+],
+"rot": 336
+},
+{
+"type": "tree",
+"pos": [
+-55.0,
+100.6
+],
+"rot": 72
+},
+{
+"type": "tree",
+"pos": [
+-41.6,
+16.2
+],
+"rot": 306
+},
+{
+"type": "tree",
+"pos": [
+59.7,
+98.3
+],
+"rot": 10
+},
+{
+"type": "tree",
+"pos": [
+20.9,
+109.2
+],
+"rot": 165
+},
+{
+"type": "tree",
+"pos": [
+-107.9,
+78.1
+],
+"rot": 104
+},
+{
+"type": "tree",
+"pos": [
+88.0,
+-65.9
+],
+"rot": 175
+},
+{
+"type": "pine",
+"pos": [
+-104.9,
+39.8
+],
+"rot": 123
+},
+{
+"type": "pine",
+"pos": [
+105.1,
+97.3
+],
+"rot": 40
+},
+{
+"type": "pine",
+"pos": [
+-105.3,
+-106.7
+],
+"rot": 159
+},
+{
+"type": "pine",
+"pos": [
+-99.1,
+-90.1
+],
+"rot": 266
+},
+{
+"type": "pine",
+"pos": [
+100.8,
+-36.0
+],
+"rot": 134
+},
+{
+"type": "pine",
+"pos": [
+108.5,
+87.4
+],
+"rot": 60
+},
+{
+"type": "pine",
+"pos": [
+-101.3,
+-27.6
+],
+"rot": 352
+},
+{
+"type": "pine",
+"pos": [
+-107.2,
+94.7
+],
+"rot": 116
+},
+{
+"type": "pine",
+"pos": [
+-101.6,
+-49.2
+],
+"rot": 289
+},
+{
+"type": "pine",
+"pos": [
+97.2,
+-47.8
+],
+"rot": 193
+},
+{
+"type": "pine",
+"pos": [
+109.3,
+49.7
+],
+"rot": 97
+},
+{
+"type": "pine",
+"pos": [
+96.9,
+87.7
+],
+"rot": 0
+},
+{
+"type": "pine",
+"pos": [
+-107.1,
+58.3
+],
+"rot": 357
+},
+{
+"type": "pine",
+"pos": [
+99.6,
+-94.1
+],
+"rot": 318
+},
+{
+"type": "pine",
+"pos": [
+99.6,
+-16.2
+],
+"rot": 341
+},
+{
+"type": "pine",
+"pos": [
+106.9,
+-58.3
+],
+"rot": 309
+},
+{
+"type": "pine",
+"pos": [
+106.3,
+-81.6
+],
+"rot": 39
+},
+{
+"type": "pine",
+"pos": [
+109.7,
+-19.0
+],
+"rot": 340
+},
+{
+"type": "pine",
+"pos": [
+96.6,
+28.2
+],
+"rot": 216
+},
+{
+"type": "pine",
+"pos": [
+-101.5,
+69.7
+],
+"rot": 171
+},
+{
+"type": "pine",
+"pos": [
+-96.5,
+96.4
+],
+"rot": 131
+},
+{
+"type": "pine",
+"pos": [
+-109.5,
+105.4
+],
+"rot": 16
+},
+{
+"type": "pine",
+"pos": [
+109.1,
+-40.4
+],
+"rot": 176
+},
+{
+"type": "pine",
+"pos": [
+98.8,
+41.9
+],
+"rot": 111
+},
+{
+"type": "bush",
+"pos": [
+-23.5,
+-74.9
+],
+"rot": 258
+},
+{
+"type": "bush",
+"pos": [
+-59.1,
+-109.5
+],
+"rot": 268
+},
+{
+"type": "bush",
+"pos": [
+51.6,
+-54.4
+],
+"rot": 326
+},
+{
+"type": "bush",
+"pos": [
+-74.3,
+88.2
+],
+"rot": 261
+},
+{
+"type": "bush",
+"pos": [
+-70.8,
+-75.5
+],
+"rot": 93
+},
+{
+"type": "bush",
+"pos": [
+84.9,
+40.0
+],
+"rot": 177
+},
+{
+"type": "bush",
+"pos": [
+-42.6,
+35.4
+],
+"rot": 56
+},
+{
+"type": "bush",
+"pos": [
+40.5,
+-57.5
+],
+"rot": 337
+},
+{
+"type": "bush",
+"pos": [
+37.8,
+56.4
+],
+"rot": 117
+},
+{
+"type": "bush",
+"pos": [
+-4.9,
+58.1
+],
+"rot": 86
+},
+{
+"type": "bush",
+"pos": [
+-97.7,
+78.7
+],
+"rot": 249
+},
+{
+"type": "bush",
+"pos": [
+85.6,
+72.3
+],
+"rot": 199
+},
+{
+"type": "bush",
+"pos": [
+-31.1,
+85.6
+],
+"rot": 323
+},
+{
+"type": "bush",
+"pos": [
+73.8,
+-45.4
+],
+"rot": 266
+},
+{
+"type": "bush",
+"pos": [
+85.2,
+-101.0
+],
+"rot": 53
+},
+{
+"type": "bush",
+"pos": [
+45.2,
+80.6
+],
+"rot": 167
+},
+{
+"type": "bush",
+"pos": [
+-71.5,
+42.8
+],
+"rot": 77
+},
+{
+"type": "bush",
+"pos": [
+58.2,
+-99.9
+],
+"rot": 186
+},
+{
+"type": "bush",
+"pos": [
+-98.8,
+51.6
+],
+"rot": 38
+},
+{
+"type": "bush",
+"pos": [
+81.1,
+29.4
+],
+"rot": 187
+},
+{
+"type": "bush",
+"pos": [
+101.7,
+106.7
+],
+"rot": 48
+},
+{
+"type": "bush",
+"pos": [
+-93.3,
+43.7
+],
+"rot": 352
+},
+{
+"type": "bush",
+"pos": [
+-109.5,
+-79.3
+],
+"rot": 351
+},
+{
+"type": "bush",
+"pos": [
+72.5,
+79.4
+],
+"rot": 291
+},
+{
+"type": "bush",
+"pos": [
+-20.2,
+68.6
+],
+"rot": 24
+},
+{
+"type": "bush",
+"pos": [
+21.9,
+81.4
+],
+"rot": 136
+},
+{
+"type": "bush",
+"pos": [
+-11.5,
+-33.9
+],
+"rot": 300
+},
+{
+"type": "bush",
+"pos": [
+-50.4,
+83.7
+],
+"rot": 35
+},
+{
+"type": "bush",
+"pos": [
+36.0,
+-106.6
+],
+"rot": 104
+},
+{
+"type": "bush",
+"pos": [
+40.7,
+-91.7
+],
+"rot": 119
+},
+{
+"type": "bush",
+"pos": [
+98.3,
+-72.0
+],
+"rot": 87
+},
+{
+"type": "bush",
+"pos": [
+38.7,
+-18.8
+],
+"rot": 82
+},
+{
+"type": "bush",
+"pos": [
+-93.1,
+105.4
+],
+"rot": 148
+},
+{
+"type": "bush",
+"pos": [
+29.2,
+-41.3
+],
+"rot": 72
+},
+{
+"type": "bush",
+"pos": [
+-97.2,
+-37.4
+],
+"rot": 186
+},
+{
+"type": "bush",
+"pos": [
+-61.5,
+38.7
+],
+"rot": 324
+},
+{
+"type": "bush",
+"pos": [
+28.8,
+89.1
+],
+"rot": 350
+},
+{
+"type": "bush",
+"pos": [
+90.1,
+16.1
+],
+"rot": 322
+},
+{
+"type": "bush",
+"pos": [
+62.6,
+-48.5
+],
+"rot": 228
+},
+{
+"type": "bush",
+"pos": [
+-48.4,
+-56.8
+],
+"rot": 1
+}
+]
+}

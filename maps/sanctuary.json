@@ -1,0 +1,1061 @@
+{
+"id": "sanctuary",
+"name": "The Forgotten Sanctuary — Open Horizon",
+"size": 170,
+"description": "A small battlefield for infantry and heroes: the crystal halls of an ancient Pleiadian sanctuary, deep in the rock.",
+"theme": {
+"sky_top": "#0c1024",
+"sky_horizon": "#283458",
+"ground": "#6c687c",
+"road": "#8c86a0",
+"high": "#48445c",
+"plain": "#34303e",
+"fog": "#303a5c",
+"sun": "#c8d0ff",
+"ambient": "#8c94c4",
+"snow": false,
+"cavern": true,
+"layers": [
+"paving",
+"dirt"
+]
+},
+"roads": [
+[
+0,
+-70,
+0,
+70,
+5
+],
+[
+-44,
+4,
+0,
+0,
+4
+],
+[
+44,
+-4,
+0,
+0,
+4
+]
+],
+"posts": [
+{
+"name": "Expedition Camp",
+"pos": [
+0,
+-60
+],
+"owner": 0
+},
+{
+"name": "West Chambers",
+"pos": [
+-42,
+4
+],
+"owner": -1
+},
+{
+"name": "Heart of the Sanctuary",
+"pos": [
+0,
+0
+],
+"owner": -1
+},
+{
+"name": "East Archive",
+"pos": [
+42,
+-4
+],
+"owner": -1
+},
+{
+"name": "Mantid Tunnels",
+"pos": [
+0,
+60
+],
+"owner": 1
+}
+],
+"vehicles": [],
+"objects": [
+{
+"type": "sanctuary",
+"pos": [
+-14,
+-26
+],
+"rot": 0
+},
+{
+"type": "sanctuary",
+"pos": [
+14,
+26
+],
+"rot": 0
+},
+{
+"type": "temple",
+"pos": [
+-60,
+4
+],
+"rot": 0
+},
+{
+"type": "temple",
+"pos": [
+60,
+-4
+],
+"rot": 0
+},
+{
+"type": "obelisk",
+"pos": [
+-12,
+-10
+],
+"rot": 0
+},
+{
+"type": "obelisk",
+"pos": [
+12,
+-10
+],
+"rot": 0
+},
+{
+"type": "obelisk",
+"pos": [
+12,
+10
+],
+"rot": 0
+},
+{
+"type": "obelisk",
+"pos": [
+-12,
+10
+],
+"rot": 0
+},
+{
+"type": "lab",
+"pos": [
+-40,
+-34
+],
+"rot": 0
+},
+{
+"type": "lab",
+"pos": [
+40,
+34
+],
+"rot": 0
+},
+{
+"type": "lab",
+"pos": [
+40,
+-38
+],
+"rot": 0
+},
+{
+"type": "lab",
+"pos": [
+-40,
+38
+],
+"rot": 0
+},
+{
+"type": "wall",
+"pos": [
+-24,
+-40
+],
+"rot": 90,
+"length": 14
+},
+{
+"type": "wall",
+"pos": [
+24,
+-40
+],
+"rot": 90,
+"length": 14
+},
+{
+"type": "wall",
+"pos": [
+-24,
+40
+],
+"rot": 90,
+"length": 14
+},
+{
+"type": "wall",
+"pos": [
+24,
+40
+],
+"rot": 90,
+"length": 14
+},
+{
+"type": "wall",
+"pos": [
+-24,
+-16
+],
+"rot": 90,
+"length": 14
+},
+{
+"type": "wall",
+"pos": [
+24,
+16
+],
+"rot": 90,
+"length": 14
+},
+{
+"type": "wall",
+"pos": [
+-52,
+-18
+],
+"rot": 0,
+"length": 14
+},
+{
+"type": "wall",
+"pos": [
+52,
+18
+],
+"rot": 0,
+"length": 14
+},
+{
+"type": "wall",
+"pos": [
+-26,
+22
+],
+"rot": 0,
+"length": 14
+},
+{
+"type": "wall",
+"pos": [
+26,
+-22
+],
+"rot": 0,
+"length": 14
+},
+{
+"type": "cover",
+"pos": [
+-5,
+-44
+],
+"rot": 0
+},
+{
+"type": "cover",
+"pos": [
+6,
+-32
+],
+"rot": 0
+},
+{
+"type": "cover",
+"pos": [
+-6,
+32
+],
+"rot": 0
+},
+{
+"type": "cover",
+"pos": [
+5,
+44
+],
+"rot": 0
+},
+{
+"type": "cover",
+"pos": [
+-30,
+-2
+],
+"rot": 90
+},
+{
+"type": "cover",
+"pos": [
+30,
+2
+],
+"rot": 90
+},
+{
+"type": "cover",
+"pos": [
+-50,
+18
+],
+"rot": 0
+},
+{
+"type": "cover",
+"pos": [
+50,
+-18
+],
+"rot": 0
+},
+{
+"type": "cover",
+"pos": [
+-8,
+16
+],
+"rot": 40
+},
+{
+"type": "cover",
+"pos": [
+8,
+-16
+],
+"rot": 40
+},
+{
+"type": "crates",
+"pos": [
+-12,
+-54
+],
+"rot": 10
+},
+{
+"type": "barrels",
+"pos": [
+-8,
+-57
+],
+"rot": 0
+},
+{
+"type": "crates",
+"pos": [
+14,
+52
+],
+"rot": 10
+},
+{
+"type": "barrels",
+"pos": [
+18,
+49
+],
+"rot": 0
+},
+{
+"type": "crates",
+"pos": [
+-52,
+-30
+],
+"rot": 10
+},
+{
+"type": "barrels",
+"pos": [
+-48,
+-33
+],
+"rot": 0
+},
+{
+"type": "crates",
+"pos": [
+52,
+30
+],
+"rot": 10
+},
+{
+"type": "barrels",
+"pos": [
+56,
+27
+],
+"rot": 0
+},
+{
+"type": "rock",
+"pos": [
+73.9,
+50.0
+],
+"rot": 219
+},
+{
+"type": "rock",
+"pos": [
+77.2,
+-16.8
+],
+"rot": 36
+},
+{
+"type": "rock",
+"pos": [
+64.7,
+-66.3
+],
+"rot": 359
+},
+{
+"type": "rock",
+"pos": [
+42.2,
+-76.9
+],
+"rot": 245
+},
+{
+"type": "rock",
+"pos": [
+-63.6,
+21.3
+],
+"rot": 123
+},
+{
+"type": "rock",
+"pos": [
+69.9,
+34.7
+],
+"rot": 134
+},
+{
+"type": "rock",
+"pos": [
+63.2,
+68.9
+],
+"rot": 285
+},
+{
+"type": "rock",
+"pos": [
+50.4,
+68.6
+],
+"rot": 234
+},
+{
+"type": "rock",
+"pos": [
+-67.3,
+60.1
+],
+"rot": 211
+},
+{
+"type": "rock",
+"pos": [
+-30.7,
+-75.8
+],
+"rot": 153
+},
+{
+"type": "rock",
+"pos": [
+31.7,
+-57.8
+],
+"rot": 56
+},
+{
+"type": "rock",
+"pos": [
+14.7,
+77.4
+],
+"rot": 112
+},
+{
+"type": "rock",
+"pos": [
+-39.6,
+65.1
+],
+"rot": 329
+},
+{
+"type": "rock",
+"pos": [
+52.4,
+-76.3
+],
+"rot": 296
+},
+{
+"type": "rock",
+"pos": [
+-47.7,
+-61.1
+],
+"rot": 321
+},
+{
+"type": "rock",
+"pos": [
+50.9,
+-34.6
+],
+"rot": 258
+},
+{
+"type": "rock",
+"pos": [
+77.4,
+29.4
+],
+"rot": 93
+},
+{
+"type": "rock",
+"pos": [
+-57.5,
+69.0
+],
+"rot": 55
+},
+{
+"type": "rock",
+"pos": [
+62.7,
+-51.7
+],
+"rot": 163
+},
+{
+"type": "rock",
+"pos": [
+42.5,
+73.9
+],
+"rot": 70
+},
+{
+"type": "rock",
+"pos": [
+-30.4,
+-55.1
+],
+"rot": 332
+},
+{
+"type": "rock",
+"pos": [
+29.7,
+55.1
+],
+"rot": 47
+},
+{
+"type": "rock",
+"pos": [
+-25.2,
+64.9
+],
+"rot": 296
+},
+{
+"type": "rock",
+"pos": [
+-55.3,
+43.6
+],
+"rot": 55
+},
+{
+"type": "rock",
+"pos": [
+-64.6,
+32.5
+],
+"rot": 132
+},
+{
+"type": "rock",
+"pos": [
+-73.4,
+-20.3
+],
+"rot": 218
+},
+{
+"type": "rock",
+"pos": [
+58.2,
+37.5
+],
+"rot": 118
+},
+{
+"type": "rock",
+"pos": [
+60.3,
+-35.1
+],
+"rot": 236
+},
+{
+"type": "rock",
+"pos": [
+69.0,
+57.9
+],
+"rot": 185
+},
+{
+"type": "rock",
+"pos": [
+55.6,
+-60.9
+],
+"rot": 114
+},
+{
+"type": "rock",
+"pos": [
+65.9,
+20.1
+],
+"rot": 313
+},
+{
+"type": "rock",
+"pos": [
+74.5,
+-74.2
+],
+"rot": 117
+},
+{
+"type": "rock",
+"pos": [
+-24.8,
+-65.1
+],
+"rot": 217
+},
+{
+"type": "rock",
+"pos": [
+-75.0,
+69.7
+],
+"rot": 213
+},
+{
+"type": "rock",
+"pos": [
+-39.6,
+-54.6
+],
+"rot": 163
+},
+{
+"type": "rock",
+"pos": [
+28.0,
+-72.0
+],
+"rot": 168
+},
+{
+"type": "rock",
+"pos": [
+-64.4,
+-54.6
+],
+"rot": 50
+},
+{
+"type": "rock",
+"pos": [
+61.4,
+51.6
+],
+"rot": 52
+},
+{
+"type": "rock",
+"pos": [
+75.6,
+-42.0
+],
+"rot": 358
+},
+{
+"type": "rock",
+"pos": [
+30.2,
+68.9
+],
+"rot": 15
+},
+{
+"type": "rock",
+"pos": [
+-64.3,
+-14.2
+],
+"rot": 227
+},
+{
+"type": "rock",
+"pos": [
+-76.9,
+-75.3
+],
+"rot": 113
+},
+{
+"type": "rock",
+"pos": [
+-52.9,
+56.6
+],
+"rot": 320
+},
+{
+"type": "rock",
+"pos": [
+-48.9,
+-46.5
+],
+"rot": 111
+},
+{
+"type": "rock",
+"pos": [
+-40.6,
+74.9
+],
+"rot": 170
+},
+{
+"type": "rock",
+"pos": [
+75.2,
+-60.9
+],
+"rot": 244
+},
+{
+"type": "rock",
+"pos": [
+21.3,
+65.0
+],
+"rot": 333
+},
+{
+"type": "rock",
+"pos": [
+-77.3,
+-66.1
+],
+"rot": 298
+},
+{
+"type": "rock",
+"pos": [
+-68.1,
+-68.0
+],
+"rot": 135
+},
+{
+"type": "rock",
+"pos": [
+-59.3,
+-72.0
+],
+"rot": 265
+},
+{
+"type": "rock",
+"pos": [
+17.8,
+-76.5
+],
+"rot": 92
+},
+{
+"type": "rock",
+"pos": [
+-61.1,
+-44.6
+],
+"rot": 94
+},
+{
+"type": "rock",
+"pos": [
+-47.2,
+-77.5
+],
+"rot": 335
+},
+{
+"type": "rock",
+"pos": [
+-77.4,
+4.5
+],
+"rot": 153
+},
+{
+"type": "rock",
+"pos": [
+77.9,
+40.3
+],
+"rot": 101
+},
+{
+"type": "rock",
+"pos": [
+-37.8,
+54.9
+],
+"rot": 312
+},
+{
+"type": "rock",
+"pos": [
+25.7,
+-51.0
+],
+"rot": 242
+},
+{
+"type": "rock",
+"pos": [
+65.9,
+9.0
+],
+"rot": 216
+},
+{
+"type": "rock",
+"pos": [
+-74.8,
+-38.7
+],
+"rot": 126
+},
+{
+"type": "rock",
+"pos": [
+-65.9,
+43.9
+],
+"rot": 329
+},
+{
+"type": "rock",
+"pos": [
+49.2,
+47.7
+],
+"rot": 44
+},
+{
+"type": "rock",
+"pos": [
+-65.4,
+-31.3
+],
+"rot": 8
+},
+{
+"type": "rock",
+"pos": [
+56.0,
+77.8
+],
+"rot": 150
+},
+{
+"type": "rock",
+"pos": [
+-76.8,
+-11.9
+],
+"rot": 36
+},
+{
+"type": "rock",
+"pos": [
+39.3,
+56.2
+],
+"rot": 162
+},
+{
+"type": "rock",
+"pos": [
+58.7,
+-21.1
+],
+"rot": 266
+},
+{
+"type": "rock",
+"pos": [
+76.8,
+-29.5
+],
+"rot": 66
+},
+{
+"type": "rock",
+"pos": [
+-73.6,
+22.4
+],
+"rot": 68
+},
+{
+"type": "rock",
+"pos": [
+72.3,
+74.6
+],
+"rot": 275
+},
+{
+"type": "rock",
+"pos": [
+69.5,
+-8.4
+],
+"rot": 32
+},
+{
+"type": "rock",
+"pos": [
+53.1,
+58.7
+],
+"rot": 335
+},
+{
+"type": "rock",
+"pos": [
+45.2,
+-63.9
+],
+"rot": 162
+},
+{
+"type": "rock",
+"pos": [
+-25.2,
+53.6
+],
+"rot": 88
+},
+{
+"type": "rock",
+"pos": [
+-78.0,
+37.0
+],
+"rot": 351
+},
+{
+"type": "rock",
+"pos": [
+33.7,
+45.2
+],
+"rot": 283
+},
+{
+"type": "rock",
+"pos": [
+-54.5,
+29.6
+],
+"rot": 194
+},
+{
+"type": "rock",
+"pos": [
+-77.3,
+-47.6
+],
+"rot": 17
+},
+{
+"type": "rock",
+"pos": [
+-68.6,
+9.4
+],
+"rot": 151
+},
+{
+"type": "rock",
+"pos": [
+-44.3,
+46.9
+],
+"rot": 39
+},
+{
+"type": "rock",
+"pos": [
+-18.6,
+-75.0
+],
+"rot": 155
+}
+]
+}

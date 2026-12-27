@@ -393,3 +393,14 @@ against screenshots.
 - Ground is broad colour blocks, trees are cones and gems, posters are constructivist shape compositions,
   mountains sharp flat peaks under a gradient sky.
 - "PS2 classic" and "Enhanced" remain under Options > Graphics; older saved settings move to Abstract once.
+
+## Entry 21 — 2026-12-27: Campaign Act II
+
+- Missions 6–10: First Contact, The Northern Radiant Alliance, the Taedong River, The Celestial Harbor, The
+  Forgotten Sanctuary. Story and dialogue are game lore; Vaelith Aranor's warning is quoted from Vol. II ch. 93.
+- New maps: Taedong (river, three bridges), Wonsan (piers, ships, cranes), the sanctuary (infantry and heroes,
+  underground).
+- Water is impassable to soldiers and ground vehicles (collision layer 8 and navigation), open to shots,
+  hovercraft and saucers.
+- Missions can name an allied people (every other comrade) and a different enemy. The campaign menu shows one act
+  at a time.

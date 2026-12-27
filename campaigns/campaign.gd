@@ -3,11 +3,25 @@ class_name Campaign
 
 static var save_path := "user://campaign.cfg"
 
-static func act() -> Dictionary:
-	return DB.read_json("res://campaigns/act1.json")
+const ACTS := ["res://campaigns/act1.json", "res://campaigns/act2.json"]
 
+static func acts() -> Array:
+	return ACTS.map(func(path): return DB.read_json(path))
+
+## Every mission of every act, in story order.
 static func missions() -> Array:
-	return act().get("missions", [])
+	var out: Array = []
+	for a in acts():
+		out.append_array(a.get("missions", []))
+	return out
+
+## The act (1, 2, ...) a mission belongs to, or 0.
+static func act_of(id: String) -> int:
+	for a in acts():
+		for m in a.get("missions", []):
+			if m.id == id:
+				return int(a.act)
+	return 0
 
 static func mission(id: String) -> Dictionary:
 	for m in missions():
@@ -38,5 +52,6 @@ static func next_after(id: String) -> String:
 
 ## The battle configuration for a mission.
 static func config(id: String, difficulty := 1.0) -> Dictionary:
-	return {"map": mission(id).map, "mission": id, "factions": ["kpa", "rok"], "player_team": 0, "difficulty": difficulty,
-		"tickets": int(mission(id).lives), "heroes": true, "friendly_fire": false, "spectate": false}
+	var m := mission(id)
+	return {"map": m.map, "mission": id, "factions": ["kpa", str(m.get("enemy", "rok"))], "ally": str(m.get("ally", "")), "player_team": 0, "difficulty": difficulty,
+		"tickets": int(m.lives), "heroes": true, "friendly_fire": false, "spectate": false}

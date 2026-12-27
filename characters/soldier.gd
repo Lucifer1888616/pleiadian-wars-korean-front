@@ -67,7 +67,7 @@ var _corpse_time := 0.0
 
 func _init() -> void:
 	collision_layer = 2
-	collision_mask = 1 | 4
+	collision_mask = 1 | 4 | 8   # 8 is the water's edge
 	floor_max_angle = deg_to_rad(50)
 	floor_snap_length = 0.4
 	_shape = CollisionShape3D.new()
