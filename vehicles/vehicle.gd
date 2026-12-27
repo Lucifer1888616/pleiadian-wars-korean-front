@@ -177,7 +177,30 @@ func repair(amount: float) -> bool:
 func aim_origin() -> Vector3:
 	return global_position + Vector3(0, _turret.position.y + 0.3, 0)
 
+var _engine: AudioStreamPlayer3D
+
+## The engine runs while someone is at the controls, rising with speed.
+func _sound_engine() -> void:
+	if not Sfx.enabled or kind in ["turret", "relay"]:
+		return
+	var running: bool = alive and driver() != null
+	if _engine == null:
+		if not running:
+			return
+		_engine = Sfx._player(9.0, 90.0)
+		_engine.stream = Sfx.engine_loop(kind)
+		_engine.reparent(self)
+		_engine.position = Vector3(0, 1.0, 0)
+	if not running:
+		_engine.stop()
+		return
+	if not _engine.playing:
+		_engine.volume_db = Sfx._volume(0.6)
+		_engine.play()
+	_engine.pitch_scale = 0.85 + clampf(velocity.length() / 14.0, 0.0, 1.0) * 0.5
+
 func _physics_process(delta: float) -> void:
+	_sound_engine()
 	if _shadow:
 		_shadow.global_position.y = game.map.height_at(global_position.x, global_position.z) + 0.06
 	_cd[0] = maxf(_cd[0] - delta, 0.0)

@@ -26,12 +26,41 @@ func new_game(cfg: Dictionary) -> Game:
 	await frames(2)
 	return game
 
+## Every effect, loop and piece of music makes a noise and does not clip.
+func test_sound() -> void:
+	var bank: Dictionary = Sfx.build_bank()
+	for id in DB.weapons:
+		var d: Dictionary = DB.weapons[id]
+		check(not d.has("sound") or bank.has(d.sound), "weapon %s has a sound" % id)
+	var all := {}
+	for name in bank:
+		for i in bank[name].size():
+			all["%s %d" % [name, i]] = bank[name][i]
+	for kind in ["tank", "walker", "hover", "saucer"]:
+		all["engine " + kind] = Sfx.engine_loop(kind)
+	for kind in ["wind", "snow", "water", "cavern"]:
+		all["ambience " + kind] = Sfx.ambience_loop(kind)
+	for theme in ["menu", "north", "south"]:
+		all["music " + theme] = Sfx.compose(theme)
+	for name in all:
+		var s: AudioStreamWAV = all[name]
+		var bytes := s.data
+		var peak := 0
+		var energy := 0.0
+		for i in bytes.size() / 2:
+			var v := bytes.decode_s16(i * 2)
+			peak = maxi(peak, absi(v))
+			energy += float(v) * v
+		check(peak > 6000 and peak < 32001 and sqrt(energy / (bytes.size() / 2)) > 250.0, "%s is audible and unclipped (peak %d)" % [name, peak])
+		check(s.loop_mode == (AudioStreamWAV.LOOP_FORWARD if name.begins_with("engine") or name.begins_with("ambience") or name.begins_with("music") else AudioStreamWAV.LOOP_DISABLED), name + " loops only if it should")
+
 func _ready() -> void:
 	seed(12345)
 	if "--bench" in OS.get_cmdline_user_args():
 		await bench()
 	else:
 		await test_data()
+		test_sound()
 		await test_navigation()
 		await test_posts()
 		await test_combat()

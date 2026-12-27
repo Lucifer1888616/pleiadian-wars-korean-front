@@ -427,3 +427,13 @@ against screenshots.
 - Lighter uniforms; South Korea in steel blue-grey so the sides read apart.
 - Engineer, support and heavy loads rebuilt; capes only on heroes.
 - `tools/soldiers.tscn` renders soldiers from several sides and poses.
+
+## Entry 25 — 2026-12-27: sound
+
+- Effects rebuilt from layers (crack, body, tail, echo) with several takes each; distance muffles them.
+- New: footsteps by ground type, reloads, bolt impacts and near misses, vehicle engines, map ambiences
+  (wind, snow, water, cavern with reverb), brass capture calls, a dust puff where bolts strike.
+- Music rewritten: a brass march, a southern ostinato and a menu air with theremin, plucked strings and
+  hourglass drum; composed on worker threads.
+- `tools/audio_reel.tscn` writes every sound to WAV. Checked for level and clipping and run in battle with a
+  dummy audio driver; not listened to by the author.

@@ -36,6 +36,7 @@ var sprint := false
 var crouch := false
 var want_roll := false
 var want_reload := false
+var _last_footfall := 0
 var want_grenade := false
 var want_ability := false
 
@@ -230,6 +231,7 @@ func start_reload() -> void:
 	var w := weapon()
 	if w.def.type == "ammo" and w.reload <= 0.0 and w.mag < int(w.def.mag) and w.reserve > 0:
 		w.reload = w.def.reload
+		Sfx.play_small("reload", global_position + Vector3(0, 1.2, 0))
 
 func _handle_weapon(_delta: float) -> void:
 	if want_reload:
@@ -434,4 +436,10 @@ func _process(delta: float) -> void:
 	model.reload = 1.0 - float(w.reload) / float(w.def.reload) if w.reload > 0.0 else -1.0
 	model.aiming = alert > 0.0 or (brain != null and is_instance_valid(brain.target)) or (is_player and Input.is_action_pressed("zoom"))
 	model.animate(_anim_time, local if is_on_floor() else local * 0.2, asin(clampf(aim.y, -1.0, 1.0)), crouch or not is_on_floor(), swing, melee)
+	# a footfall each time a boot comes down
+	var fall := model.footfalls()
+	if fall != _last_footfall:
+		_last_footfall = fall
+		if is_on_floor() and Vector2(local.x, local.z).length() > 0.6:
+			Sfx.play_small(game.step_sound, global_position, 0.3 if crouch else (1.0 if is_player else 0.7))
 	_anim_time = 0.0

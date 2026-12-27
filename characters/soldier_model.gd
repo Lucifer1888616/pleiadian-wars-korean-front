@@ -93,6 +93,10 @@ func _attach(mesh: Mesh, skin: Skin) -> MeshInstance3D:
 
 # ------------------------------------------------------------------ animation
 
+## How many times a foot has come down since the model was made.
+func footfalls() -> int:
+	return int((_phase + PI * 0.5) / PI)
+
 ## `local_velocity` is in model space (-Z forward); `swing` runs 1..0 during a
 ## melee stroke and is negative otherwise.
 func animate(delta: float, local_velocity: Vector3, pitch: float, crouching: bool, swing: float, melee: bool) -> void:

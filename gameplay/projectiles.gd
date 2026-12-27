@@ -78,12 +78,22 @@ func _physics_process(delta: float) -> void:
 					col.take_damage(p.damage, shooter)
 				elif col is Structure and p.splash <= 0.0:
 					col.take_damage(p.damage * Structure.SMALL_ARMS, shooter)
+		# an enemy bolt cracking past the player's ear
+		var me: Soldier = game.player
+		if me and me.alive and not p.grenade and p.team != me.team:
+			var ear: Vector3 = me.global_position + Vector3(0, 1.6, 0)
+			var near := Geometry3D.get_closest_point_to_segment(ear, from, to)
+			if near.distance_squared_to(ear) < 4.0 and from.distance_squared_to(ear) > 9.0:
+				Sfx.play_ui("whiz", 90)
 		p.pos = to
 		if done:
 			if p.splash > 0.0:
 				game.explode(p.pos, p.splash, p.damage, p.owner if is_instance_valid(p.owner) else null, p.team)
 			elif hit:
 				game.effects.burst(p.pos, p.color, 6, 3.0)
+				if not (hit.collider is Soldier):
+					game.effects.dust(p.pos, Color(0.6, 0.52, 0.4, 0.55))
+				Sfx.play_small("impact", p.pos)
 			live.remove_at(i)
 		i -= 1
 	_mm.visible_instance_count = live.size()

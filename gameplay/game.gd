@@ -54,6 +54,7 @@ func setup(cfg: Dictionary) -> void:
 	map = BattleMap.new()
 	add_child(map)
 	map.build(DB.maps[config.map])
+	_set_the_scene()
 	for s in map.structures:
 		s.game = self
 	effects = Effects.new()
@@ -108,6 +109,20 @@ func setup(cfg: Dictionary) -> void:
 		director = MissionDirector.new()
 		add_child(director)
 		director.setup(self, mission)
+
+## Footstep surface and background sound, from the map's theme.
+var step_sound := "step_dirt"
+
+func _set_the_scene() -> void:
+	var theme: Dictionary = map.data.get("theme", {})
+	var snow: bool = theme.get("snow", false)
+	var cavern: bool = theme.get("cavern", false)
+	var paved: bool = str(theme.get("layers", ["grass"])[0]) == "paving"
+	step_sound = "step_snow" if snow else ("step_stone" if paved or cavern else "step_dirt")
+	Sfx.play_ambience("cavern" if cavern else ("snow" if snow else ("water" if map.data.has("water") else "wind")), cavern)
+
+func _exit_tree() -> void:
+	Sfx.stop_ambience()
 
 ## Every soldier and vehicle mesh this battle can call on, built during loading
 ## so that none is built in the middle of a fight.
