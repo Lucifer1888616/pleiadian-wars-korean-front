@@ -442,3 +442,15 @@ against screenshots.
 
 The menu's theremin air is replaced by an original sixteen-bar war march in D minor: snare cadence and rolls,
 bass drum and timpani, low brass, trumpet theme and closing fanfare.
+
+## Entry 27 — 2026-12-27: better buildings
+
+- Houses: faced platform, stone column bases, bracket sets and rafter ends, windows and framing on all sides,
+  storage jars, woodpile and flue.
+- South gate: footing stones, corbelled arch, open gate leaves, crenellated parapet, balustrade, painted
+  brackets and a name board.
+- Courtyard walls: stone footing, set stones in clay and a tiled coping.
+- Apartment blocks: framed windows on every face, balconies, plinth and cornice, entrance, roof tanks and aerials.
+
+Collision is unchanged. Software GL, 64 bots: triangles up 28–45 %, frame time no higher. Not measured on a GPU.
+`tools/buildings.tscn` renders each type.

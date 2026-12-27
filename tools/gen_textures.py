@@ -641,3 +641,17 @@ def ripples(n=256):
     Image.fromarray((total * 255).astype(np.uint8)).save("assets/textures/water.png")
 
 ripples()
+
+# name board for the old gate: gold lettering on black lacquer
+def gate_sign():
+    im = Image.new("RGB", (384, 128), (20, 14, 12))
+    d = ImageDraw.Draw(im)
+    d.rectangle([4, 4, 379, 123], outline=(190, 150, 60), width=6)
+    d.rectangle([14, 14, 369, 113], outline=(130, 40, 30), width=3)
+    face = ImageFont.truetype("/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc", 74)
+    text = "남대문"
+    w = d.textlength(text, font=face)
+    d.text(((384 - w) / 2, 24), text, font=face, fill=(226, 190, 90))
+    im.save("assets/textures/sign_gate.png")
+
+gate_sign()

@@ -376,6 +376,272 @@ func _statue(at: Vector3, rot: float) -> void:
 	model.rotation.y = deg_to_rad(rot) + PI
 	model.scale = Vector3.ONE * 2.6
 
+# -------------------------------------------------------------------- buildings
+
+## A plain box, local to an object turned by `turn`.
+func _slab(mat: String, at: Vector3, turn: Basis, pos: Vector3, size_: Vector3, color: Color, bevel := 0.0, tilt := Basis.IDENTITY) -> void:
+	_statics.box(mat, at + turn * pos, size_, color, turn * tilt, bevel)
+
+## An earthenware storage jar with its lid.
+func _jar(at: Vector3, scale_: float, color: Color) -> void:
+	var rings: Array = []
+	for r in [[0.0, 0.2], [0.12, 0.34], [0.36, 0.42], [0.6, 0.36], [0.72, 0.22], [0.76, 0.25]]:
+		rings.append([at + Vector3(0, float(r[0]) * scale_, 0), float(r[1]) * scale_, float(r[1]) * scale_, color])
+	_statics.tube("paint", rings, 14)
+	_statics.tube("paint", [[at + Vector3(0, 0.76 * scale_, 0), 0.28 * scale_, 0.28 * scale_, color.darkened(0.2)],
+		[at + Vector3(0, 0.86 * scale_, 0), 0.08 * scale_, 0.08 * scale_, color.darkened(0.2)], [at + Vector3(0, 0.9 * scale_, 0), 0.001, 0.001, color]], 14)
+
+## A paper window in a timber frame with a lattice, facing local +Z of `face`.
+func _lattice(at: Vector3, turn: Basis, pos: Vector3, face: Basis, w: float, h: float, bars: int) -> void:
+	var wood := Color("#7c2c22")
+	var put := func(p: Vector3, size_: Vector3, c: Color, mat: String) -> void:
+		_statics.box(mat, at + turn * (pos + face * p), size_, c, turn * face, 0.0)
+	put.call(Vector3.ZERO, Vector3(w, h, 0.05), Color("#efe6cc"), "plaster")
+	for side in [-1.0, 1.0]:
+		put.call(Vector3(side * w * 0.5, 0, 0.02), Vector3(0.11, h + 0.1, 0.08), wood, "wood")
+		put.call(Vector3(0, side * h * 0.5, 0.02), Vector3(w + 0.1, 0.11, 0.08), wood, "wood")
+	for k in bars:
+		put.call(Vector3(-w * 0.5 + w * (k + 1) / (bars + 1), 0, 0.04), Vector3(0.035, h, 0.03), wood.darkened(0.2), "wood")
+	for k in 3:
+		put.call(Vector3(0, -h * 0.5 + h * (k + 1) / 4.0, 0.045), Vector3(w, 0.035, 0.03), wood.darkened(0.2), "wood")
+
+## A tiled Korean house on a stone platform, with its jars and woodpile.
+func _hanok(at: Vector3, rot: float) -> void:
+	var turn := _turn(rot)
+	var stone := Color("#8a8478")
+	var paper := Color("#d8ccaa")
+	var wood := Color("#7c2c22")
+	var jade := Color("#2f6c58")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(at.x * 17.0 + at.z * 67.0)
+	_solid(at, rot, Vector3(0, 0.3, 0), Vector3(10, 0.6, 7), stone)
+	_solid(at, rot, Vector3(0, 2.1, -1.0), Vector3(8.6, 3.0, 3.8), paper)
+	# dressed stones facing the platform
+	for side in [-1.0, 1.0]:
+		var x := -5.0
+		while x < 4.7:
+			var w := rng.randf_range(0.7, 1.3)
+			w = minf(w, 5.0 - x)
+			_slab("stone", at, turn, Vector3(x + w * 0.5, 0.28, side * 3.53), Vector3(w - 0.06, 0.52, 0.1), stone.darkened(rng.randf_range(0.0, 0.3)), 0.03)
+			x += w
+		for k in 7:
+			_slab("stone", at, turn, Vector3(side * 5.03, 0.28, -3.0 + k), Vector3(0.1, 0.52, 0.94), stone.darkened(rng.randf_range(0.0, 0.3)), 0.03)
+	# front colonnade on stone bases, with bracket sets under the eaves
+	for px in [-4.3, -2.15, 0.0, 2.15, 4.3]:
+		_slab("stone", at, turn, Vector3(px, 0.68, 2.3), Vector3(0.46, 0.18, 0.46), stone.lightened(0.1), 0.05)
+		_with("wood", at, rot, "cyl", Vector3(px, 2.1, 2.3), Vector3(0.17, 3.0, 8), wood)
+		_slab("wood", at, turn, Vector3(px, 2.1, 0.93), Vector3(0.22, 3.0, 0.14), wood)
+		_slab("wood", at, turn, Vector3(px, 3.36, 2.3), Vector3(0.62, 0.14, 0.3), jade, 0.03)
+		_slab("wood", at, turn, Vector3(px, 3.5, 2.3), Vector3(0.9, 0.14, 0.24), wood, 0.03)
+	_slab("wood", at, turn, Vector3(0, 3.65, 0.4), Vector3(9.4, 0.3, 4.6), jade.darkened(0.2))
+	_slab("wood", at, turn, Vector3(0, 3.23, 2.3), Vector3(9.2, 0.2, 0.22), jade.darkened(0.2))
+	# doors to the front, with their ring pulls
+	for bay in [-3.2, -1.07, 1.07, 3.2]:
+		_lattice(at, turn, Vector3(bay, 1.85, 0.93), Basis.IDENTITY, 1.66, 2.3, 4)
+		_slab("metal", at, turn, Vector3(bay + 0.1, 1.7, 1.02), Vector3(0.1, 0.1, 0.04), Color("#b89048"), 0.02)
+	# windows and framing round the sides and back
+	for side in [-1.0, 1.0]:
+		var face := Basis(Vector3.UP, side * PI * 0.5)
+		_lattice(at, turn, Vector3(side * 4.33, 2.15, -1.0), face, 1.2, 1.2, 2)
+		for z in [-2.9, 0.9]:
+			_slab("wood", at, turn, Vector3(side * 4.32, 2.1, z), Vector3(0.14, 3.0, 0.18), wood)
+		for y in [0.72, 3.0]:
+			_slab("wood", at, turn, Vector3(side * 4.33, y, -1.0), Vector3(0.1, 0.16, 3.8), wood)
+	for x in [-2.2, 2.2]:
+		_lattice(at, turn, Vector3(x, 2.15, -2.93), Basis(Vector3.UP, PI), 1.2, 1.2, 2)
+	for x in [-4.3, 0.0, 4.3]:
+		_slab("wood", at, turn, Vector3(x, 2.1, -2.93), Vector3(0.18, 3.0, 0.12), wood)
+	_slab("wood", at, turn, Vector3(0, 3.0, -2.93), Vector3(8.6, 0.16, 0.1), wood)
+	# round rafter ends under both eaves
+	for k in 17:
+		for side in [-1.0, 1.0]:
+			var x := -4.6 + k * 0.575
+			_statics.tube("wood", [[at + turn * Vector3(x, 3.72, side * 2.0 + 0.4), 0.075, 0.075, wood], [at + turn * Vector3(x, 3.66, side * 3.2 + 0.4), 0.07, 0.07, Color("#d8b060")]], 7)
+	_with("stone", at, rot, "box", Vector3(0, 0.15, 3.9), Vector3(3.0, 0.3, 0.8), stone.darkened(0.1))
+	# storage jars, a woodpile and the flue from the floor stove
+	for k in 3:
+		_jar(at + turn * Vector3(-4.55 + k * 0.12, 0.6, -1.7 - k * 0.6), 0.85 - k * 0.13, Color("#5c3824"))
+	for row in 3:
+		for k in 6 - row:
+			var p: Vector3 = at + turn * Vector3(1.4 + k * 0.26 + row * 0.13, 0.72 + row * 0.22, -3.25)
+			_statics.tube("wood", [[p - turn * Vector3(0, 0, 0.28), 0.12, 0.12, Color("#8c6440")], [p + turn * Vector3(0, 0, 0.18), 0.12, 0.12, Color("#6c4828")]], 7)
+	_slab("stone", at, turn, Vector3(-3.6, 1.7, -3.2), Vector3(0.55, 2.2, 0.55), Color("#8c5c44"), 0.04)
+	_slab("stone", at, turn, Vector3(-3.6, 2.9, -3.2), Vector3(0.72, 0.16, 0.72), Color("#4c4844"), 0.03)
+	_roof(at, rot, 3.8, 11.0, 8.4)
+
+## The old south gate: a timber pavilion on a stone rampart over an open passage.
+func _gate(at: Vector3, rot: float) -> void:
+	var turn := _turn(rot)
+	var stone := Color("#8a8478")
+	var wood := Color("#8c2c20")
+	var jade := Color("#2f6c58")
+	var gold := Color("#d8a840")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(at.x * 41.0 + at.z * 13.0)
+	for sx in [-1.0, 1.0]:
+		_solid(at, rot, Vector3(sx * 8.0, 2.5, 0), Vector3(8, 5, 8), stone)
+		# great footing stones, and dressed blocks standing proud of each face
+		for face in [-1.0, 1.0]:
+			var x := -4.0
+			while x < 3.9:
+				var w := minf(rng.randf_range(1.0, 2.1), 4.0 - x)
+				_slab("stone", at, turn, Vector3(sx * 8.0 + x + w * 0.5, 0.5, face * 4.04), Vector3(w - 0.08, 0.98, 0.16), stone.darkened(rng.randf_range(0.1, 0.35)), 0.05)
+				x += w
+			for k in 14:
+				_slab("stone", at, turn, Vector3(sx * 8.0 + rng.randf_range(-3.4, 3.4), 1.35 + int(rng.randf() * 7.0) * 0.5, face * 4.02), Vector3(rng.randf_range(0.6, 1.0), 0.46, 0.08), stone.lerp(Color("#a89c84"), rng.randf()), 0.02)
+		# stepped stones turning the passage into an arch
+		for step_i in 4:
+			var reach := 0.34 * (step_i + 1)
+			_slab("stone", at, turn, Vector3(sx * (4.0 - reach * 0.5), 3.5 + step_i * 0.375, 0), Vector3(reach, 0.36, 8.1), stone.darkened(0.08 + 0.06 * (step_i % 2)), 0.04)
+		# timber gate leaves, standing open inside the passage
+		_slab("wood", at, turn, Vector3(sx * 3.86, 1.8, -1.9), Vector3(0.16, 3.4, 3.2), Color("#5c2418"), 0.02)
+		for row in 4:
+			for k in 5:
+				_slab("metal", at, turn, Vector3(sx * 3.76, 0.6 + row * 0.8, -3.2 + k * 0.65), Vector3(0.05, 0.12, 0.12), Color("#3c3830"), 0.02)
+	_solid(at, rot, Vector3(0, 5.5, 0), Vector3(25, 1.0, 9), stone.darkened(0.1), false)
+	_slab("stone", at, turn, Vector3(0, 6.05, 0), Vector3(25.4, 0.16, 9.4), stone.lightened(0.08))
+	# crenellated parapet
+	for side in [-1.0, 1.0]:
+		for k in 21:
+			_slab("stone", at, turn, Vector3(-12.0 + k * 1.2, 6.48, side * 4.5), Vector3(0.78, 0.7, 0.32), stone, 0.05)
+			_slab("tile", at, turn, Vector3(-12.0 + k * 1.2, 6.87, side * 4.5), Vector3(0.9, 0.1, 0.46), Color("#3c424c"), 0.02)
+		for k in 7:
+			_slab("stone", at, turn, Vector3(side * 12.45, 6.48, -3.6 + k * 1.2), Vector3(0.32, 0.7, 0.78), stone, 0.05)
+	for px in [-9.0, -4.5, 0.0, 4.5, 9.0]:
+		for pz in [-2.8, 2.8]:
+			_slab("stone", at, turn, Vector3(px, 6.24, pz), Vector3(0.8, 0.24, 0.8), stone.lightened(0.12), 0.08)
+			_with("wood", at, rot, "cyl", Vector3(px, 7.85, pz), Vector3(0.27, 3.5, 12), wood)
+			_slab("wood", at, turn, Vector3(px, 9.42, pz), Vector3(0.9, 0.22, 0.6), jade, 0.04)
+	# balustrade between the columns, and painted bracket clusters under the eaves
+	for pz in [-2.8, 2.8]:
+		for y in [6.6, 7.05]:
+			_slab("wood", at, turn, Vector3(0, y, pz), Vector3(18.0, 0.09, 0.09), wood)
+		for k in 36:
+			_slab("wood", at, turn, Vector3(-8.75 + k * 0.5, 6.58, pz), Vector3(0.07, 0.9, 0.07), jade.darkened(0.1))
+		for k in 41:
+			var x := -10.0 + k * 0.5
+			_slab("wood", at, turn, Vector3(x, 9.42, pz * 1.12), Vector3(0.3, 0.3, 0.22), [jade, wood, Color("#2858a0"), gold][k % 4], 0.03)
+	_slab("wood", at, turn, Vector3(0, 9.75, 0), Vector3(21, 0.4, 7), jade.darkened(0.1))
+	# the name board, facing both ways
+	var lettering := StandardMaterial3D.new()
+	lettering.albedo_texture = load("res://assets/textures/sign_gate.png")
+	lettering.emission_enabled = true
+	lettering.emission_texture = lettering.albedo_texture
+	lettering.emission_energy_multiplier = 0.2
+	for side in [-1.0, 1.0]:
+		_slab("wood", at, turn, Vector3(0, 8.85, side * 3.2), Vector3(3.9, 1.35, 0.14), Color("#140e0c"), 0.03)
+		var board := QuadMesh.new()
+		board.size = Vector2(3.7, 1.23)
+		board.material = lettering
+		var face := Meshes.instance(board, self, at + turn * Vector3(0, 8.85, side * 3.29))
+		face.rotation.y = deg_to_rad(rot) + (0.0 if side > 0.0 else PI)
+	_roof(at, rot, 9.9, 24.0, 11.0)
+
+## A courtyard wall: boulder footing, earth and set stones, and a tiled coping.
+func _wall(at: Vector3, rot: float) -> void:
+	var turn := _turn(rot)
+	var earth := Color("#a08c6c")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(at.x * 29.0 + at.z * 53.0)
+	_solid(at, rot, Vector3(0, 1.4, 0), Vector3(10, 2.8, 1.1), earth.darkened(0.12))
+	for side in [-1.0, 1.0]:
+		for row in 2:
+			var x := -5.0
+			while x < 4.8:
+				var w := minf(rng.randf_range(0.6, 1.1), 5.0 - x)
+				_slab("rock", at, turn, Vector3(x + w * 0.5, 0.24 + row * 0.45, side * 0.57), Vector3(w - 0.05, rng.randf_range(0.38, 0.45), 0.18), Color("#7c766c").darkened(rng.randf_range(0.0, 0.3)), 0.11, Basis(Vector3.BACK, rng.randf_range(-0.09, 0.09)))
+				x += w
+		# courses of small stones set in the clay above
+		for row in 4:
+			var x := -4.8 + (row % 2) * 0.3
+			while x < 4.6:
+				var w := rng.randf_range(0.34, 0.66)
+				_slab("stone", at, turn, Vector3(x + w * 0.5, 1.22 + row * 0.36, side * 0.565), Vector3(w - 0.08, 0.2, 0.06), Color("#8c8478").lerp(Color("#6c5c4c"), rng.randf()), 0.02)
+				x += w
+	# coping: two tiled slopes, ridge and tile ends
+	var tile := Color("#383e48")
+	for side in [-1.0, 1.0]:
+		_slab("tile", at, turn, Vector3(0, 2.95, side * 0.46), Vector3(10.3, 0.1, 1.0), tile, 0.0, Basis(Vector3.RIGHT, side * 0.45))
+		for k in 25:
+			var x := -4.95 + k * 0.4125
+			_statics.tube("tile", [[at + turn * Vector3(x, 3.24, side * 0.06), 0.075, 0.075, tile.lightened(0.08)], [at + turn * Vector3(x, 2.8, side * 0.96), 0.075, 0.075, tile.lightened(0.08)],
+				[at + turn * Vector3(x, 2.79, side * 0.98), 0.001, 0.001, tile]], 8)
+	_statics.tube("tile", [[at + turn * Vector3(-5.2, 3.27, 0), 0.14, 0.14, tile.darkened(0.15)], [at + turn * Vector3(5.2, 3.27, 0), 0.14, 0.14, tile.darkened(0.15)]], 10)
+	for x in [-5.2, 5.2]:
+		_statics.ellipsoid("tile", at + turn * Vector3(x, 3.3, 0), Vector3(0.12, 0.14, 0.14), tile.darkened(0.2), [0, 0, 0.0], 6, 10)
+
+## A monumental apartment or ministry block: framed windows on every face, a
+## colonnaded entrance, a red banner and the usual clutter on the roof.
+func _block(at: Vector3, rot: float, bw: float, bh: float, bd: float) -> void:
+	var turn := _turn(rot)
+	var sand := Color("#c4b49c")
+	var trim := sand.lightened(0.14)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(at.x * 19.0 + at.z * 71.0)
+	_solid(at, rot, Vector3(0, bh * 0.5, 0), Vector3(bw, bh, bd), sand)
+	# rusticated plinth, cornice and parapet
+	_slab("stone", at, turn, Vector3(0, 0.7, 0), Vector3(bw + 0.5, 1.4, bd + 0.5), Color("#8c8070"), 0.05)
+	_slab("plaster", at, turn, Vector3(0, bh + 0.15, 0), Vector3(bw + 1.3, 0.35, bd + 1.3), trim, 0.06)
+	_slab("plaster", at, turn, Vector3(0, bh + 0.6, 0), Vector3(bw + 0.8, 0.6, bd + 0.8), sand.darkened(0.2), 0.06)
+	var floors := int((bh - 3.0) / 3.0)
+	var panes := [Color("#38486c"), Color("#283450"), Color("#5c6c88"), Color("#c8b47c"), Color("#38486c")]
+	# the four faces: [outward yaw, half depth, width]
+	for face in [[0.0, bd * 0.5, bw], [PI, bd * 0.5, bw], [PI * 0.5, bw * 0.5, bd], [-PI * 0.5, bw * 0.5, bd]]:
+		var side := Basis(Vector3.UP, face[0])
+		var out: float = face[1]
+		var width: float = face[2]
+		var bays := maxi(int((width - 1.6) / 2.1), 1)
+		var pitch_ := (width - 1.2) / bays
+		for f in floors:
+			var y := 4.6 + f * 3.0
+			_slab("plaster", at, turn, side * Vector3(0, y - 1.35, out + 0.06), Vector3(width + 0.14, 0.16, 0.14), trim, 0.0, side)
+			for b in bays:
+				var x := -width * 0.5 + 0.6 + (b + 0.5) * pitch_
+				var pane: Color = panes[rng.randi() % panes.size()]
+				_slab("metal", at, turn, side * Vector3(x, y, out + 0.02), Vector3(1.15, 1.6, 0.04), pane, 0.0, side)
+				_slab("wood", at, turn, side * Vector3(x, y, out + 0.05), Vector3(0.06, 1.6, 0.03), Color("#d8d0bc"), 0.0, side)
+				_slab("wood", at, turn, side * Vector3(x, y + 0.3, out + 0.055), Vector3(1.15, 0.06, 0.03), Color("#d8d0bc"), 0.0, side)
+				_slab("plaster", at, turn, side * Vector3(x, y - 0.9, out + 0.12), Vector3(1.4, 0.14, 0.24), trim, 0.0, side)
+				_slab("plaster", at, turn, side * Vector3(x, y + 0.9, out + 0.08), Vector3(1.32, 0.18, 0.16), sand.darkened(0.12), 0.0, side)
+				if f > 0 and f % 2 == 1 and b % 3 == 1:
+					# an iron balcony, sometimes with washing hung out
+					_slab("plaster", at, turn, side * Vector3(x, y - 0.95, out + 0.45), Vector3(1.7, 0.12, 0.8), trim, 0.0, side)
+					_slab("metal", at, turn, side * Vector3(x, y - 0.25, out + 0.82), Vector3(1.7, 0.06, 0.06), Color("#3c3c40"), 0.0, side)
+					for k in 7:
+						_slab("metal", at, turn, side * Vector3(x - 0.78 + k * 0.26, y - 0.57, out + 0.82), Vector3(0.035, 0.65, 0.035), Color("#3c3c40"), 0.0, side)
+					if rng.randf() < 0.5:
+						_slab("cloth", at, turn, side * Vector3(x - 0.3, y - 0.5, out + 0.86), Vector3(0.5, 0.55, 0.02), [Color("#d8d4c8"), Color("#8c3c2c"), Color("#4c6c8c")][rng.randi() % 3], 0.0, side)
+		# pilasters between bays, and a drainpipe at one corner
+		for b in bays + 1:
+			var x := -width * 0.5 + 0.6 + b * pitch_
+			_slab("plaster", at, turn, side * Vector3(x, bh * 0.5 + 0.7, out + 0.1), Vector3(0.22, bh - 1.4, 0.16), sand.lightened(0.06), 0.0, side)
+		_statics.tube("metal", [[at + turn * (side * Vector3(width * 0.5 - 0.25, bh, out + 0.2)), 0.08, 0.08, Color("#54504c")], [at + turn * (side * Vector3(width * 0.5 - 0.25, 0.2, out + 0.2)), 0.08, 0.08, Color("#54504c")]], 6)
+	# entrance: steps, double doors, canopy on columns
+	for k in 3:
+		_slab("stone", at, turn, Vector3(0, 0.1 + k * 0.18, bd * 0.5 + 1.9 - k * 0.4), Vector3(5.4 - k * 0.4, 0.2, 1.2), Color("#9c9080"), 0.03)
+	for x in [-0.68, 0.68]:
+		_slab("wood", at, turn, Vector3(x, 1.85, bd * 0.5 + 0.3), Vector3(1.28, 2.5, 0.1), Color("#4a2c18"), 0.02)
+		_slab("metal", at, turn, Vector3(x * 0.2, 1.8, bd * 0.5 + 0.38), Vector3(0.07, 0.5, 0.07), Color("#c8a048"), 0.02)
+	for k in 6:
+		_with("stone", at, rot, "cyl", Vector3(-bw * 0.4 + k * bw * 0.16, 1.75, bd * 0.5 + 1.3), Vector3(0.3, 2.9, 12), sand.lightened(0.18))
+	_slab("plaster", at, turn, Vector3(0, 3.3, bd * 0.5 + 0.8), Vector3(bw * 0.92, 0.45, 1.8), trim, 0.06)
+	_slab("cloth", at, turn, Vector3(bw * 0.25, bh * 0.55, bd * 0.5 + 0.34), Vector3(2.4, bh * 0.6, 0.08), Color("#b01818"))
+	_statics.star("paint", at + turn * Vector3(bw * 0.25, bh * 0.77, bd * 0.5 + 0.39), 0.75, Color("#e8c048"), turn)
+	# roof: stair house with its emblem, water tanks, vents and aerials
+	_slab("plaster", at, turn, Vector3(0, bh + 2.0, 0), Vector3(bw * 0.4, 2.3, bd * 0.5), sand.darkened(0.1), 0.06)
+	_statics.star("paint", at + turn * Vector3(0, bh + 2.2, bd * 0.25 + 0.03), 0.8, Color("#d82820"), turn)
+	for x in [-bw * 0.36, bw * 0.34]:
+		for leg in [-0.5, 0.5]:
+			_slab("metal", at, turn, Vector3(x + leg, bh + 1.3, 0), Vector3(0.12, 0.8, 1.0), Color("#3c3c40"))
+		_with("metal", at, rot, "cyl", Vector3(x, bh + 2.45, 0), Vector3(0.85, 1.6, 12), Color("#7c6c58"))
+		_with("metal", at, rot, "cone", Vector3(x, bh + 3.5, 0), Vector3(0.95, 0.5, 12), Color("#54483c"))
+	for k in 4:
+		_slab("metal", at, turn, Vector3(rng.randf_range(-bw * 0.28, bw * 0.28), bh + 1.15, rng.randf_range(bd * 0.3, bd * 0.42) * (1.0 if k % 2 else -1.0)), Vector3(0.6, 0.5, 0.6), Color("#6c6c70"), 0.06)
+	for x in [-bw * 0.12, bw * 0.14]:
+		_statics.tube("metal", [[at + turn * Vector3(x, bh + 3.1, 0), 0.05, 0.05, Color("#2c2c30")], [at + turn * Vector3(x, bh + 7.0, 0), 0.02, 0.02, Color("#2c2c30")]], 5)
+		for y in [5.2, 6.0]:
+			_slab("metal", at, turn, Vector3(x, bh + y, 0), Vector3(0.9, 0.04, 0.04), Color("#2c2c30"))
+
 # -------------------------------------------------------------------- props
 
 ## A pole with a crossbar and a hanging cloth that stirs in the wind.
@@ -1129,39 +1395,11 @@ func _shape_object(o: Dictionary) -> void:
 		"temple": "metal", "colossus": "rock", "bridge": "stone", "ship": "paint", "crane": "metal", "tree": "foliage", "bush": "foliage", "truck": "paint", "barrels": "metal", "crates": "wood", "pole": "wood", "emerald": "stone", "block": "plaster", "monument": "stone", "pad": "metal", "rail": "metal"}.get(o.type, "default")
 	match o.type:
 		"hanok":
-			_solid(at, rot, Vector3(0, 0.3, 0), Vector3(10, 0.6, 7), stone)
-			_solid(at, rot, Vector3(0, 2.1, -1.0), Vector3(8.6, 3.0, 3.8), paper)
-			for px in [-4.3, -2.15, 0.0, 2.15, 4.3]:
-				_part(at, rot, "cyl", Vector3(px, 2.1, 2.3), Vector3(0.18, 3.0, 8), wood)
-				_part(at, rot, "box", Vector3(px, 2.1, 0.93), Vector3(0.22, 3.0, 0.14), wood)
-			_part(at, rot, "box", Vector3(0, 3.65, 0.4), Vector3(9.4, 0.35, 4.6), jade)
-			# lattice doors and windows, beams and stone steps
-			for bay in [-3.2, -1.07, 1.07, 3.2]:
-				_with("plaster", at, rot, "box", Vector3(bay, 1.85, 0.93), Vector3(1.7, 2.3, 0.06), Color("#efe6cc"))
-				for k in 5:
-					_part(at, rot, "box", Vector3(bay - 0.68 + k * 0.34, 1.85, 0.98), Vector3(0.05, 2.3, 0.04), wood.darkened(0.2))
-				for k in 4:
-					_part(at, rot, "box", Vector3(bay, 0.85 + k * 0.66, 0.98), Vector3(1.7, 0.05, 0.04), wood.darkened(0.2))
-			_part(at, rot, "box", Vector3(0, 3.25, 2.3), Vector3(9.2, 0.22, 0.22), jade.darkened(0.2))
-			for k in 9:
-				_part(at, rot, "box", Vector3(-4.4 + k * 1.1, 3.46, 2.45), Vector3(0.16, 0.16, 0.9), wood)
-			_with("stone", at, rot, "box", Vector3(0, 0.15, 3.9), Vector3(3.0, 0.3, 0.8), stone.darkened(0.1))
-			_roof(at, rot, 3.8, 11.0, 8.4)
+			_hanok(at, rot)
 		"gate":
-			# Pavilion on a stone rampart with an open central passage.
-			for sx in [-1.0, 1.0]:
-				_solid(at, rot, Vector3(sx * 8.0, 2.5, 0), Vector3(8, 5, 8), stone)
-				for i in 4:
-					_part(at, rot, "box", Vector3(sx * 8.0, 0.9 + i * 1.2, 0), Vector3(8.15, 0.08, 8.15), stone.darkened(0.3))
-			_solid(at, rot, Vector3(0, 5.5, 0), Vector3(25, 1.0, 9), stone.darkened(0.1), false)
-			for px in [-9.0, -4.5, 0.0, 4.5, 9.0]:
-				for pz in [-2.8, 2.8]:
-					_part(at, rot, "cyl", Vector3(px, 7.8, pz), Vector3(0.3, 3.6, 8), wood)
-			_part(at, rot, "box", Vector3(0, 9.7, 0), Vector3(21, 0.5, 7), jade)
-			_roof(at, rot, 9.9, 24.0, 11.0)
+			_gate(at, rot)
 		"wall":
-			_solid(at, rot, Vector3(0, 1.4, 0), Vector3(10, 2.8, 1.4), stone.darkened(0.12))
-			_part(at, rot, "box", Vector3(0, 2.95, 0), Vector3(10.2, 0.3, 1.9), Color("#32363e"))
+			_wall(at, rot)
 		"shrine":
 			var gold := Color("#e0b040")
 			var emerald := Color("#108860")
@@ -1249,29 +1487,7 @@ func _shape_object(o: Dictionary) -> void:
 		"emerald":
 			_emerald(at, rot)
 		"block":
-			var bw: float = o.get("w", 18.0)
-			var bh: float = o.get("h", 16.0)
-			var bd: float = o.get("d", 10.0)
-			var sand := Color("#c4b49c")
-			_solid(at, rot, Vector3(0, bh * 0.5, 0), Vector3(bw, bh, bd), sand)
-			_part(at, rot, "box", Vector3(0, bh + 0.4, 0), Vector3(bw + 1.2, 0.8, bd + 1.2), sand.darkened(0.25))
-			_part(at, rot, "box", Vector3(0, bh + 2.0, 0), Vector3(bw * 0.4, 2.6, bd * 0.5), sand.darkened(0.1))
-			_part(at, rot, "cyl", Vector3(0, bh + 4.6, 0), Vector3(1.0, 0.2, 5), Color("#d82020"), Vector3(90, 0, 0))
-			for floor_i in int((bh - 3.0) / 3.0):
-				for face in [-1.0, 1.0]:
-					_part(at, rot, "box", Vector3(0, 3.6 + floor_i * 3.0, face * (bd * 0.5 + 0.03)), Vector3(bw - 2.0, 1.4, 0.05), Color("#3c4c68"))
-			for floor_i in int((bh - 3.0) / 3.0) + 1:
-				_part(at, rot, "box", Vector3(0, 2.6 + floor_i * 3.0, 0), Vector3(bw + 0.45, 0.18, bd + 0.45), sand.lightened(0.14))
-			for m in int(bw - 2.0):
-				for face in [-1.0, 1.0]:
-					_part(at, rot, "box", Vector3(-bw * 0.5 + 1.5 + m, bh * 0.5 + 0.8, face * (bd * 0.5 + 0.08)), Vector3(0.07, bh - 4.0, 0.05), sand.darkened(0.15))
-			for k in 6:
-				_part(at, rot, "cyl", Vector3(-bw * 0.4 + k * bw * 0.16, 1.5, bd * 0.5 + 1.3), Vector3(0.32, 3.0, 8), sand.lightened(0.18))
-			_part(at, rot, "box", Vector3(0, 3.2, bd * 0.5 + 0.8), Vector3(bw * 0.92, 0.45, 1.8), sand.lightened(0.05))
-			_part(at, rot, "box", Vector3(0, 1.3, bd * 0.5 + 0.06), Vector3(2.6, 2.6, 0.1), Color("#4a2c18"))
-			for k in 7:
-				_part(at, rot, "box", Vector3(-bw * 0.5 + 0.6 + k * (bw - 1.2) / 6.0, bh * 0.5, bd * 0.5 + 0.2), Vector3(0.5, bh, 0.4), sand.lightened(0.1))
-			_part(at, rot, "box", Vector3(bw * 0.25, bh * 0.55, bd * 0.5 + 0.45), Vector3(2.4, bh * 0.6, 0.1), Color("#b01818"))
+			_block(at, rot, float(o.get("w", 18.0)), float(o.get("h", 16.0)), float(o.get("d", 10.0)))
 		"monument":
 			_monument(at, rot)
 		"pad":
