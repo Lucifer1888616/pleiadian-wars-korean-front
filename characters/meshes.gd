@@ -63,8 +63,8 @@ static var _skin := {}
 
 ## Face cell offset, skin tone, hair and tied-back hair for each soldier variant.
 ## The last entry is the shade of fair hair: gold, silver, pale gold, deep gold.
-const VARIANTS := [[Vector2(0, 0), 1.0, "#14100c", false, "#e0c478"], [Vector2(0, 0.5), 0.9, "#4a4642", false, "#d4d8e0"],
-	[Vector2(0.5, 0.5), 1.05, "#1c120a", true, "#f0dca0"], [Vector2(0, 0.75), 0.82, "#2c1e10", false, "#b4904c"]]
+const VARIANTS := [[Vector2(0, 0), 1.0, "#2c221a", false, "#e0c478"], [Vector2(0, 0.5), 0.9, "#66605a", false, "#d4d8e0"],
+	[Vector2(0.5, 0.5), 1.05, "#3a2818", true, "#f0dca0"], [Vector2(0, 0.75), 0.82, "#503a22", false, "#b4904c"]]
 
 ## Atlas material shared by soldiers and hand-held weapons.
 static func atlas_material(variant := 0) -> Material:

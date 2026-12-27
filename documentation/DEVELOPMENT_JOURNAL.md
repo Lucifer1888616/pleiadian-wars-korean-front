@@ -419,3 +419,11 @@ against screenshots.
 - Both abstract styles removed at the player's request (git history keeps them, up to commit 0fea210).
   Saved settings that named one move to PS2.
 - River and sea get a rippled, drifting water shader; Wonsan's light was retuned and its ships sit lower.
+
+## Entry 24 — 2026-12-27: better soldiers
+
+- Stride now follows ground speed at any pace, with a fuller step; rifles are carried low unless engaged.
+- Brown ankle boots, cargo pockets, knee patches and leg wraps; strands and a nape in the hair.
+- Lighter uniforms; South Korea in steel blue-grey so the sides read apart.
+- Engineer, support and heavy loads rebuilt; capes only on heroes.
+- `tools/soldiers.tscn` renders soldiers from several sides and poses.
