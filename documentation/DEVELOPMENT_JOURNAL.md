@@ -437,3 +437,8 @@ against screenshots.
   hourglass drum; composed on worker threads.
 - `tools/audio_reel.tscn` writes every sound to WAV. Checked for level and clipping and run in battle with a
   dummy audio driver; not listened to by the author.
+
+## Entry 26 — 2026-12-27: a militant menu march
+
+The menu's theremin air is replaced by an original sixteen-bar war march in D minor: snare cadence and rolls,
+bass drum and timpani, low brass, trumpet theme and closing fanfare.

@@ -369,7 +369,7 @@ func ambience_loop(kind: String) -> AudioStreamWAV:
 # -------------------------------------------------------------------------- music
 
 ## Original pieces: a brass march (north), a low drum-driven ostinato (south)
-## and a theremin air over plucked strings and hourglass drum (menu).
+## and a war march for the menu.
 func compose(theme: String) -> AudioStreamWAV:
 	var composer := _composer()
 	var out: AudioStreamWAV = composer._score(theme)
@@ -385,8 +385,8 @@ func _score(theme: String) -> AudioStreamWAV:
 	_rng.seed = hash(theme)
 	var semi := func(root: float, n: float) -> float:
 		return root * pow(2.0, n / 12.0)
-	var beat: float = {"north": 0.53, "south": 0.62, "menu": 0.75}[theme]
-	var bars := 8
+	var beat: float = {"north": 0.53, "south": 0.62, "menu": 0.5}[theme]
+	var bars := 16 if theme == "menu" else 8
 	var o := buffer(bars * 4 * beat)
 	match theme:
 		"north":
@@ -421,25 +421,66 @@ func _score(theme: String) -> AudioStreamWAV:
 					_sine(o, at + hit * beat, 0.7, 9.0, 105.0, 42.0, 20.0)
 					_noise(o, at + hit * beat, 0.2, 28.0, 900.0)
 		_:
-			var root := 220.0
-			var tune := [0, 7, 9, 7, 4, 2, 4, 0, -3, 0, 2, 4, 7, 9, 4, 2]
-			var phase := 0.0
-			var freq := root * 2.0
-			var per := int(beat * 2.0 * RATE)
-			for i in o.size():
-				var target: float = semi.call(root * 2.0, tune[(i / per) % tune.size()])
-				freq = lerpf(freq, target, 0.00045)
-				var t := float(i) / RATE
-				phase += TAU * freq * (1.0 + 0.011 * sin(TAU * 5.4 * t)) / RATE
-				o[i] += sin(phase) * 0.14 + sin(TAU * root * 0.5 * t) * 0.07 + sin(TAU * root * 0.75 * t) * 0.04
-			for bar in bars:
-				var at: float = bar * 4 * beat
-				for k in [0, 2, 3, 5, 6]:
-					_pluck(o, at + k * beat * 2.0 / 3.0, semi.call(root, [0, 4, 7, 9, 12, 7, 4][(bar + k) % 7]), 0.34)
-				for hit in [[0.0, 0.5, 90.0], [1.66, 0.22, 240.0], [2.0, 0.35, 90.0], [3.0, 0.2, 240.0], [3.33, 0.25, 240.0]]:
-					_sine(o, at + float(hit[0]) * beat, hit[1], 16.0, float(hit[2]) * 1.3, hit[2], 30.0)
-					_noise(o, at + float(hit[0]) * beat, float(hit[1]) * 0.3, 60.0, 3000.0, 600.0)
+			_war_march(o, beat, bars)
 	return _wav(_level(o, 0.7, false), true)
+
+## The menu: sixteen bars in D minor. A drum cadence alone, then low brass
+## marching under a trumpet theme, a rising middle strain and a closing fanfare.
+func _war_march(o: PackedFloat32Array, beat: float, bars: int) -> void:
+	var note := func(n: float) -> float:
+		return 146.83 * pow(2.0, n / 12.0)   # semitones above D
+	# harmony of each bar, as the root's distance from D
+	var chords := [0, 0, 0, 0, -4, -2, 0, -5, 0, 0, 3, 5, 7, 8, -5, 0]
+	# trumpet line, one entry per beat: [semitones, length in beats]; -99 rests
+	var tune := {
+		2: [[12, 1.5], [12, 0.5], [12, 1], [19, 1]], 3: [[17, 1.5], [15, 0.5], [14, 1], [12, 1]],
+		4: [[15, 1.5], [15, 0.5], [15, 1], [20, 1]], 5: [[19, 1.5], [17, 0.5], [14, 2]],
+		6: [[12, 1.5], [12, 0.5], [12, 1], [19, 1]], 7: [[22, 1.5], [20, 0.5], [19, 2]],
+		8: [[24, 2], [22, 1], [20, 1]], 9: [[19, 1.5], [17, 0.5], [19, 2]],
+		10: [[15, 1], [19, 1], [22, 1.5], [22, 0.5]], 11: [[17, 1], [20, 1], [24, 1.5], [24, 0.5]],
+		12: [[19, 1], [23, 1], [26, 2]], 13: [[27, 1.5], [26, 0.5], [24, 2]],
+		14: [[23, 0.5], [23, 0.5], [23, 1], [26, 1], [23, 1]], 15: [[24, 1], [-99, 0.5], [12, 0.25], [12, 0.25], [24, 1.5]]}
+	for bar in bars:
+		var at: float = bar * 4 * beat
+		var root: int = chords[bar]
+		var minor: bool = root in [0, -5, 5]
+		# snare: a marching cadence, with a roll into each new strain
+		for hit in [[0.0, 0.5], [0.75, 0.16], [1.0, 0.36], [1.5, 0.18], [1.75, 0.18], [2.0, 0.46], [2.75, 0.16], [3.0, 0.34]]:
+			_noise(o, at + float(hit[0]) * beat, hit[1], 30.0, 6000.0, 900.0)
+			_sine(o, at + float(hit[0]) * beat, float(hit[1]) * 0.3, 45.0, 230.0, 180.0, 30.0)
+		var roll := 8 if bar in [1, 9, 13, 15] else 4
+		for k in roll:
+			_noise(o, at + (4.0 - float(roll - k) / 8.0) * beat, 0.14 + 0.3 * k / roll, 55.0, 6500.0, 1100.0)
+		# bass drum and timpani tramp on the strong beats
+		for b in [0, 2]:
+			_sine(o, at + b * beat, 0.95, 9.0, 105.0, 45.0, 22.0)
+			_noise(o, at + b * beat, 0.25, 34.0, 700.0)
+		_sine(o, at + 2.0 * beat, 0.4, 6.0, note.call(root - 12.0), note.call(root - 12.0), 1.0)
+		_sine(o, at + 3.5 * beat, 0.3, 8.0, note.call(root - 17.0), note.call(root - 17.0), 1.0)
+		# low brass marching: root and fifth, then the chord stabbed off the beat
+		if bar >= 2:
+			for b in 4:
+				_brass(o, at + b * beat, beat * 0.55, note.call(root - 12.0 + (0.0 if b % 2 == 0 else -5.0)), 0.3, 2.5)
+			for b in [1.0, 3.0]:
+				for third in [0, 3 if minor else 4, 7]:
+					_brass(o, at + float(b) * beat, beat * 0.3, note.call(root + third), 0.075, 3.0)
+		else:
+			_brass(o, at, beat * 3.8, note.call(-24.0), 0.34, 1.5)
+		if tune.has(bar):
+			var when := at
+			for n in tune[bar]:
+				if n[0] > -99:
+					var length: float = beat * float(n[1]) * 0.86
+					_brass(o, when, length, note.call(n[0]), 0.3, 7.0)
+					_brass(o, when, length, note.call(n[0] - 12.0), 0.16, 4.0)
+				when += float(n[1]) * beat
+		# cymbals at the head of each strain
+		if bar in [2, 6, 10, 14]:
+			_noise(o, at, 0.3, 2.6, 9000.0, 3000.0)
+	# press the peaks down so that the band is not buried under the drums
+	_level(o, 1.0, false)
+	for i in o.size():
+		o[i] = tanh(o[i] * 2.4)
 
 func _compose_into(composer: Node, theme: String) -> void:
 	music[theme] = composer._score(theme)
