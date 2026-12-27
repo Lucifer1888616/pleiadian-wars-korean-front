@@ -454,3 +454,13 @@ bass drum and timpani, low brass, trumpet theme and closing fanfare.
 
 Collision is unchanged. Software GL, 64 bots: triangles up 28–45 %, frame time no higher. Not measured on a GPU.
 `tools/buildings.tscn` renders each type.
+
+## Entry 28 — 2026-12-27: better vehicles
+
+- Tanks: closed track belts with grousers, spoked road wheels, sprockets, idlers, rollers and mudguards;
+  tools, tow cable, exhausts, smoke dischargers, fume extractor and muzzle brake.
+- Lamps are dark bowls with glass lenses instead of glowing balls; walker "faces" are now vision blocks.
+- Saucer domes are ribbed glass; the North's hover craft has ducted multi-blade fans.
+- Stars and unit numbers on the Korean hover craft and walkers; shin plates and knee caps on heavy walkers.
+
+Collision and handling are unchanged. `tools/vehicles.tscn` renders them.

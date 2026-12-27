@@ -10,10 +10,15 @@ static func build(kind: String, look: String, c: Dictionary) -> Dictionary:
 			out.turret_y = _build_tank(look, c, out.hull, out.top, out.barrel)
 			if look in ["kpa", "rok"]:
 				_stowage(Color(c.vehicle), out.hull, out.top)
+				_tank_fittings(Color(c.vehicle), out.hull, out.top, out.barrel)
 				_tank_markings(look, c, out)
 		"walker":
 			_walker(look, c, out)
-			_walker_detail(c, out)
+			var marks := c.duplicate()
+			if look in ["kpa", "rok"]:
+				marks.number = "112" if look == "kpa" else "604"
+				marks.flank = 1.14 if look == "kpa" else 1.88
+			_walker_detail(marks, out)
 		"hover":
 			_hover(look, c, out)
 			_hover_detail(c, out)
@@ -106,6 +111,11 @@ static func _walker_detail(c: Dictionary, out: Dictionary) -> void:
 	var v := Color(c.vehicle)
 	var top: Array = out.top
 	var rubber := Color("#1c1a18")
+	if c.get("number", "") != "":
+		for side in [-1.0, 1.0]:
+			var x: float = side * float(c.get("flank", 1.4))
+			_box(top, Vector3(x, 0.62, 0.3), Vector3(0.06, 0.4, 0.95), v.darkened(0.14))
+			_number(top, Vector3(x + side * 0.04, 0.62, 0.3), side * 90.0, c.number, 0.24, Color("#d8d4c4"))
 	# turntable bearing, crew hatch with handle, vents, hydraulic hoses, lamps, aerial
 	_rivets(top, Vector3(0, -0.42, 0), 0.92, 16, d)
 	_cyl(top, Vector3(-0.45, 1.05, -0.35), 0.3, 0.09, v.darkened(0.2), Vector3.ZERO, "paint", 12)
@@ -114,8 +124,7 @@ static func _walker_detail(c: Dictionary, out: Dictionary) -> void:
 		_box(top, Vector3(0.5, 0.95 - i * 0.09, 1.12), Vector3(0.5, 0.035, 0.1), rubber, Vector3.ZERO, "metal")
 	for x in [-1.0, 1.0]:
 		_hose(top, Vector3(x * 0.7, -0.2, 0.9), Vector3(x * 1.3, 0.05, 0.3), 0.35, 0.07, rubber)
-		_cyl(top, Vector3(x * 0.82, 0.78, -1.0), 0.11, 0.16, d, Vector3(90, 0, 0), "metal", 10)
-		_ball(top, Vector3(x * 0.82, 0.78, -1.09), 0.08, 0.08, Color("#fff0c0"), "glow")
+		_lamp(top, Vector3(x * 0.82, 0.8, -1.02), 0.08, v)
 	_rod(top, Vector3(0.75, 0.9, 0.7), Vector3(0.85, 2.3, 0.85), 0.018, rubber)
 	for leg in out.legs:
 		var parts: Array = leg.parts
@@ -132,8 +141,7 @@ static func _hover_detail(c: Dictionary, out: Dictionary) -> void:
 		_rod(hull, Vector3(x, 1.55, -0.8), Vector3(x, 1.55, 1.3), 0.03, d)
 		for z in [-0.8, 0.25, 1.3]:
 			_rod(hull, Vector3(x, 1.25, z), Vector3(x, 1.55, z), 0.025, d)
-		_cyl(hull, Vector3(x * 0.6, 1.05, -2.45), 0.13, 0.14, d, Vector3(90, 0, 0), "metal", 12)
-		_ball(hull, Vector3(x * 0.6, 1.05, -2.53), 0.1, 0.1, Color("#fff0c0"), "glow")
+		_lamp(hull, Vector3(x * 0.6, 1.05, -2.48), 0.1, v)
 		_box(hull, Vector3(x * 0.8, 1.15, 2.2), Vector3(0.18, 0.1, 0.05), Color("#e02818"), Vector3.ZERO, "glow")
 	for z in [0.7, 1.45]:
 		_box(hull, Vector3(0, 1.37, z), Vector3(0.7, 0.07, 0.55), v.darkened(0.22))
@@ -261,7 +269,7 @@ static func _turret(look: String, c: Dictionary, out: Dictionary) -> void:
 			for x in [-0.6, 0.6]:
 				_prism(top, Vector3(x, 0.0, -0.25), 0.55, v, [Vector2(-0.3, 0.0), Vector2(-0.05, 1.0), Vector2(0.06, 1.0), Vector2(-0.16, 0.0)])
 				_cyl(top, Vector3(x * 0.72, 0.42, 0.15), 0.24, 0.2, d, Vector3(0, 0, 90), "metal", 14)
-				_cyl(top, Vector3(x * 1.45, 0.38, 0.0), 0.16, 0.05, Color("#d81818"), Vector3(90, 0, 0), "paint", 5)
+				top.append(["star", Vector3(x * 1.45, 0.38, -0.04), Vector3(0.18, 0, 0), Color("#c01c14"), Vector3(0, 180.0, 0), "default"])
 			_box(top, Vector3(0, 0.25, 0.2), Vector3(0.55, 0.4, 0.9), d, Vector3.ZERO, "metal")
 			_rod(top, Vector3(0, 0.1, 0.65), Vector3(0, -0.15, 1.05), 0.05, d)
 			_box(top, Vector3(0, -0.12, 1.1), Vector3(0.45, 0.08, 0.35), Color("#4a3420"), Vector3.ZERO, "leather")
@@ -279,6 +287,17 @@ static func _leg(hip: Vector3, knee: Vector3, ankle: Vector3, thick: float, shel
 	_loft(p, Vector3.ZERO, shell, [[knee, thick * 0.6], [knee.lerp(ankle, 0.35), thick], [ankle, thick * 0.5]], 10)
 	_ball(p, ankle, thick * 0.75, thick * 0.75, joint, "metal")
 	var sole := Vector3(ankle.x, -2.45, ankle.z)
+	if thick > 0.2:
+		var thigh := knee * 0.5
+		var shin := knee.lerp(ankle, 0.5)
+		var front := Vector3(0, 0, -thick * 1.05)
+		_box(p, thigh + front, Vector3(thick * 1.7, knee.length() * 0.55, 0.09), shell.darkened(0.16), Vector3(rad_to_deg(atan2(knee.z, knee.y)), 0, 0))
+		_box(p, shin + front, Vector3(thick * 1.5, (ankle - knee).length() * 0.6, 0.09), shell.lightened(0.07), Vector3(rad_to_deg(atan2((ankle - knee).z, (ankle - knee).y)) + 180.0, 0, 0))
+		for side in [-1.0, 1.0]:
+			_cyl(p, knee + Vector3(side * thick * 1.05, 0, 0), thick * 0.62, 0.1, shell.darkened(0.25), Vector3(0, 0, 90), "metal", 12)
+			for k in 5:
+				var a := TAU * k / 5.0
+				_ball(p, knee + Vector3(side * thick * 1.14, sin(a) * thick * 0.42, cos(a) * thick * 0.42), 0.035, 0.035, shell.lightened(0.15), "metal")
 	match foot:
 		"claw":
 			for toe in [-0.25, 0.0, 0.25]:
@@ -309,7 +328,7 @@ static func _walker(look: String, c: Dictionary, out: Dictionary) -> void:
 		"rok":
 			# slab-armoured cab, missile boxes and an obsidian engine
 			_prism(top, Vector3.ZERO, 2.3, v, [Vector2(-1.45, 0.0), Vector2(-0.8, 1.1), Vector2(1.1, 1.1), Vector2(1.3, -0.2), Vector2(-0.8, -0.35)])
-			_box(top, Vector3(0, 0.6, -1.18), Vector3(1.3, 0.2, 0.12), g, Vector3(-32, 0, 0), "glow")
+			_slit(top, Vector3(0, 0.6, -1.2), 1.1, v, g)
 			for x in [-1.5, 1.5]:
 				_box(top, Vector3(x, 0.75, 0.2), Vector3(0.7, 0.75, 1.3), v.darkened(0.12))
 				for k in 4:
@@ -362,13 +381,13 @@ static func _walker(look: String, c: Dictionary, out: Dictionary) -> void:
 			for z in [-0.75, 0.0, 0.75]:
 				_loft(top, Vector3(0, 0.3, 0), d, [[Vector3(0, 0, z - 0.06), 1.1], [Vector3(0, 0, z + 0.06), 1.1]], 16, "metal")
 			_prism(top, Vector3(0, 0.85, -1.05), 0.55, a.darkened(0.15), [Vector2(-0.75, 0.2), Vector2(-0.3, 0.95), Vector2(0.15, 0.9), Vector2(0.35, 0.0), Vector2(-0.15, 0.0)])
-			_box(top, Vector3(0, 0.45, -1.3), Vector3(0.9, 0.22, 0.12), g, Vector3.ZERO, "glow")
+			_slit(top, Vector3(0, 0.45, -1.3), 0.8, v, g)
 			for x in [-0.5, 0.5]:
 				_cyl(top, Vector3(x, 1.55, 0.75), 0.17, 1.0, d, Vector3.ZERO, "metal")
 				_cyl(top, Vector3(x, 2.05, 0.75), 0.22, 0.12, a, Vector3.ZERO, "metal")
 			for x in [-1.45, 1.45]:
 				_cyl(top, Vector3(x, 0.25, 0), 0.5, 0.5, v.darkened(0.1), Vector3(0, 0, 90))
-				_cyl(top, Vector3(x * 1.19, 0.25, 0), 0.28, 0.05, Color("#d81818"), Vector3(0, 0, 90), "paint", 5)
+				top.append(["star", Vector3(x * 1.23, 0.25, 0), Vector3(0.3, 0, 0), Color("#c01c14"), Vector3(0, x / 1.45 * 90.0, 0), "default"])
 				_gun(barrel, x, -0.3, 0.18, 2.4, d, d)
 			biped.call(1.1, Vector3(0, -1.15, 0.55), 0.25, v, "pad")
 
@@ -451,13 +470,26 @@ static func _hover(look: String, c: Dictionary, out: Dictionary) -> void:
 			_box(hull, Vector3(0, 1.55, -0.9), Vector3(1.4, 0.45, 0.9), v.lightened(0.06))
 			_box(hull, Vector3(0, 1.62, -1.37), Vector3(1.0, 0.18, 0.06), Color("#90b8d8"), Vector3.ZERO, "metal")
 			for x in [-0.8, 0.8]:
-				for i in 12:
-					var ang := TAU * i / 12.0
-					var next := TAU * (i + 1) / 12.0
-					_rod(hull, Vector3(x + cos(ang) * 0.68, 1.85 + sin(ang) * 0.68, 2.1), Vector3(x + cos(next) * 0.68, 1.85 + sin(next) * 0.68, 2.1), 0.1, d)
-				for blade in 4:
-					_box(hull, Vector3(x, 1.85, 2.12), Vector3(1.2, 0.14, 0.04), a.darkened(0.2), Vector3(0, 0, blade * 45), "metal")
-				_cyl(hull, Vector3(x * 1.58, 1.0, 0), 0.26, 0.05, Color("#d81818"), Vector3(0, 0, 90), "paint", 5)
+				for i in 20:
+					var ang := TAU * i / 20.0
+					var next := TAU * (i + 1) / 20.0
+					for z in [1.95, 2.25]:
+						_rod(hull, Vector3(x + cos(ang) * 0.7, 1.85 + sin(ang) * 0.7, z), Vector3(x + cos(next) * 0.7, 1.85 + sin(next) * 0.7, z), 0.06, v.darkened(0.2))
+					_box(hull, Vector3(x + cos(ang) * 0.72, 1.85 + sin(ang) * 0.72, 2.1), Vector3(0.23, 0.05, 0.36), v.darkened(0.05), Vector3(0, 0, rad_to_deg(ang) + 90.0))
+				for blade in 9:
+					var ang := TAU * blade / 9.0
+					_box(hull, Vector3(x + cos(ang) * 0.34, 1.85 + sin(ang) * 0.34, 2.1), Vector3(0.62, 0.15, 0.025), Color("#48484c"), Vector3(22, 0, rad_to_deg(ang)), "metal")
+				_cyl(hull, Vector3(x, 1.85, 2.1), 0.14, 0.34, d, Vector3(90, 0, 0), "metal", 12)
+				_cone(hull, Vector3(x, 1.85, 2.38), 0.13, 0.24, d, Vector3(90, 0, 0), "metal", 12)
+				for k in 4:
+					var ang := PI * 0.25 + PI * 0.5 * k
+					_rod(hull, Vector3(x, 1.85, 1.94), Vector3(x + cos(ang) * 0.68, 1.85 + sin(ang) * 0.68, 1.94), 0.025, d)
+				_box(hull, Vector3(x, 1.2, 2.1), Vector3(0.3, 0.35, 0.4), v.darkened(0.15))
+				# star and unit number on a plate along each flank
+				var out_: float = signf(x)
+				_box(hull, Vector3(out_ * 1.3, 0.98, 0.0), Vector3(0.06, 0.48, 1.6), v.darkened(0.14))
+				hull.append(["star", Vector3(out_ * 1.34, 0.99, -0.45), Vector3(0.2, 0, 0), Color("#c01c14"), Vector3(0, out_ * 90.0, 0), "default"])
+				_number(hull, Vector3(out_ * 1.342, 0.98, 0.3), out_ * 90.0, "048", 0.28, Color("#d8d4c4"))
 			_ball(top, Vector3(0, 0.15, 0.2), 0.55, 0.38, v.darkened(0.08))
 			_gun(barrel, 0.0, 0.1, 0.12, 2.2, d, d)
 
@@ -483,7 +515,7 @@ static func _saucer(look: String, c: Dictionary, out: Dictionary) -> void:
 			var ang := TAU * i / count
 			_ball(rotor, Vector3(cos(ang) * radius, y, sin(ang) * radius), size, size, g, "glow")
 	var dome := func(y: float, r: float, ry: float, color: Color) -> void:
-		_ball(rotor, Vector3(0, y, 0), r, ry, color, "metal")
+		_canopy(rotor, Vector3(0, y, 0), r, ry, v, color)
 	_gun(barrel, 0.0, -0.1, 0.12, 3.2, d, a)
 	match look:
 		"rok":
@@ -549,25 +581,126 @@ static func _saucer(look: String, c: Dictionary, out: Dictionary) -> void:
 ## Running gear shared by the tracked designs.
 static func _tracks(hull: Array, v: Color, half_width: float, skirt: bool) -> void:
 	var d := v.darkened(0.45)
-	var track := Color("#262422")
+	var steel := Color("#35322e")
+	var worn := Color("#5c554a")
+	var rubber := Color("#1a1816")
+	# the path of the track seen from the side, as (z, y)
+	var path: Array = []
+	for k in 17:
+		path.append(Vector2(-2.6 + k * 0.325, 0.08))
+	for k in 7:
+		var a := -PI * 0.5 + PI * k / 6.0
+		path.append(Vector2(2.72 + cos(a) * 0.46, 0.56 + sin(a) * 0.48))
+	for k in 17:
+		# the upper run sags a little between its rollers
+		path.append(Vector2(2.6 - k * 0.325, 1.04 - 0.035 * absf(sin(k * PI / 4.0))))
+	for k in 7:
+		var a := PI * 0.5 + PI * k / 6.0
+		path.append(Vector2(-2.72 + cos(a) * 0.46, 0.56 + sin(a) * 0.48))
 	for x in [-half_width, half_width]:
-		for i in 17:
-			var tz := -2.7 + i * 0.3375
-			hull.append(["box", Vector3(x, 0.1, tz), Vector3(0.82, 0.12, 0.3), track, Vector3.ZERO, "metal"])
-			hull.append(["box", Vector3(x, 1.0, tz), Vector3(0.82, 0.1, 0.3), track, Vector3.ZERO, "metal"])
+		var out: float = signf(x)
+		for k in path.size():
+			var from: Vector2 = path[k]
+			var to: Vector2 = path[(k + 1) % path.size()]
+			var run := to - from
+			var length := run.length()
+			if length < 0.05:
+				continue
+			var mid := (from + to) * 0.5
+			var tilt := Vector3(rad_to_deg(atan2(-run.y, run.x)), 0, 0)
+			var away := Vector2(run.y, -run.x).normalized()
+			_box(hull, Vector3(x, mid.y, mid.x), Vector3(0.8, 0.07, length + 0.02), steel, tilt, "metal")
+			# a raised grouser on each shoe, and a guide horn inside
+			var rib := mid + away * 0.055
+			_box(hull, Vector3(x, rib.y, rib.x), Vector3(0.84, 0.05, 0.11), worn, tilt, "metal")
+			var horn := mid - away * 0.07
+			_box(hull, Vector3(x, horn.y, horn.x), Vector3(0.08, 0.1, 0.09), steel, tilt, "metal")
 		for end in [-1.0, 1.0]:
-			for k in 5:
-				var ang := deg_to_rad(-72.0 + k * 36.0)
-				hull.append(["box", Vector3(x, 0.55 + sin(ang) * 0.45, end * (2.72 + cos(ang) * 0.42)), Vector3(0.82, 0.3, 0.12), track, Vector3(-end * rad_to_deg(ang), 0, 0), "metal"])
-			hull.append(["cyl", Vector3(x, 0.55, end * 2.72), Vector3(0.4, 0.7, 10), d.lightened(0.05), Vector3(0, 0, 90), "metal"])
+			var at := Vector3(x, 0.56, end * 2.72)
+			_cyl(hull, at, 0.36, 0.42, v.darkened(0.2), Vector3(0, 0, 90), "metal", 14)
+			_cyl(hull, at + Vector3(out * 0.23, 0, 0), 0.13, 0.08, d, Vector3(0, 0, 90), "metal", 10)
+			for k in 10:
+				var a := TAU * k / 10.0
+				if end > 0.0:
+					# drive sprocket teeth at the rear
+					_box(hull, at + Vector3(out * 0.2, sin(a) * 0.4, cos(a) * 0.4), Vector3(0.07, 0.1, 0.1), worn, Vector3(-rad_to_deg(a), 0, 0), "metal")
+				else:
+					_box(hull, at + Vector3(out * 0.22, sin(a) * 0.24, cos(a) * 0.24), Vector3(0.03, 0.09, 0.09), rubber, Vector3(-rad_to_deg(a), 0, 0), "metal")
 		for i in 5:
-			# rubber tyre, dished hub and cap
-			hull.append(["cyl", Vector3(x, 0.45, -2.0 + i), Vector3(0.43, 0.6, 12), Color("#1a1816"), Vector3(0, 0, 90), "leather"])
-			hull.append(["cyl", Vector3(x, 0.45, -2.0 + i), Vector3(0.3, 0.74, 10), v.darkened(0.12), Vector3(0, 0, 90), "paint"])
-			hull.append(["cyl", Vector3(x * 1.22, 0.45, -2.0 + i), Vector3(0.11, 0.1, 8), d, Vector3(0, 0, 90), "metal"])
+			var at := Vector3(x, 0.47, -1.96 + i * 0.98)
+			_cyl(hull, at, 0.43, 0.44, rubber, Vector3(0, 0, 90), "leather", 18)
+			_cyl(hull, at + Vector3(out * 0.23, 0, 0), 0.33, 0.05, v.darkened(0.1), Vector3(0, 0, 90), "paint", 16)
+			_cyl(hull, at + Vector3(out * 0.27, 0, 0), 0.12, 0.08, v.darkened(0.25), Vector3(0, 0, 90), "metal", 10)
+			_ball(hull, at + Vector3(out * 0.31, 0, 0), 0.06, 0.06, d, "metal")
+			for k in 6:
+				var a := TAU * k / 6.0
+				_box(hull, at + Vector3(out * 0.265, sin(a) * 0.23, cos(a) * 0.23), Vector3(0.02, 0.07, 0.07), d, Vector3(-rad_to_deg(a), 0, 0), "metal")
+		for z in [-1.3, 0.0, 1.3]:
+			_cyl(hull, Vector3(x, 0.9, z), 0.12, 0.34, rubber, Vector3(0, 0, 90), "leather", 10)
+		# mudguard over the whole run, with a flap at each end
+		_box(hull, Vector3(x, 1.19, 0), Vector3(0.9, 0.06, 5.7), v.darkened(0.15))
+		for end in [-1.0, 1.0]:
+			_box(hull, Vector3(x, 1.08, end * 3.02), Vector3(0.9, 0.05, 0.45), v.darkened(0.22), Vector3(end * 32, 0, 0))
 		if skirt:
 			for i in 4:
-				hull.append(["box", Vector3(x * 1.25, 0.82, -2.1 + i * 1.4), Vector3(0.08, 0.6, 1.3), v.darkened(0.08)])
+				var z := -2.1 + i * 1.4
+				_box(hull, Vector3(x * 1.26, 0.86, z), Vector3(0.07, 0.56, 1.33), v.darkened(0.08))
+				for b in [-0.5, 0.5]:
+					_ball(hull, Vector3(x * 1.29, 1.04, z + b), 0.04, 0.04, d, "metal")
+
+## A headlamp: a dark steel bowl behind a pale glass lens (not a light source).
+static func _lamp(list: Array, at: Vector3, r: float, body: Color) -> void:
+	_cyl(list, at + Vector3(0, 0, 0.07), r * 1.15, 0.16, body.darkened(0.35), Vector3(90, 0, 0), "metal", 12)
+	_cyl(list, at + Vector3(0, 0, -0.02), r * 0.85, 0.03, Color("#a8b4a8"), Vector3(90, 0, 0), "metal", 12)
+	_rod(list, at + Vector3(-r * 1.3, -r * 1.2, -0.06), at + Vector3(-r * 1.3, r * 1.3, -0.06), 0.018, body.darkened(0.45))
+	_rod(list, at + Vector3(r * 1.3, -r * 1.2, -0.06), at + Vector3(r * 1.3, r * 1.3, -0.06), 0.018, body.darkened(0.45))
+	_rod(list, at + Vector3(-r * 1.3, r * 1.3, -0.06), at + Vector3(r * 1.3, r * 1.3, -0.06), 0.018, body.darkened(0.45))
+
+## A vision block: an armoured frame round a narrow strip of dim glass.
+static func _slit(list: Array, at: Vector3, width: float, body: Color, glow: Color) -> void:
+	_box(list, at, Vector3(width + 0.16, 0.2, 0.08), body.darkened(0.3), Vector3.ZERO, "metal")
+	_box(list, at + Vector3(0, 0, -0.045), Vector3(width, 0.07, 0.02), Color("#14181c").lerp(glow, 0.3), Vector3.ZERO, "metal")
+	_box(list, at + Vector3(0, 0.13, -0.05), Vector3(width + 0.24, 0.05, 0.16), body.darkened(0.15), Vector3.ZERO, "metal")
+
+## A glazed cupola: dark glass held by metal ribs.
+static func _canopy(list: Array, at: Vector3, r: float, ry: float, body: Color, tint: Color) -> void:
+	_ball(list, at, r, ry, Color("#1c3038").lerp(tint, 0.22), "metal")
+	for m in 6:
+		var turn := Basis(Vector3.UP, TAU * m / 6.0)
+		for k in 6:
+			var a := PI * 0.5 * k / 6.0
+			var b := PI * 0.5 * (k + 1) / 6.0
+			_rod(list, at + turn * Vector3(cos(a) * r, sin(a) * ry, 0) * 1.015, at + turn * Vector3(cos(b) * r, sin(b) * ry, 0) * 1.015, 0.028, body.lightened(0.1))
+	_cyl(list, at + Vector3(0, ry, 0), r * 0.14, 0.08, body.lightened(0.1), Vector3.ZERO, "metal", 10)
+	_cyl(list, at + Vector3(0, 0.03, 0), r * 1.04, 0.1, body.darkened(0.2), Vector3.ZERO, "metal", 24)
+
+## Tools, tow cable, exhausts and smoke dischargers for the tanks of both armies.
+static func _tank_fittings(v: Color, hull: Array, top: Array, barrel: Array) -> void:
+	var d := v.darkened(0.5)
+	var wood := Color("#7c5830")
+	var steel := Color("#2c2a28")
+	# shovel and axe strapped along the left guard
+	_rod(hull, Vector3(-1.62, 1.3, -2.3), Vector3(-1.62, 1.3, -0.9), 0.035, wood, "wood")
+	_box(hull, Vector3(-1.62, 1.3, -2.45), Vector3(0.22, 0.04, 0.3), steel, Vector3.ZERO, "metal")
+	_rod(hull, Vector3(-1.86, 1.28, -0.4), Vector3(-1.86, 1.28, 0.6), 0.032, wood, "wood")
+	_box(hull, Vector3(-1.86, 1.28, 0.66), Vector3(0.24, 0.05, 0.14), steel, Vector3.ZERO, "metal")
+	# tow cable looped over the glacis, with eyes and shackles
+	_hose(hull, Vector3(-1.05, 1.25, -2.9), Vector3(1.05, 1.25, -2.9), 0.28, 0.04, steel)
+	for x in [-1.05, 1.05]:
+		_cyl(hull, Vector3(x, 1.22, -2.95), 0.09, 0.09, d, Vector3(0, 0, 90), "metal", 8)
+		_box(hull, Vector3(x * 0.8, 0.72, -3.28), Vector3(0.14, 0.2, 0.16), d, Vector3.ZERO, "metal")
+		# exhaust pipes at the stern
+		_cyl(hull, Vector3(x * 1.25, 1.02, 3.18), 0.13, 0.5, Color("#4c3428"), Vector3(70, 0, 0), "metal", 10)
+		_cyl(hull, Vector3(x * 1.25, 0.94, 3.42), 0.09, 0.06, Color("#100c0a"), Vector3(70, 0, 0), "metal", 10)
+		# three smoke dischargers on each cheek of the turret
+		for k in 3:
+			_cyl(top, Vector3(x * (0.82 + k * 0.13), 0.62 - k * 0.04, -0.85 + k * 0.08), 0.06, 0.28, d, Vector3(65, 0, -x * 18), "metal", 8)
+	# fume extractor, muzzle brake and mantlet on the main gun
+	_cyl(barrel, Vector3(0, 0, -2.05), 0.25, 0.55, v.darkened(0.1), Vector3(90, 0, 0), "paint", 14)
+	_cyl(barrel, Vector3(0, 0, -3.28), 0.27, 0.12, d, Vector3(90, 0, 0), "metal", 12)
+	_cyl(barrel, Vector3(0, 0, -3.5), 0.27, 0.12, d, Vector3(90, 0, 0), "metal", 12)
+	_cyl(barrel, Vector3(0, 0, -3.57), 0.11, 0.04, Color("#08080a"), Vector3(90, 0, 0), "metal", 10)
+	_box(barrel, Vector3(0, 0, -0.18), Vector3(0.72, 0.56, 0.3), v.darkened(0.08))
 
 static func _prism(list: Array, at: Vector3, width: float, color: Color, profile: Array, surface := "paint") -> void:
 	list.append(["prism", at, Vector3(width, 0, 0), color, Vector3.ZERO, surface, profile])
@@ -665,8 +798,5 @@ static func _build_tank(look: String, c: Dictionary, hull: Array, top: Array, ba
 			gun.call(0.18, 3.2, d)
 			barrel.append(["cyl", Vector3(0, 0, -3.1), Vector3(0.27, 0.4, 8), d, Vector3(90, 0, 0), "metal"])
 	for x in [-1.25, 1.25]:
-		hull.append(["ball", Vector3(x, 1.3, -2.75), Vector3(0.14, 0.14, 0), lamp, Vector3.ZERO, "glow"])
-		for bar in [-0.18, 0.18]:
-			_rod(hull, Vector3(x + bar, 1.2, -2.72), Vector3(x + bar, 1.5, -2.95), 0.025, d)
-		_rod(hull, Vector3(x - 0.18, 1.5, -2.95), Vector3(x + 0.18, 1.5, -2.95), 0.025, d)
+		_lamp(hull, Vector3(x, 1.36, -2.82), 0.11, v)
 	return 1.6
