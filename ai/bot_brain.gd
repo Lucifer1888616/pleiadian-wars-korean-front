@@ -97,7 +97,10 @@ func think(dt: float) -> void:
 		strafe = -strafe
 	if u.vehicle == null:
 		_infantry_choices()
-		_cover_choices()
+		if game.mode != null and game.mode.kind.begins_with("ctf"):
+			cover = Vector3.INF   # nobody hides while there is a flag to run
+		else:
+			_cover_choices()
 	var leader := game.squad_leader(u.team, squad)
 	var led: bool = leader != null and leader != u and leader.brain.post != null and leader.vehicle == null and u.vehicle == null
 	if led:
@@ -110,6 +113,12 @@ func think(dt: float) -> void:
 	elif led and u.global_position.distance_to(leader.global_position) > 9.0:
 		# close up on the squad before going on
 		dest = leader.global_position + Basis(Vector3.UP, leader.rotation.y) * FORMATION[place]
+	if game.mode:
+		var aim_at: Variant = game.mode.objective_for(u)
+		if aim_at != null:
+			dest = aim_at
+		if game.mode.kind.begins_with("ctf"):
+			goal_vehicle = null   # flags go on foot; bots leave the vehicles
 	if goal_vehicle:
 		dest = goal_vehicle.global_position
 	elif repair_target:
@@ -318,7 +327,11 @@ func act(delta: float) -> void:
 			u.fire = shooting
 			if shooting and target is Soldier:
 				target.suppression = minf(target.suppression + delta * 0.5, 1.0)
-			if cover != Vector3.INF:
+			var flag_run: bool = game.mode != null and game.mode.kind.begins_with("ctf")
+			if flag_run and (game.mode.carried_by(u) != null or dist > 14.0):
+				# the flag matters more than the firefight: shoot on the move
+				u.sprint = game.mode.carried_by(u) != null
+			elif cover != Vector3.INF:
 				if in_cover:
 					# down between bursts, up to shoot
 					move = Vector3.ZERO

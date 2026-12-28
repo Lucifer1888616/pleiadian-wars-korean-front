@@ -8,7 +8,7 @@ var vehicles := {}
 var maps := {}
 var lore := {}
 var errors: PackedStringArray = []
-var settings := {"sensitivity": 1.0, "volume": 0.8, "music": 0.5, "invert_y": false, "style": "ps2", "pace": "tactical"}
+var settings := {"sensitivity": 1.0, "volume": 0.8, "music": 0.5, "invert_y": false, "style": "retro", "pace": "tactical"}
 
 func _ready() -> void:
 	load_all()
@@ -17,18 +17,24 @@ func _ready() -> void:
 	if cfg.load("user://settings.cfg") == OK:
 		for k in settings:
 			settings[k] = cfg.get_value("settings", k, settings[k])
-		# the abstract looks were removed
-		if settings.style not in ["ps2", "enhanced"]:
-			settings.style = "ps2"
+		# the retro look is the new default; older saves are moved to it once
+		if not cfg.has_section_key("settings", "look_4"):
+			settings.style = "retro"
 
 ## Per-vertex light, painted textures, 448-line picture.
 func ps2() -> bool:
-	return settings.style == "ps2"
+	return settings.style != "enhanced"
+
+## The default: flat sprite soldiers, a chunky low-resolution picture and a
+## classic first-person status bar. It keeps the PS2 lighting underneath.
+func retro() -> bool:
+	return settings.style == "retro"
 
 func save_settings() -> void:
 	var cfg := ConfigFile.new()
 	for k in settings:
 		cfg.set_value("settings", k, settings[k])
+	cfg.set_value("settings", "look_4", true)
 	cfg.save("user://settings.cfg")
 
 func read_json(path: String) -> Variant:

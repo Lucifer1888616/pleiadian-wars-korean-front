@@ -108,6 +108,9 @@ func is_empty() -> bool:
 func enter(u: Soldier) -> bool:
 	if not alive or not u.alive or u.vehicle or u.is_hero or (u.team != team and not is_empty()):
 		return false
+	# a flag cannot be driven away
+	if u.game.mode and u.game.mode.carried_by(u) != null:
+		return false
 	var i := occupants.find(null)
 	if i < 0:
 		return false

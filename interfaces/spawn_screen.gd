@@ -44,7 +44,13 @@ func refresh() -> void:
 	var f: Dictionary = DB.factions[u.faction_id]
 	Ui.label(f.name, _classes, 20, Color("#d8b05a"))
 	var selected: Button = null
-	for i in f.classes.size():
+	var assault := game.mode_name() == "assault"
+	var forced: Variant = game.mode.class_for(u.team) if game.mode else null
+	if assault and hero == "":
+		hero = game.heroes_for(u.team)[0]
+	if forced != null:
+		Ui.label("You hunt as a %s" % forced.name, _classes, 16)
+	for i in (0 if assault or forced != null else f.classes.size()):
 		var c: Dictionary = f.classes[i]
 		var locked: bool = not game.class_unlocked(u, c)
 		var text: String = c.name + ("  (score %d)" % c.unlock_score if locked else "")
@@ -53,10 +59,11 @@ func refresh() -> void:
 		b.disabled = locked
 		if on:
 			selected = b
-	Ui.label("Heroes", _classes, 14, Color("#d8b05a"))
+	if forced == null:
+		Ui.label("Heroes", _classes, 14, Color("#d8b05a"))
 	if hero != "" and not game.hero_ready(u, hero):
 		hero = ""
-	for id in game.heroes_for(u.team):
+	for id in (game.heroes_for(u.team) if forced == null else []):
 		var h: Dictionary = DB.heroes[id]
 		var ready := game.hero_ready(u, id)
 		var note := "" if ready else ("  (score %d)" % h.unlock_score if u.score < int(h.unlock_score) else "  (unavailable)")
@@ -65,7 +72,7 @@ func refresh() -> void:
 		b.tooltip_text = h.title
 		if hero == id:
 			selected = b
-	var chosen: Dictionary = DB.heroes[hero] if hero != "" else f.classes[class_index]
+	var chosen: Dictionary = forced if forced != null else (DB.heroes[hero] if hero != "" else f.classes[class_index])
 	var names: Array = chosen.weapons.map(func(w): return DB.weapons[w].name)
 	Ui.label("%s\nHealth %d   Grenades %d" % [", ".join(names), chosen.health, chosen.grenades], _classes, 13)
 	if selected and visible:

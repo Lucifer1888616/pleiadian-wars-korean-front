@@ -10,7 +10,7 @@ var _query := PhysicsRayQueryParameters3D.new()
 
 func _ready() -> void:
 	var bolt := BoxMesh.new()
-	bolt.size = Vector3(0.045, 0.045, 1.0)
+	bolt.size = Vector3(0.11, 0.11, 0.55) if DB.retro() else Vector3(0.045, 0.045, 1.0)
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.vertex_color_use_as_albedo = true
@@ -35,7 +35,7 @@ func fire(owner: Soldier, from: Vector3, dir: Vector3, d: Dictionary, boost := 1
 	if owner.vehicle:
 		exclude.append(owner.vehicle.get_rid())
 	live.append({"pos": from, "vel": dir * float(d.speed), "owner": owner, "team": owner.team,
-		"damage": float(d.damage) * boost, "splash": float(d.get("splash", 0.0)), "life": float(d.get("life", 1.6)),
+		"damage": float(d.damage) * boost * (1.2 if owner.is_player and game.has_perk("hotloads") else 1.0), "splash": float(d.get("splash", 0.0)), "life": float(d.get("life", 1.6)),
 		"color": Color(d.get("color", "#ffd060")), "grenade": false, "exclude": exclude})
 
 func grenade(owner: Soldier, from: Vector3, vel: Vector3) -> void:

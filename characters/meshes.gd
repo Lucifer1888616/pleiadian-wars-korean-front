@@ -46,7 +46,8 @@ static func material(key := "default") -> StandardMaterial3D:
 		m.albedo_texture = load("res://assets/textures/%s.png" % albedo)
 		m.uv1_triplanar = true
 		m.uv1_scale = Vector3.ONE * float(s[2])
-		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		# sharp texels up close, in the manner of early software renderers
+		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS if DB.retro() else BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		if classic:
 			m.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
 			m.specular_mode = BaseMaterial3D.SPECULAR_DISABLED

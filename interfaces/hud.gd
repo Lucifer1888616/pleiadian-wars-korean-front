@@ -53,6 +53,9 @@ func _draw() -> void:
 	var w := size.x
 	var h := size.y
 	_tickets(w)
+	if game.mode:
+		_text(Vector2(w * 0.5, 96), game.mode.status(), 17, BRASS, true)
+		_flag_markers()
 	_posts_on_screen()
 	_radar(Vector2(110, 110), 92.0)
 	if game.director:
@@ -67,7 +70,10 @@ func _draw() -> void:
 		y += 24.0
 	var u := game.player
 	if u and u.alive:
-		_vitals(u, w, h)
+		if DB.retro():
+			_retro_vitals(u, w, h)
+		else:
+			_vitals(u, w, h)
 	if Input.is_action_pressed("scores") or (game.over and game.director == null):
 		_scoreboard(w, h)
 
@@ -105,7 +111,9 @@ func _tickets(w: float) -> void:
 		draw_rect(Rect2(x, 10, 100, 44), INK)
 		draw_rect(Rect2(x, 10, 100, 44), CommandPost.COLORS[t], false, 2.0)
 		_text(Vector2(x + 50, 30), DB.factions[game.config.factions[t]].short, 14, PAPER, true)
-		_text(Vector2(x + 50, 50), str(game.tickets[t]), 22, BRASS, true)
+		# flag matches count captures, not soldiers
+		var count: int = game.mode.score[t] if game.mode and game.mode.kind.begins_with("ctf") else game.tickets[t]
+		_text(Vector2(x + 50, 50), str(count), 22, BRASS, true)
 	for i in game.posts.size():
 		var p := game.posts[i]
 		var c := Vector2(w * 0.5 + (i - (game.posts.size() - 1) * 0.5) * 24.0, 70)
@@ -113,6 +121,16 @@ func _tickets(w: float) -> void:
 		draw_circle(c, 7, CommandPost.COLORS[p.owner_team])
 		if p.contested:
 			draw_arc(c, 11, 0, TAU, 16, Color.WHITE, 2.0)
+
+func _flag_markers() -> void:
+	for f in game.mode.flags:
+		var at: Vector3 = game.mode.flag_position(f) + Vector3(0, 3.4, 0)
+		if pc.camera.is_position_behind(at):
+			continue
+		var s := pc.camera.unproject_position(at).clamp(Vector2(20, 120), size - Vector2(20, 120))
+		var c: Color = CommandPost.COLORS[f.team] if f.team >= 0 else Color("#e8c848")
+		draw_colored_polygon(PackedVector2Array([s + Vector2(-8, -12), s + Vector2(10, -7), s + Vector2(-8, -2)]), c)
+		draw_line(s + Vector2(-8, -12), s + Vector2(-8, 6), PAPER, 2.0)
 
 func _posts_on_screen() -> void:
 	var cam := pc.camera
@@ -236,3 +254,105 @@ func _scoreboard(w: float, h: float) -> void:
 			y += 20
 			_text(Vector2(w * 0.5, y), a, 14, PAPER, true)
 		_text(Vector2(w * 0.5, r.end.y - 8), "Press Esc to return to the menu", 14, PAPER, true)
+
+# ------------------------------------------------------------- the retro screen
+
+const RED := Color("#d83018")
+const BAR := 92.0
+var _faces := {}
+
+## The weapon, drawn large and flat at the foot of the screen, bobbing with the
+## stride, kicking when fired and dipping to reload.
+func _weapon_view(u: Soldier, w: float, h: float) -> void:
+	var weapon := u.weapon()
+	var firing: bool = u.model.recoil > 0.45
+	# held in the cache: a texture let go before the frame is drawn shows white
+	var art := Sprites.sheet("weapon_%s_%d" % [weapon.id, 1 if firing else 0])
+	if art == null:
+		return
+	var scale := h / 230.0
+	var size := art.get_size() * scale
+	var speed := Vector2(u.velocity.x, u.velocity.z).length()
+	_stride += get_process_delta_time() * (3.0 + speed * 1.6) * (1.0 if speed > 0.5 else 0.0)
+	var bob := Vector2(sin(_stride) * 9.0, absf(cos(_stride)) * 7.0) * scale * 0.5 * clampf(speed / 3.0, 0.0, 1.0)
+	var drop: float = u.model.recoil * 5.0 * scale
+	if weapon.reload > 0.0:
+		drop += sin(clampf(1.0 - weapon.reload / float(weapon.def.reload), 0.0, 1.0) * PI) * 60.0 * scale
+	if weapon.def.type == "melee":
+		bob.x -= clampf(float(weapon.cd) / float(weapon.def.rate), 0.0, 1.0) * 120.0 * scale
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	draw_texture_rect(art, Rect2(Vector2((w - size.x) * 0.5, h - BAR - size.y + 6.0 * scale + drop) + bob, size), false)
+
+var _stride := 0.0
+
+func _panel(r: Rect2) -> void:
+	draw_rect(r, Color("#4c4640"))
+	draw_rect(Rect2(r.position, Vector2(r.size.x, 4)), Color("#7c746a"))
+	draw_rect(Rect2(r.position, Vector2(4, r.size.y)), Color("#7c746a"))
+	draw_rect(Rect2(r.position + Vector2(0, r.size.y - 4), Vector2(r.size.x, 4)), Color("#24201c"))
+	draw_rect(Rect2(r.position + Vector2(r.size.x - 4, 0), Vector2(4, r.size.y)), Color("#24201c"))
+
+func _figure_box(r: Rect2, value: String, label: String, colour := RED) -> void:
+	_panel(r)
+	_text(Vector2(r.get_center().x, r.position.y + 52), value, 44, colour, true)
+	_text(Vector2(r.get_center().x, r.end.y - 12), label, 13, PAPER, true)
+
+## The soldier's own face, taken from the sprite sheet; it reddens when hurt.
+func _face(u: Soldier, r: Rect2) -> void:
+	_panel(r)
+	var name: String = Sprites.sheet_name(u.class_data.name if u.is_hero else u.faction_id, "hero" if u.is_hero else str(u.class_data.id))
+	var sheet := Sprites.sheet(name)
+	if sheet == null:
+		return
+	var hurt := 1.0 - clampf(u.health / u.max_health, 0.0, 1.0)
+	var side := r.size.y - 12.0
+	draw_texture_rect_region(sheet, Rect2(r.get_center() - Vector2(side, side) * 0.5, Vector2(side, side)), Rect2(27, 12, 26, 26), Color(1.0, 1.0 - hurt * 0.7, 1.0 - hurt * 0.75))
+
+func _retro_vitals(u: Soldier, w: float, h: float) -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	if u.vehicle == null and pc.first_person:
+		_weapon_view(u, w, h)
+	var mid := Vector2(w, h) * 0.5
+	for d in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
+		draw_rect(Rect2(mid + d * 9.0 - Vector2(2, 2), Vector2(4, 4)), PAPER)
+	var top := h - BAR
+	_panel(Rect2(0, top, w, BAR))
+	var unit := w / 8.0
+	var weapon := u.weapon()
+	if u.vehicle:
+		var v := u.vehicle
+		_figure_box(Rect2(0, top, unit * 1.4, BAR), "%d" % ceili(v.health), "HULL")
+		_figure_box(Rect2(unit * 1.4, top, unit * 1.6, BAR), "%d%%" % ceili(u.health / u.max_health * 100.0), "HEALTH")
+	else:
+		var ammo := "--"
+		match weapon.def.type:
+			"ammo":
+				ammo = str(weapon.mag)
+			"heat":
+				ammo = "%d%%" % int((1.0 - weapon.heat) * 100.0)
+		var label := "AMMO  / %d" % weapon.reserve if weapon.def.type == "ammo" else ("OVERHEATED" if weapon.overheated else ("CHARGE" if weapon.def.type == "heat" else "BLADE"))
+		_figure_box(Rect2(0, top, unit * 1.4, BAR), ammo, label)
+		_figure_box(Rect2(unit * 1.4, top, unit * 1.6, BAR), "%d%%" % ceili(u.health / u.max_health * 100.0), "HEALTH")
+	# the arms carried
+	var arms := Rect2(unit * 3.0, top, unit * 1.1, BAR)
+	_panel(arms)
+	for i in u.weapons.size():
+		_text(Vector2(arms.position.x + 14, top + 28 + i * 20), "%d %s" % [i + 1, u.weapons[i].def.name], 13, Color("#f8d040") if i == u.weapon_index else Color("#8c847c"))
+	_text(Vector2(arms.get_center().x, h - 12), "ARMS", 13, PAPER, true)
+	_face(u, Rect2(unit * 4.1, top, unit * 0.9, BAR))
+	_figure_box(Rect2(unit * 5.0, top, unit * 1.0, BAR), str(u.grenades), "GRENADES", Color("#d8a020"))
+	_figure_box(Rect2(unit * 6.0, top, unit * 1.0, BAR), str(u.score), "SCORE", Color("#d8a020"))
+	_figure_box(Rect2(unit * 7.0, top, unit, BAR), str(game.tickets[u.team]) if game.tickets[u.team] < 9000 else "--", "REINFORCE", Color("#d8a020"))
+	_text(Vector2(12, top - 30), u.class_data.name + ("   HERO %s" % ("" if u.hero_time > 999.0 else "%ds" % int(u.hero_time)) if u.is_hero else ""), 16, BRASS)
+	var squad := game.followers().size()
+	_text(Vector2(12, top - 10), "[T] squad following: %d" % squad if squad else "[T] order squad · [F] swap · [Q] ability · [V] view", 12, BRASS if squad else PAPER)
+	var near := pc.nearby_vehicle()
+	if near:
+		_text(mid + Vector2(0, 70), "[E] Enter %s" % near.title, 18, PAPER, true)
+	if game.hero_available(u) and not u.is_hero and game.mode_name() == "conquest":
+		_text(Vector2(w * 0.5, top - 56), "HERO AVAILABLE — press [H] at a friendly command post", 17, BRASS, true)
+	for p in game.posts:
+		if u.global_position.distance_to(p.global_position) < CommandPost.RADIUS and not p.locked:
+			_text(Vector2(w * 0.5, top - 24), p.post_name + ("  — CONTESTED" if p.contested else ""), 16, PAPER, true)
+			var t := p.owner_team if p.owner_team >= 0 else p.claimant
+			_bar(Rect2(w * 0.5 - 110, top - 16, 220, 12), p.meter, CommandPost.COLORS[t])

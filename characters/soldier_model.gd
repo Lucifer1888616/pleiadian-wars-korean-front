@@ -34,6 +34,12 @@ var recoil := 0.0
 var reload := -1.0
 ## True while fighting; otherwise the weapon is carried low across the body.
 var aiming := true
+## False keeps the full 3D figure even in the retro look (statues).
+var flat := true
+var _flat: Sprite3D
+var _row := 0
+var _dead := false
+var _squat := 0.0
 var _raise := 1.0
 
 ## Variants: 0 recruit, 1 veteran, 2 woman, 3 scarred trooper (see Meshes.VARIANTS).
@@ -51,6 +57,11 @@ func setup(key: String, colors: Dictionary, helmet: String, class_id: String, lo
 			skeleton.set_bone_parent(i, parent)
 		skeleton.set_bone_rest(i, Transform3D(Basis.IDENTITY, rel))
 		skeleton.set_bone_pose_position(i, rel)
+	if flat and DB.retro():
+		var sheet := Sprites.sheet(Sprites.sheet_name(key, class_id))
+		if sheet:
+			_setup_flat(sheet)
+			return
 	var id := "%s/%s/%s/%s" % [key, class_id, look, DB.settings.style]
 	if not _cache.has(id):
 		_cache[id] = [_build(colors, helmet, class_id, look, 1.0), _build(colors, helmet, class_id, look, 0.45)]
@@ -76,8 +87,38 @@ func setup(key: String, colors: Dictionary, helmet: String, class_id: String, lo
 	add_child(gun)
 	animate(0.0, Vector3.ZERO, 0.0, false, -1.0, false)
 
+## The retro look: one billboard sprite in place of the skinned figure.
+func _setup_flat(sheet: Texture2D) -> void:
+	_flat = Sprite3D.new()
+	_flat.texture = sheet
+	_flat.hframes = Sprites.COLUMNS
+	_flat.vframes = Sprites.Row.size()
+	_flat.pixel_size = Sprites.PIXEL
+	_flat.offset = Vector2(0, Sprites.GROUND - Sprites.CELL.y * 0.5)
+	_flat.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+	_flat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	_flat.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	_flat.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_flat)
+	_blob = Effects.blob(1.0)
+	add_child(_blob)
+	gun.visible = false
+	add_child(gun)
+
+## The column follows where the camera is; the row was set by `animate`.
+func _process(_delta: float) -> void:
+	if _flat == null or not is_visible_in_tree():
+		return
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var seen := global_basis.orthonormalized().inverse() * (cam.global_position - global_position)
+	_flat.frame_coords = Vector2i(Sprites.column(seen), Sprites.Row.DEAD if _dead else _row)
+
 ## Builds and caches the meshes for a look ahead of time.
 static func prepare(key: String, colors: Dictionary, helmet: String, class_id: String, look: String) -> void:
+	if DB.retro() and Sprites.sheet(Sprites.sheet_name(key, class_id)):
+		return
 	var id := "%s/%s/%s/%s" % [key, class_id, look, DB.settings.style]
 	if not _cache.has(id):
 		_cache[id] = [_build(colors, helmet, class_id, look, 1.0), _build(colors, helmet, class_id, look, 0.45)]
@@ -101,6 +142,18 @@ func footfalls() -> int:
 ## melee stroke and is negative otherwise.
 func animate(delta: float, local_velocity: Vector3, pitch: float, crouching: bool, swing: float, melee: bool) -> void:
 	var speed := Vector2(local_velocity.x, local_velocity.z).length()
+	if _flat:
+		recoil = move_toward(recoil, 0.0, delta * 7.0)
+		_phase += delta * (1.5 + speed * 1.9) * (1.0 if speed > 0.3 else 0.0)
+		if recoil > 0.35 or swing >= 0.0:
+			_row = Sprites.Row.FIRE
+		elif speed > 0.3:
+			_row = Sprites.Row.WALK1 + posmod(int(_phase / (PI * 0.5)), 4)
+		else:
+			_row = Sprites.Row.IDLE
+		_squat = move_toward(_squat, 1.0 if crouching else 0.0, delta * 5.0)
+		_flat.scale.y = 1.0 - 0.24 * _squat
+		return
 	var run := clampf(speed / 7.0, 0.0, 1.4)
 	var stride := clampf(speed / 3.0, 0.0, 1.0)
 	_phase += delta * (1.5 + speed * 1.9) * (1.0 if speed > 0.3 else 0.0)
@@ -245,6 +298,11 @@ func bless() -> void:
 
 ## Start falling from the current pose with a world-space velocity.
 func start_ragdoll(velocity: Vector3) -> void:
+	if _flat:
+		# a fallen sprite simply lies where it dropped
+		_dead = true
+		_flat.scale.y = 1.0
+		return
 	var xf := global_transform
 	var at := func(bone: int, offset := Vector3.ZERO) -> Vector3:
 		return xf * (skeleton.get_bone_global_pose(bone) * offset)
@@ -256,6 +314,7 @@ func start_ragdoll(velocity: Vector3) -> void:
 
 func stop_ragdoll() -> void:
 	ragdoll = null
+	_dead = false
 	if _blob:
 		_blob.position = Vector3(0, _blob.position.y, 0)
 

@@ -482,3 +482,15 @@ Collision and handling are unchanged. `tools/vehicles.tscn` renders them.
 - New maps: metropolis, abyss (Incheon), facility (shared by missions 19 and 21), chapel, hollow.
 - New scenery: Obsidian spires, violet pylons, growth vessels, consoles, a turning Black Cube.
 - The full test run now takes about 25 minutes, mostly playing the campaign through.
+
+## Entry 31 — 2026-12-28: retro first-person, more modes, the conquest run
+
+- Asked for a Doom-like 2D look that plays like Battlefront II (2005); chose retro first-person and a roguelite
+  run. All art is original: sprite sheets and weapon views rendered from our own models
+  (`tools/bake_sprites.tscn`, then `tools/finish_sprites.py`).
+- Sprite soldiers (8 angles; idle, walk, fire, fallen), 240-line palette picture, weapon view, status bar.
+  First person by default. Vehicles and scenery stay 3D.
+- New modes: Capture the Flag (two flags, one flag), Hero Assault, Hunt. Bots carry flags and go round the wings.
+  Computer-only flag matches score in roughly half of 400 s trials; a full match runs 15 minutes.
+- Conquest Run: six stages, two choices each, carried reinforcements, upgrades, final citadel.
+- Not built: space battles, online or LAN multiplayer.

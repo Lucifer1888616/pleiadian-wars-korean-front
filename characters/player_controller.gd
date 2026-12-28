@@ -13,6 +13,7 @@ var _viewmodel := Node3D.new()
 var _vm_gun: MeshInstance3D
 
 func _ready() -> void:
+	first_person = DB.retro()
 	camera.fov = 75.0
 	camera.far = 600.0
 	add_child(camera)
@@ -115,8 +116,9 @@ func _process(delta: float) -> void:
 	camera.h_offset = randf_range(-jolt, jolt)
 	camera.v_offset = randf_range(-jolt, jolt)
 	u.set_model_visible(u.vehicle == null and not fp)
-	_viewmodel.visible = fp
-	if fp:
+	# in the retro look the HUD draws the weapon as a flat sprite
+	_viewmodel.visible = fp and not DB.retro()
+	if fp and not DB.retro():
 		_vm_gun.mesh = u.held_mesh()
 		_pose_arms(u)
 		var w := u.weapon()

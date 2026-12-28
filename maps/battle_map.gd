@@ -371,6 +371,7 @@ func _broadleaf(at: Vector3) -> void:
 func _statue(at: Vector3, rot: float) -> void:
 	var d: Dictionary = DB.heroes.minhapi
 	var model := SoldierModel.new()
+	model.flat = false
 	add_child(model)
 	model.setup(d.name, d.colors, d.helmet, "hero", str(d.look), int(d.get("variant", 0)))
 	model.bless()
@@ -1095,6 +1096,7 @@ func _emerald(at: Vector3, rot: float) -> void:
 ## A stone or bronze figure made from a soldier model, set wholly in one material.
 func _figure(look: Dictionary, at: Vector3, yaw: float, scale_by: float, surface: Color, class_id: String, pose: String) -> SoldierModel:
 	var model := SoldierModel.new()
+	model.flat = false
 	add_child(model)
 	model.setup(str(look.key), look.colors, look.helmet, class_id, str(look.look), int(look.get("variant", 0)))
 	if pose == "raise":

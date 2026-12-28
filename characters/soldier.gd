@@ -93,6 +93,16 @@ func equip(data: Dictionary, hero := false) -> void:
 			"heat": 0.0, "overheated": false, "cd": 0.0, "reload": 0.0})
 	weapon_index = 0
 	grenades = int(data.grenades)
+	# upgrades won in a conquest run
+	if is_player:
+		if game.has_perk("armor"):
+			max_health *= 1.25
+			health = max_health
+		if game.has_perk("pouches"):
+			for w in weapons:
+				w.reserve = int(w.reserve * 1.5)
+		if game.has_perk("grenadier"):
+			grenades += 2
 	hero_time = float(data.get("duration", 0.0))
 	_ability_cd = 0.0
 	shield = 0.0
@@ -169,7 +179,7 @@ func _physics_process(delta: float) -> void:
 		return
 	if brain == null and not is_player:
 		return
-	var speed: float = float(class_data.speed) * float(game.pace.speed)
+	var speed: float = float(class_data.speed) * float(game.pace.speed) * (1.12 if is_player and game.has_perk("sprinter") else 1.0)
 	var moving := move.length() > 0.1
 	if crouch:
 		speed *= 0.45
@@ -205,6 +215,8 @@ func _physics_process(delta: float) -> void:
 	_body.position.y = 0.3 if _roll_time > 0.0 else 0.0
 
 func _tick_timers(delta: float) -> void:
+	if is_player and game.has_perk("medic"):
+		health = minf(health + delta * 3.0, max_health)
 	_ability_cd = maxf(_ability_cd - delta, 0.0)
 	alert = maxf(alert - delta, 0.0)
 	suppression = maxf(suppression - delta * 0.3, 0.0)

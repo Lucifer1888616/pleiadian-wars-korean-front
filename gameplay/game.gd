@@ -1,6 +1,6 @@
 class_name Game
 extends Node3D
-## One Conquest battle: rules, rosters, reinforcements, respawns and victory.
+## One battle: rules, rosters, reinforcements, respawns and victory.
 
 signal message(text: String)
 signal kill_feed(text: String)
@@ -8,7 +8,8 @@ signal match_over(winner: int)
 signal unit_fell(u: Soldier)
 
 var config := {"map": "kaesong", "factions": ["kpa", "rok"], "bots": 32, "difficulty": 1.0,
-	"tickets": 150, "heroes": true, "friendly_fire": false, "respawn": 6.0, "player_team": 0, "spectate": false, "mission": "", "pace": ""}
+	"tickets": 150, "heroes": true, "friendly_fire": false, "respawn": 6.0, "player_team": 0, "spectate": false, "mission": "", "pace": "", "mode": "conquest", "vehicles": true, "perks": []}
+var mode: Mode = null
 var map: BattleMap
 var projectiles: Projectiles
 var effects: Effects
@@ -79,7 +80,9 @@ func setup(cfg: Dictionary) -> void:
 		# the enemy's home post cannot be taken, so their troops keep arriving
 		posts[posts.size() - 1].locked = true
 	_prepare_models()
-	for v in (map.data.get("vehicles", []) if mission.get("vehicles", true) else []):
+	if config.has("team_tickets"):
+		tickets = [int(config.team_tickets[0]), int(config.team_tickets[1])]
+	for v in (map.data.get("vehicles", []) if mission.get("vehicles", config.vehicles) else []):
 		_vehicle_slots.append({"data": v, "vehicle": null, "timer": 0.0})
 	_update_vehicle_spawns(0.0)
 	var per_team := int(config.bots) / 2
@@ -95,7 +98,10 @@ func setup(cfg: Dictionary) -> void:
 				u.alive = false
 			else:
 				# campaign enemies aim a little worse than your own company
-				u.brain = BotBrain.new(u, self, config.difficulty * (0.7 if mission and t == 1 else 1.0))
+				var skill: float = config.difficulty * (0.7 if mission and t == 1 else 1.0)
+				if t == 0 and has_perk("veterans"):
+					skill *= 1.4
+				u.brain = BotBrain.new(u, self, skill)
 				u.brain.squad = i / BotBrain.SQUAD_SIZE
 				u.brain.place = i % BotBrain.SQUAD_SIZE
 				_respawns[u] = 0.05 * i
@@ -109,6 +115,16 @@ func setup(cfg: Dictionary) -> void:
 		director = MissionDirector.new()
 		add_child(director)
 		director.setup(self, mission)
+	elif str(config.mode) != "conquest":
+		mode = Mode.new()
+		add_child(mode)
+		mode.setup(self)
+
+func mode_name() -> String:
+	return mode.kind if mode else "conquest"
+
+func has_perk(id: String) -> bool:
+	return id in config.perks
 
 ## Footstep surface and background sound, from the map's theme.
 var step_sound := "step_dirt"
@@ -134,6 +150,8 @@ func _prepare_models() -> void:
 		peoples.append(config.ally)
 	for fid in peoples:
 		var f: Dictionary = DB.factions[fid]
+		if str(config.mode) == "hunt" and fid == config.factions[1]:
+			SoldierModel.prepare(fid, f.colors, f.helmet, "stalker", str(f.get("look", "")))
 		for c in f.classes:
 			SoldierModel.prepare(fid, c.get("colors", f.colors), c.get("helmet", f.helmet), c.id, str(f.get("look", "")))
 		if config.heroes:
@@ -179,8 +197,12 @@ func hero_ready(u: Soldier, id: String) -> bool:
 	var h = hero_out[u.team]
 	var free: bool = h == null or not is_instance_valid(h) or not h.alive or not h.is_hero
 	var d: Dictionary = DB.heroes[id]
+	if mode_name() == "assault":
+		# every fighter is a hero; only the rare manifestations stay single
+		return not d.get("once", false) or not units.any(func(o): return o != u and o.alive and o.is_hero and o.class_data.name == d.name)
 	var spent: bool = d.get("once", false) and hero_used.has("%d/%s" % [u.team, id])
-	return config.heroes and free and not spent and u.score >= int(d.unlock_score)
+	var need := 5 if has_perk("herocall") and u.team == 0 else int(d.unlock_score)
+	return config.heroes and free and not spent and u.score >= need
 
 func ready_heroes(u: Soldier) -> Array:
 	return heroes_for(u.team).filter(func(id): return hero_ready(u, id))
@@ -192,7 +214,12 @@ func hero_available(u: Soldier) -> bool:
 func deploy(u: Soldier, post: CommandPost, data: Dictionary, hero := false) -> bool:
 	if over or post == null or post.owner_team != u.team or tickets[u.team] <= 0:
 		return false
+	var forced: Variant = mode.class_for(u.team) if mode else null
+	if forced != null and not hero:
+		data = forced
 	u.equip(data, hero)
+	if hero and mode_name() == "assault":
+		u.hero_time = 1e9
 	var spot := post.global_position
 	for attempt in 12:
 		var a := randf() * TAU
@@ -206,7 +233,8 @@ func deploy(u: Soldier, post: CommandPost, data: Dictionary, hero := false) -> b
 		for id in DB.heroes:
 			if DB.heroes[id].name == data.name:
 				hero_used["%d/%s" % [u.team, id]] = true
-		message.emit("%s has entered the battle." % data.name)
+		if mode_name() != "assault" or u == player:
+			message.emit("%s has entered the battle." % data.name)
 	if u.brain:
 		u.brain.reset()
 		var toward := -spot.normalized()
@@ -236,7 +264,13 @@ func _spawn_bot(u: Soldier) -> void:
 		if s > score:
 			score = s
 			best = p
-	if director == null and hero_available(u) and randf() < 0.5:
+	if mode_name() == "assault":
+		# as varied a company of heroes as the roster allows
+		var choices := ready_heroes(u)
+		var absent := choices.filter(func(id): return not units.any(func(o): return o.alive and o.is_hero and o.class_data.name == DB.heroes[id].name))
+		deploy(u, best, hero_data(u.team, (absent if absent else choices).pick_random()), true)
+		return
+	if mode_name() != "hunt" and director == null and hero_available(u) and randf() < 0.5:
 		deploy(u, best, hero_data(u.team, ready_heroes(u).pick_random()), true)
 		return
 	var classes: Array = DB.factions[u.faction_id].classes.filter(func(c): return class_unlocked(u, c))
@@ -260,9 +294,11 @@ func on_death(u: Soldier, attacker: Soldier) -> void:
 			attacker.score -= 1
 		kill_feed.emit("%s  ▸  %s" % [attacker.display_name, u.display_name])
 	if u.is_hero:
-		message.emit("%s has fallen." % u.class_data.name)
+		if mode_name() != "assault":
+			message.emit("%s has fallen." % u.class_data.name)
 		u.is_hero = false
-		u.score = 0
+		if mode_name() != "assault":
+			u.score = 0
 	_respawns[u] = float(config.respawn)
 
 func say_to(u: Soldier, text: String) -> void:
@@ -464,11 +500,12 @@ func command_squad() -> void:
 		return
 	var near := units.filter(func(u): return u != player and u.alive and u.brain and u.team == player.team and u.vehicle == null and not u.is_hero and u.global_position.distance_to(player.global_position) < 30.0)
 	near.sort_custom(func(a, b): return a.global_position.distance_squared_to(player.global_position) < b.global_position.distance_squared_to(player.global_position))
-	for i in mini(near.size(), FOLLOWERS):
+	var room := FOLLOWERS + (3 if has_perk("squad") else 0)
+	for i in mini(near.size(), room):
 		near[i].brain.following = true
 		near[i].brain.cover = Vector3.INF
 		near[i].brain.path = []
-	message.emit("Squad, follow me! (%d)" % mini(near.size(), FOLLOWERS) if near else "No one close enough to hear you.")
+	message.emit("Squad, follow me! (%d)" % mini(near.size(), room) if near else "No one close enough to hear you.")
 
 func finish(who: int) -> void:
 	if over:

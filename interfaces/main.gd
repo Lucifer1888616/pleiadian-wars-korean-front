@@ -25,8 +25,11 @@ func _ready() -> void:
 	mat.shader = load("res://shaders/ps2_post.gdshader")
 	filter.material = mat
 	post.add_child(filter)
+	_filter = filter
 	post.visible = false
 	show_menu()
+
+var _filter: ColorRect
 
 func show_menu() -> void:
 	get_tree().paused = false
@@ -78,6 +81,30 @@ func _on_match_over(winner: int) -> void:
 	pc.enabled = false
 	if game.director:
 		_show_debrief(winner == 0)
+	elif game.config.get("run", false):
+		_finish_run(winner == 0)
+
+func _finish_run(won: bool) -> void:
+	var state := Run.load_run()
+	var deaths: int = game.player.deaths if game.player else 0
+	state = Run.finish(state, game.mode_name(), won, game.tickets[0], deaths)
+	debrief = PanelContainer.new()
+	debrief.theme = Ui.theme()
+	debrief.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	debrief.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	debrief.grow_vertical = Control.GROW_DIRECTION_BOTH
+	layer.add_child(debrief)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 10)
+	debrief.add_child(box)
+	Ui.label("VICTORY" if won else "DEFEAT", box, 28, Color("#d8b05a"))
+	Ui.label("Reinforcements left: %d" % int(state.strength), box, 16)
+	if state.over:
+		Ui.label("The run is won." if state.won else "The run is over.", box, 18)
+	Ui.button("Continue", func():
+		show_menu()
+		menu.show_run(), box, 300)
+	Ui.focus_first.call_deferred(box)
 
 func _show_debrief(won: bool) -> void:
 	var id: String = game.config.mission
@@ -129,8 +156,15 @@ func _overview() -> void:
 func _apply_style() -> void:
 	var classic: bool = game != null and DB.ps2()
 	post.visible = classic
+	var retro: bool = game != null and DB.retro()
+	if _filter:
+		var wanted := "res://shaders/retro_post.gdshader" if retro else "res://shaders/ps2_post.gdshader"
+		var mat := _filter.material as ShaderMaterial
+		if mat.shader.resource_path != wanted:
+			mat.shader = load(wanted)
 	var view := get_viewport()
-	var scale := clampf(448.0 / _screen_height(), 0.35, 1.0) if classic else 1.0
+	var lines := 240.0 if retro else 448.0
+	var scale := clampf(lines / _screen_height(), 0.25, 1.0) if classic else 1.0
 	if not is_equal_approx(view.scaling_3d_scale, scale):
 		view.scaling_3d_scale = scale
 	view.msaa_3d = Viewport.MSAA_DISABLED if classic else Viewport.MSAA_4X
@@ -189,4 +223,7 @@ func _toggle_pause() -> void:
 	pause_panel.add_child(box)
 	Ui.label("PAUSED", box, 24)
 	Ui.button("Resume", _toggle_pause, box, 260).grab_focus.call_deferred()
-	Ui.button("Abandon battle", show_menu, box, 260)
+	Ui.button("Abandon battle", func():
+		if game and game.config.get("run", false) and not game.over:
+			Run.abandon(Run.load_run())
+		show_menu(), box, 260)

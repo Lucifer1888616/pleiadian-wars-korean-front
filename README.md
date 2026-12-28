@@ -3,13 +3,15 @@
 An early playable build of a 2005-style Conquest shooter set in an alternate 1957.
 It is fiction and describes no real government or people.
 
-**Art style:** PlayStation 2 era realism (textured low-poly models, hazy distance, a soft 448-line picture); a heavier Enhanced mode is under Settings > Graphics.
+**Art style:** retro first-person (flat pixel-art soldiers, a low-resolution picture, a status bar); PlayStation 2 and Enhanced are under Settings > Graphics.
 
 ## Run it
 1. Install [Godot 4.5](https://godotengine.org/download) (standard edition, not .NET).
 2. Open `project.godot` in Godot and press F5, or run `godot --path .` in this folder.
 
 ## In this build
+- **Modes:** Conquest, Capture the Flag (two flags or one), Hero Assault, Hunt, the 22-mission campaign, and the
+  **Conquest Run**: six battles with one army, an upgrade after each win, over when the army is spent.
 - A destructible battlefield: houses, walls, blocks, trucks, masts and crates fall to explosives; fuel drums explode
 - **Campaign, Act I: The Atomic Peninsula.** Five missions with briefings, objectives, dialogue and saved progress
 - **Campaign, Act II: The Arrival of the Seven Stars.** Five more missions, with Pleiadian troops fighting beside
@@ -27,7 +29,7 @@ It is fiction and describes no real government or people.
 - Third and first person, keyboard/mouse and gamepad bindings
 - Codex separating book canon from game-specific lore
 
-**Not built yet:** multiplayer and dedicated servers, campaign Acts V–VI and the southern campaign, Galactic Conquest, other game modes, the remaining maps.
+**Not built yet:** multiplayer and dedicated servers, campaign Acts V–VI and the southern campaign, space battles, other modes, the remaining maps.
 See `documentation/DEVELOPMENT_JOURNAL.md`.
 
 ## Graphics

@@ -9,7 +9,7 @@ var _panel: PanelContainer
 var _box: VBoxContainer
 var _t := 0.0
 var _posters: Array[Texture2D] = []
-var choice := {"map": "kaesong", "factions": ["kpa", "rok"], "bots": 32, "difficulty": 1.0, "tickets": 150, "heroes": true, "friendly_fire": false, "player_team": 0}
+var choice := {"map": "kaesong", "factions": ["kpa", "rok"], "bots": 32, "difficulty": 1.0, "tickets": 150, "heroes": true, "friendly_fire": false, "player_team": 0, "mode": "conquest"}
 
 func _ready() -> void:
 	theme = Ui.theme()
@@ -55,7 +55,8 @@ func _clear() -> void:
 func show_main() -> void:
 	_clear()
 	Ui.button("CAMPAIGN", show_campaign, _box, 360)
-	Ui.button("INSTANT ACTION — Conquest", show_setup, _box, 360)
+	Ui.button("CONQUEST RUN", show_run, _box, 360)
+	Ui.button("INSTANT ACTION", show_setup, _box, 360)
 	Ui.button("CODEX", show_codex, _box, 360)
 	Ui.button("SETTINGS", show_settings, _box, 360)
 	Ui.button("QUIT", func(): get_tree().quit(), _box, 360)
@@ -119,6 +120,7 @@ func show_briefing(id: String) -> void:
 func show_setup() -> void:
 	_clear()
 	var ids: Array = DB.maps.keys()
+	_option("Mode", Mode.NAMES.values(), Mode.NAMES.keys(), choice.mode, func(v): choice.mode = v)
 	_option("Battlefield", ids.map(func(i): return DB.maps[i].name), ids, choice.map, func(v): choice.map = v)
 	for side in 2:
 		var fids: Array = DB.factions.keys().filter(func(f): return int(DB.factions[f].side) == side)
@@ -130,9 +132,53 @@ func show_setup() -> void:
 	_option("Reinforcements", ["75", "150", "300"], [75, 150, 300], choice.tickets, func(v): choice.tickets = v)
 	_option("Heroes", ["On", "Off"], [true, false], choice.heroes, func(v): choice.heroes = v)
 	_option("Friendly fire", ["Off", "On"], [false, true], choice.friendly_fire, func(v): choice.friendly_fire = v)
-	Ui.button("BEGIN BATTLE", func(): start_battle.emit(choice.duplicate(true)), _box)
+	Ui.button("BEGIN BATTLE", func():
+		var cfg := choice.duplicate(true)
+		if cfg.mode == "assault":
+			cfg.tickets = 30
+			cfg.bots = mini(cfg.bots, 16)
+		elif cfg.mode == "hunt":
+			cfg.tickets = 50
+		start_battle.emit(cfg), _box)
 	Ui.button("Back", show_main, _box)
 	_panel.position.y = 140
+
+## The roguelite conquest: pick an upgrade after a win, then the next battle.
+func show_run() -> void:
+	_clear()
+	_panel.position.y = 160
+	var state := Run.load_run()
+	Ui.label("CONQUEST RUN", _box, 24, Color("#d8b05a"))
+	if state.is_empty() or state.over:
+		if not state.is_empty():
+			Ui.label("The peninsula is yours. The run is won." if state.won else "Your army is spent. The run ended at battle %d of %d." % [int(state.stage) + 1, Run.STAGES], _box, 16)
+		var intro := Ui.label("Six battles with one army. Win to earn an upgrade; lose a Conquest, or run out of soldiers, and it is over.  Furthest so far: %d." % Run.best(), _box, 15)
+		intro.custom_minimum_size.x = 460
+		intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		Ui.button("Begin a new run", func():
+			Run.begin()
+			show_run(), _box, 360)
+	else:
+		Ui.label("Battle %d of %d      Reinforcements %d" % [int(state.stage) + 1, Run.STAGES, int(state.strength)], _box, 18)
+		if not state.perks.is_empty():
+			var held := Ui.label("Upgrades: " + ", ".join(state.perks.map(func(p): return Run.PERKS[p][0])), _box, 13)
+			held.custom_minimum_size.x = 460
+			held.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		if not state.offers.is_empty():
+			Ui.label("Choose one upgrade", _box, 16, Color("#d8b05a"))
+			for p in state.offers:
+				Ui.button("%s — %s" % [Run.PERKS[p][0], Run.PERKS[p][1]], func():
+					Run.choose(state, p)
+					show_run(), _box, 460)
+		else:
+			Ui.label("Choose the next battle", _box, 16, Color("#d8b05a"))
+			for o in Run.offers(state):
+				Ui.button(Run.describe(o), func(): start_battle.emit(Run.config(state, o)), _box, 460)
+		Ui.button("Give up this run", func():
+			state.over = true
+			Run.store(state)
+			show_run(), _box, 360)
+	Ui.button("Back", show_main, _box)
 
 func show_codex() -> void:
 	_clear()
@@ -171,6 +217,6 @@ func show_settings() -> void:
 		s.value_changed.connect(func(v): DB.settings[spec[1]] = v)
 		row.add_child(s)
 	_option("Invert look", ["No", "Yes"], [false, true], DB.settings.invert_y, func(v): DB.settings.invert_y = v)
-	_option("Graphics", ["PlayStation 2 (classic)", "Enhanced (heavier)"], ["ps2", "enhanced"], DB.settings.style, func(v): DB.settings.style = v)
+	_option("Graphics", ["Retro first-person", "PlayStation 2", "Enhanced (heavier)"], ["retro", "ps2", "enhanced"], DB.settings.style, func(v): DB.settings.style = v)
 	Ui.label("WASD move · Shift sprint · Space jump · C crouch · Alt roll\nMouse fire/zoom · R reload · F swap · G grenade · Q ability\nE enter/exit · X switch seat · V first/third person · H hero\nTab scores · T squad follow · Esc pause. Gamepads are mapped as well.", _box, 14)
 	Ui.button("Back", func(): DB.save_settings(); show_main(), _box)

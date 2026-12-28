@@ -64,7 +64,132 @@ func test_sound() -> void:
 		check(peak > 6000 and peak < 32001 and sqrt(energy / (bytes.size() / 2)) > 250.0, "%s is audible and unclipped (peak %d)" % [name, peak])
 		check(s.loop_mode == (AudioStreamWAV.LOOP_FORWARD if name.begins_with("engine") or name.begins_with("ambience") or name.begins_with("music") else AudioStreamWAV.LOOP_DISABLED), name + " loops only if it should")
 
+## Every soldier and hero has a sprite sheet, and figures use it in the retro look.
+func test_retro() -> void:
+	var sheets := 0
+	for fid in DB.factions:
+		var f: Dictionary = DB.factions[fid]
+		for c in f.classes + [Mode.stalker(fid)]:
+			check(Sprites.sheet(Sprites.sheet_name(fid, c.id)) != null, "sprites for %s %s" % [fid, c.id])
+	for id in DB.heroes:
+		check(Sprites.sheet(Sprites.sheet_name(DB.heroes[id].name, "hero")) != null, "sprites for hero " + str(id))
+	for id in DB.weapons:
+		check(ResourceLoader.exists("res://assets/sprites/weapon_%s_0.png" % id) and ResourceLoader.exists("res://assets/sprites/weapon_%s_1.png" % id), "weapon art for " + str(id))
+	check(Sprites.column(Vector3(0, 0, -5)) == 0 and Sprites.column(Vector3(0, 0, 5)) == 4 and Sprites.column(Vector3(5, 0, 0)) == 2, "columns follow the viewing angle")
+	DB.settings.style = "retro"
+	await new_game({"bots": 2, "spectate": true})
+	var u: Soldier = game.units[0]
+	u.brain = null
+	game.units[1].brain = null
+	game.deploy(u, game.posts[0], DB.factions.kpa.classes[0])
+	await frames(5)
+	check(u.model._flat != null and u.model.skeleton.get_children().filter(func(n): return n is MeshInstance3D).is_empty(), "a retro soldier is a sprite, not a mesh")
+	u.die(null)
+	await frames(3)
+	check(u.model._dead, "a fallen sprite lies down")
+	DB.settings.style = "ps2"
+
+func _battle(mode: String, extra := {}) -> void:
+	var cfg := {"mode": mode, "bots": 16, "spectate": true, "map": "kaesong", "pace": "arcade", "respawn": 2.0}
+	cfg.merge(extra, true)
+	await new_game(cfg)
+
+## The other ways to fight.
+func test_modes() -> void:
+	# carrying a flag home scores, and a flag is not lost when its carrier falls
+	await _battle("ctf2", {"bots": 2})
+	var m: Mode = game.mode
+	check(m != null and m.flags.size() == 2 and game.posts.all(func(p): return p.locked), "two flags, fixed posts")
+	var u: Soldier = game.units[0]
+	u.brain = null
+	game.units[1].brain = null
+	game.deploy(u, game.posts[0], DB.factions.kpa.classes[0])
+	u.global_position = m.flag_position(m.flags[1]) + Vector3(0, 0.2, 0)
+	await frames(3)
+	check(m.carried_by(u) == m.flags[1], "touching the enemy flag takes it")
+	u.global_position = m.flags[0].home + Vector3(1, 0.2, 1)
+	await frames(3)
+	check(m.score[0] == 1 and m.at_home(m.flags[1]), "bringing it home scores")
+	u.global_position = m.flags[1].home + Vector3(0, 0.2, 0)
+	await frames(3)
+	u.global_position = Vector3(20, 0.2, 20)
+	await frames(3)
+	u.die(null)
+	await frames(3)
+	check(m.flags[1].carrier == null and not m.at_home(m.flags[1]) and m.flag_position(m.flags[1]).distance_to(Vector3(20, 0, 20)) < 3.0, "a fallen carrier drops the flag where they fell")
+	# computer players take the flag and run it a real distance on their own
+	# (an even match may end without a capture, as the traces show)
+	for kind in ["ctf2", "ctf1"]:
+		await _battle(kind, {"limit": 1})
+		fast(true)
+		var ticks := 0
+		var farthest := 0.0
+		while not game.over and ticks < 60 * 400 and farthest < 30.0:
+			await get_tree().physics_frame
+			ticks += 1
+			for f in game.mode.flags:
+				if f.carrier != null:
+					farthest = maxf(farthest, game.mode.flag_position(f).distance_to(f.home))
+		fast(false)
+		check(farthest >= 30.0 or game.over, "%s: bots carry a flag (%.0f m)" % [kind, farthest])
+	await _battle("assault", {"tickets": 6, "bots": 8})
+	fast(true)
+	var all_heroes := true
+	var ticks := 0
+	while not game.over and ticks < 60 * 300:
+		await get_tree().physics_frame
+		ticks += 1
+		for x in game.units:
+			if x.alive and not x.is_hero:
+				all_heroes = false
+	fast(false)
+	check(all_heroes, "Hero Assault fields only heroes")
+	check(game.over, "Hero Assault ends (%s)" % str(game.tickets))
+	await _battle("hunt", {"tickets": 8, "factions": ["kpa", "kharzathi"]})
+	fast(true)
+	var blades := true
+	ticks = 0
+	while not game.over and ticks < 60 * 300:
+		await get_tree().physics_frame
+		ticks += 1
+		for x in game.units:
+			if x.alive and x.team == 1 and x.weapons.map(func(w): return w.id) != ["blade"]:
+				blades = false
+	fast(false)
+	check(blades, "the hunted carry only blades")
+	check(game.over, "a Hunt ends (%s)" % str(game.tickets))
+
+func test_run() -> void:
+	Run.save_path = "user://test_run.cfg"
+	DirAccess.remove_absolute(Run.save_path)
+	check(Run.load_run().is_empty(), "no run at first")
+	var state := Run.begin(7)
+	check(state.strength == Run.START and state.stage == 0, "a run starts with its army")
+	var offers := Run.offers(state)
+	check(offers.size() == 2 and offers[0].map != offers[1].map, "two different battles are offered")
+	check(Run.offers(state) == offers, "the offer does not change on looking again")
+	state = Run.finish(state, "conquest", true, 90, 2)
+	check(state.stage == 1 and state.strength == 125 and state.offers.size() == 3, "a win carries the army on and offers upgrades")
+	state = Run.choose(state, "armor")
+	check("armor" in Run.load_run().perks, "the chosen upgrade is saved")
+	await new_game(Run.config(state, Run.offers(state)[0]).merged({"spectate": false}, true))
+	var soft: float = float(DB.factions.kpa.classes[0].health) * float(game.pace.health)
+	if game.mode_name() != "assault":
+		game.deploy(game.player, game.posts[0], DB.factions.kpa.classes[0])
+		check(game.player.max_health > soft * 1.2, "the upgrade takes effect")
+	state = Run.finish(state, "conquest", false, 0, 9)
+	check(state.over and not state.won, "losing a conquest ends the run")
+	state = Run.begin(8)
+	for i in Run.STAGES:
+		check(i < Run.STAGES - 1 or Run.offers(state)[0].twist == "citadel", "the last battle is the citadel")
+		state = Run.finish(state, "conquest", true, 100, 0)
+		if not state.offers.is_empty():
+			state = Run.choose(state, state.offers[0])
+	check(state.over and state.won and Run.best() == Run.STAGES, "six victories win the run")
+	DirAccess.remove_absolute(Run.save_path)
+
 func _ready() -> void:
+	DB.settings.style = "ps2"   # the model tests inspect the 3D figures
 	seed(12345)
 	if "--bench" in OS.get_cmdline_user_args():
 		await bench()
@@ -84,6 +209,9 @@ func _ready() -> void:
 		await test_campaign()
 		await test_arrivals()
 		await test_campaign_ui()
+		await test_retro()
+		await test_modes()
+		await test_run()
 		await test_ragdoll_and_wrecks()
 		await test_destruction()
 		await test_tactics()
