@@ -18,6 +18,8 @@ It is fiction and describes no real government or people.
 - **Campaign, Act III: The Commonwealth of Min-Hapi.** Six missions with Min-Hapi's soldiers beside your company,
   Moshe, Jacob, Sean and Min-Hapi herself arriving to fight, on two more battlefields: Mount Kumgang and the
   Temple of the Seven Arms.
+- **Campaign, Act IV: The Reptilian Enclosure.** Six missions from a rebuilt southern capital down to a Martian city
+  inside a mountain, on five more battlefields, which are also in Instant Action.
 - Instant Action Conquest on **Kaesong**, **Mount Paektu** and **Pyongyang**: 5 command posts each, reinforcements, victory and awards
 - 16 / 32 / 64 / 128 combatants with AI that captures, fights, drives, flies, repairs and resupplies
 - Five factions of seven classes each, and 11 timed heroes including Min-Hapi, Sir Jacob and Master Sean
@@ -25,7 +27,7 @@ It is fiction and describes no real government or people.
 - Third and first person, keyboard/mouse and gamepad bindings
 - Codex separating book canon from game-specific lore
 
-**Not built yet:** multiplayer and dedicated servers, campaign Acts IV–VI and the southern campaign, Galactic Conquest, other game modes, the remaining maps.
+**Not built yet:** multiplayer and dedicated servers, campaign Acts V–VI and the southern campaign, Galactic Conquest, other game modes, the remaining maps.
 See `documentation/DEVELOPMENT_JOURNAL.md`.
 
 ## Graphics

@@ -96,6 +96,7 @@ import sys
 sys.path.insert(0, "tools")
 import gen_maps_act2  # noqa: F401  writes the Act II maps
 import gen_maps_act3  # noqa: F401  writes the Act III maps
+import gen_maps_act4  # noqa: F401  writes the Act IV maps
 print("maps written")
 import runpy
 runpy.run_path("tools/dress_maps.py")

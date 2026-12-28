@@ -280,7 +280,7 @@ func press(action: String, n := 3) -> void:
 
 ## Every battlefield: clear spawns, connected posts, and an AI battle to the end.
 func test_maps() -> void:
-	check(DB.maps.size() == 8, "eight battlefields")
+	check(DB.maps.size() == 13, "thirteen battlefields")
 	for id in DB.maps:
 		await new_game({"map": id, "bots": 32, "tickets": 60, "spectate": true})
 		for p in game.posts:
@@ -448,7 +448,7 @@ func test_campaign() -> void:
 	Campaign.save_path = "user://test_campaign.cfg"
 	DirAccess.remove_absolute(Campaign.save_path)
 	var list := Campaign.missions()
-	check(list.size() == 16, "three acts, sixteen missions")
+	check(list.size() == 22, "four acts, twenty-two missions")
 	check(Campaign.act_of("covenant") == 1 and Campaign.act_of("contact") == 2, "missions know their act")
 	check(Campaign.progress() == 0, "fresh save")
 	for m in list:

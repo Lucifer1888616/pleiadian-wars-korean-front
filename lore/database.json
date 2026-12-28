@@ -168,6 +168,34 @@
    "canon": false,
    "source": "",
    "text": "The Emerald Valley: mountain temples, waterfalls and hidden sanctuaries, defended by three peoples none of whom commands the others."
+  },
+  {
+   "name": "Nhar'Zetha",
+   "category": "Character",
+   "canon": true,
+   "source": "Vol. III, App. N",
+   "text": "Amphibinoid former priestess, engineer, archivist and philosopher, once of the Priesthood of Samael and later of the Amphibinoid Liberation Front."
+  },
+  {
+   "name": "The Incarnation Laboratories",
+   "category": "Place",
+   "canon": true,
+   "source": "Vol. II, ch. 96",
+   "text": "Chambers of biological and synthetic vessels, where prisoners were held in constructed environments and could not simply be removed without stabilising what sustained them."
+  },
+  {
+   "name": "The Enclosure Facility",
+   "category": "Place",
+   "canon": false,
+   "source": "",
+   "text": "The game's terrestrial counterpart: an abandoned Mantid laboratory with a chamber of incarnation behind it."
+  },
+  {
+   "name": "The Hollow Mountain",
+   "category": "Place",
+   "canon": false,
+   "source": "",
+   "text": "A Martian city built inside a Korean mountain, where engines of the enclosure draw power."
   }
  ]
 }

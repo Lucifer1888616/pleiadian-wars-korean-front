@@ -473,3 +473,12 @@ Collision and handling are unchanged. `tools/vehicles.tscn` renders them.
   sacred channel, shrine; infantry and heroes).
 - Objectives can bring a named ally onto the field (`arrive`) without using the player's hero slot; Min-Hapi's
   manifestation stays temporary.
+
+## Entry 30 — 2026-12-28: Campaign Act IV
+
+- Missions 17–22: The Obsidian Metropolis, The Harbor of the Abyss, The Mantid Laboratory, The Black Cube Chapel,
+  The Chamber of Incarnation, The Hollow Mountain. Game story; Nhar'Zetha and the idea of the incarnation
+  laboratories come from the books.
+- New maps: metropolis, abyss (Incheon), facility (shared by missions 19 and 21), chapel, hollow.
+- New scenery: Obsidian spires, violet pylons, growth vessels, consoles, a turning Black Cube.
+- The full test run now takes about 25 minutes, mostly playing the campaign through.

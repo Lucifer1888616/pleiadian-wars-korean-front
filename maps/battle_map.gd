@@ -587,6 +587,96 @@ func _column(at: Vector3, rot: float) -> void:
 	_statics.box("stone", at + Vector3(0, 7.3, 0), Vector3(2.0, 0.4, 2.0), stone.darkened(0.1), _turn(rot), 0.06)
 	_collider(at + Vector3(0, 3.0, 0), Vector3(1.4, 6.0, 1.4), rot)
 
+## An Obsidian tower: a faceted black shaft, ribbed with violet light.
+func _spire(at: Vector3, rot: float, h: float) -> void:
+	var turn := _turn(rot)
+	var black := Color("#1c1624")
+	var glow := Color("#a050ff")
+	var w := 0.9 + h * 0.05
+	_statics.frustum("metal", at, Vector2(w * 1.35, w * 1.35), Vector2(w * 1.15, w * 1.15), 0.8, black.lightened(0.1), turn)
+	_statics.frustum("metal", at + Vector3(0, 0.8, 0), Vector2(w, w), Vector2(w * 0.45, w * 0.45), h - 0.8, black, turn)
+	_statics.frustum("metal", at + Vector3(0, h, 0), Vector2(w * 0.55, w * 0.55), Vector2(0.02, 0.02), h * 0.22, black.lightened(0.06), turn)
+	for face in 4:
+		var side := turn * Basis(Vector3.UP, face * PI * 0.5)
+		for k in int(h / 2.2):
+			var y := 1.8 + k * 2.2
+			var half := lerpf(w, w * 0.45, (y - 0.8) / (h - 0.8))
+			_statics.box("glow", at + side * Vector3(0, y, half + 0.01), Vector3(half * 1.1, 0.09, 0.02), glow.darkened(0.15 * (k % 3)), side, 0.0)
+		_statics.tube("metal", [[at + side * Vector3(w, 0.8, w), 0.09, 0.09, black.lightened(0.18)], [at + side * Vector3(w * 0.45, h, w * 0.45), 0.05, 0.05, black.lightened(0.18)]], 5)
+	_collider(at + Vector3(0, h * 0.5, 0), Vector3(w * 2.0, h, w * 2.0), rot)
+
+## A power pylon carrying a violet charge between insulator discs.
+func _pylon(at: Vector3, rot: float) -> void:
+	var iron := Color("#3c3844")
+	_statics.tube("metal", [[at, 0.55, 0.55, iron], [at + Vector3(0, 0.4, 0), 0.5, 0.5, iron], [at + Vector3(0, 0.45, 0), 0.18, 0.18, iron], [at + Vector3(0, 4.6, 0), 0.14, 0.14, iron]], 10)
+	for k in 5:
+		var y := 1.6 + k * 0.55
+		_statics.tube("metal", [[at + Vector3(0, y, 0), 0.42 - k * 0.04, 0.42 - k * 0.04, Color("#8c8498")], [at + Vector3(0, y + 0.12, 0), 0.34 - k * 0.04, 0.34 - k * 0.04, Color("#6c6478")]], 12)
+	_statics.ellipsoid("glow", at + Vector3(0, 4.95, 0), Vector3.ONE * 0.38, Color("#c080ff"))
+	_collider(at + Vector3(0, 2.3, 0), Vector3(0.8, 4.6, 0.8), rot)
+
+## Three growth vessels on a plinth: dim glass, a still shape inside each.
+func _vats(at: Vector3, rot: float) -> void:
+	var turn := _turn(rot)
+	var metal := Color("#4c5860")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(at.x * 13.0 + at.z * 37.0)
+	_slab("metal", at, turn, Vector3(0, 0.2, 0), Vector3(6.2, 0.4, 1.9), metal.darkened(0.25), 0.06)
+	var glass := Geo.new()
+	for k in 3:
+		var p: Vector3 = at + turn * Vector3((k - 1) * 2.0, 0, 0)
+		var hue: Color = [Color("#50e0b0"), Color("#50c8e0"), Color("#80e0a0")][rng.randi() % 3]
+		_statics.tube("metal", [[p + Vector3(0, 0.4, 0), 0.82, 0.82, metal], [p + Vector3(0, 0.75, 0), 0.72, 0.72, metal]], 14)
+		_statics.ellipsoid("glow", p + Vector3(0, 0.78, 0), Vector3(0.55, 0.05, 0.55), hue, [0, 0, 0.0], 4, 12)
+		_statics.tube("metal", [[p + Vector3(0, 2.9, 0), 0.72, 0.72, metal], [p + Vector3(0, 3.25, 0), 0.6, 0.6, metal.darkened(0.2)], [p + Vector3(0, 3.3, 0), 0.001, 0.001, metal]], 14)
+		if rng.randf() < 0.75:
+			# some vessels were never filled
+			var dark := Color("#1c3430")
+			_statics.ellipsoid("default", p + Vector3(0, 2.25, 0), Vector3(0.16, 0.2, 0.16), dark)
+			_statics.ellipsoid("default", p + Vector3(0, 1.65, 0), Vector3(0.24, 0.45, 0.18), dark)
+			_statics.ellipsoid("default", p + Vector3(0, 1.1, 0), Vector3(0.16, 0.35, 0.14), dark)
+		_statics.tube("metal", [[p + Vector3(0, 3.25, 0), 0.09, 0.09, metal], [p + turn * Vector3(0, 4.1, -0.7), 0.09, 0.09, metal]], 7)
+		glass.tube("default", [[turn * Vector3((k - 1) * 2.0, 0.75, 0), 0.66, 0.66, hue], [turn * Vector3((k - 1) * 2.0, 2.9, 0), 0.66, 0.66, hue]], 14)
+	var pane := Meshes.flat_material(Color(0.45, 0.85, 0.8, 0.22), true)
+	Meshes.instance(glass.commit_with(pane), self, at)
+	_collider(at + Vector3(0, 1.6, 0), Vector3(6.0, 3.2, 1.6), rot)
+
+## A bank of dials, lamps and levers.
+func _console(at: Vector3, rot: float) -> void:
+	var turn := _turn(rot)
+	var enamel := Color("#566860")
+	_slab("paint", at, turn, Vector3(0, 0.55, 0), Vector3(2.6, 1.1, 0.8), enamel, 0.06)
+	_slab("paint", at, turn, Vector3(0, 1.3, -0.2), Vector3(2.6, 0.9, 0.35), enamel.lightened(0.08), 0.05, Basis(Vector3.RIGHT, -0.3))
+	for k in 6:
+		var x := -1.05 + k * 0.42
+		_statics.ellipsoid("metal", at + turn * Vector3(x, 1.4, 0.0), Vector3(0.15, 0.15, 0.05), Color("#d8d4c0"))
+		_statics.ellipsoid("glow", at + turn * Vector3(x, 1.12, 0.42), Vector3.ONE * 0.05, Color("#ff5030") if k % 3 == 0 else Color("#40ffa0"))
+		_statics.tube("metal", [[at + turn * Vector3(x, 1.1, 0.3), 0.025, 0.025, Color("#2c2c30")], [at + turn * Vector3(x, 1.3, 0.5), 0.04, 0.04, Color("#c03028")]], 6)
+	_collider(at + Vector3(0, 0.8, 0), Vector3(2.6, 1.6, 0.9), rot)
+
+## A lesser Black Cube, turning slowly above its altar.
+func _black_cube(at: Vector3, rot: float) -> void:
+	var turn := _turn(rot)
+	var stone := Color("#2c2430")
+	for step_i in 3:
+		var w := 4.6 - step_i * 0.9
+		_slab("stone", at, turn, Vector3(0, 0.2 + step_i * 0.4, 0), Vector3(w, 0.4, w), stone.lightened(step_i * 0.05), 0.06)
+	_statics.ellipsoid("glow", at + Vector3(0, 1.25, 0), Vector3(0.8, 0.08, 0.8), Color("#a040ff"), [0, 0, 0.0], 4, 16)
+	var holder := Node3D.new()
+	holder.position = at + Vector3(0, 4.6, 0)
+	add_child(holder)
+	var g := Geo.new()
+	var tip := Basis.from_euler(Vector3(0.6155, 0.0, PI * 0.25))   # balanced on a corner
+	g.box("metal", Vector3.ZERO, Vector3.ONE * 2.6, Color("#08060c"), tip, 0.04)
+	for x in [-1.32, 1.32]:
+		for y in [-1.32, 1.32]:
+			g.box("glow", tip * Vector3(x, y, 0), Vector3(0.05, 0.05, 2.66), Color("#b060ff"), tip, 0.0)
+			g.box("glow", tip * Vector3(x, 0, y), Vector3(0.05, 2.66, 0.05), Color("#b060ff"), tip, 0.0)
+			g.box("glow", tip * Vector3(0, x, y), Vector3(2.66, 0.05, 0.05), Color("#b060ff"), tip, 0.0)
+	Meshes.instance(g.commit(), holder)
+	_spinners.append(holder)
+	_collider(at + Vector3(0, 0.6, 0), Vector3(3.6, 1.2, 3.6), rot)
+
 ## A courtyard wall: boulder footing, earth and set stones, and a tiled coping.
 func _wall(at: Vector3, rot: float) -> void:
 	var turn := _turn(rot)
@@ -635,7 +725,7 @@ func _wall(at: Vector3, rot: float) -> void:
 ## colonnaded entrance, a red banner and the usual clutter on the roof.
 func _block(at: Vector3, rot: float, bw: float, bh: float, bd: float) -> void:
 	var turn := _turn(rot)
-	var sand := Color("#c4b49c")
+	var sand := _tone("block_color", "#c4b49c")
 	var trim := sand.lightened(0.14)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(at.x * 19.0 + at.z * 71.0)
@@ -646,6 +736,8 @@ func _block(at: Vector3, rot: float, bw: float, bh: float, bd: float) -> void:
 	_slab("plaster", at, turn, Vector3(0, bh + 0.6, 0), Vector3(bw + 0.8, 0.6, bd + 0.8), sand.darkened(0.2), 0.06)
 	var floors := int((bh - 3.0) / 3.0)
 	var panes := [Color("#38486c"), Color("#283450"), Color("#5c6c88"), Color("#c8b47c"), Color("#38486c")]
+	if theme.has("block_color"):
+		panes = [Color("#181020"), Color("#241838"), Color("#181020"), Color("#b070ff"), Color("#181020")]
 	# the four faces: [outward yaw, half depth, width]
 	for face in [[0.0, bd * 0.5, bw], [PI, bd * 0.5, bw], [PI * 0.5, bw * 0.5, bd], [-PI * 0.5, bw * 0.5, bd]]:
 		var side := Basis(Vector3.UP, face[0])
@@ -686,11 +778,15 @@ func _block(at: Vector3, rot: float, bw: float, bh: float, bd: float) -> void:
 	for k in 6:
 		_with("stone", at, rot, "cyl", Vector3(-bw * 0.4 + k * bw * 0.16, 1.75, bd * 0.5 + 1.3), Vector3(0.3, 2.9, 12), sand.lightened(0.18))
 	_slab("plaster", at, turn, Vector3(0, 3.3, bd * 0.5 + 0.8), Vector3(bw * 0.92, 0.45, 1.8), trim, 0.06)
-	_slab("cloth", at, turn, Vector3(bw * 0.25, bh * 0.55, bd * 0.5 + 0.34), Vector3(2.4, bh * 0.6, 0.08), Color("#b01818"))
-	_statics.star("paint", at + turn * Vector3(bw * 0.25, bh * 0.77, bd * 0.5 + 0.39), 0.75, Color("#e8c048"), turn)
+	# whose banner hangs here; "" for none
+	var flag := str(theme.get("flag", "#b01818"))
+	if flag != "":
+		_slab("cloth", at, turn, Vector3(bw * 0.25, bh * 0.55, bd * 0.5 + 0.34), Vector3(2.4, bh * 0.6, 0.08), Color(flag))
+		_statics.star("paint", at + turn * Vector3(bw * 0.25, bh * 0.77, bd * 0.5 + 0.39), 0.75, Color("#e8c048"), turn)
 	# roof: stair house with its emblem, water tanks, vents and aerials
 	_slab("plaster", at, turn, Vector3(0, bh + 2.0, 0), Vector3(bw * 0.4, 2.3, bd * 0.5), sand.darkened(0.1), 0.06)
-	_statics.star("paint", at + turn * Vector3(0, bh + 2.2, bd * 0.25 + 0.03), 0.8, Color("#d82820"), turn)
+	if flag != "":
+		_statics.star("paint", at + turn * Vector3(0, bh + 2.2, bd * 0.25 + 0.03), 0.8, Color(flag).lightened(0.15), turn)
 	for x in [-bw * 0.36, bw * 0.34]:
 		for leg in [-0.5, 0.5]:
 			_slab("metal", at, turn, Vector3(x + leg, bh + 1.3, 0), Vector3(0.12, 0.8, 1.0), Color("#3c3c40"))
@@ -1453,7 +1549,7 @@ func _shape_object(o: Dictionary) -> void:
 	var jade := Color("#2c7c64")
 	_surface = {"hanok": "wood", "gate": "stone", "wall": "stone", "shrine": "stone", "sanctuary": "stone", "obelisk": "metal",
 		"lab": "metal", "radar": "metal", "poster": "wood", "banner": "cloth", "cover": "cloth", "pine": "foliage", "rock": "rock",
-		"temple": "metal", "colossus": "rock", "bridge": "stone", "waterfall": "rock", "column": "stone", "ship": "paint", "crane": "metal", "tree": "foliage", "bush": "foliage", "truck": "paint", "barrels": "metal", "crates": "wood", "pole": "wood", "emerald": "stone", "block": "plaster", "monument": "stone", "pad": "metal", "rail": "metal"}.get(o.type, "default")
+		"temple": "metal", "colossus": "rock", "bridge": "stone", "waterfall": "rock", "column": "stone", "spire": "metal", "pylon": "metal", "vat": "metal", "console": "paint", "cube": "metal", "ship": "paint", "crane": "metal", "tree": "foliage", "bush": "foliage", "truck": "paint", "barrels": "metal", "crates": "wood", "pole": "wood", "emerald": "stone", "block": "plaster", "monument": "stone", "pad": "metal", "rail": "metal"}.get(o.type, "default")
 	match o.type:
 		"hanok":
 			_hanok(at, rot)
@@ -1591,6 +1687,16 @@ func _shape_object(o: Dictionary) -> void:
 			_waterfall(at, rot)
 		"column":
 			_column(at, rot)
+		"spire":
+			_spire(at, rot, float(o.get("h", 18.0)))
+		"pylon":
+			_pylon(at, rot)
+		"vat":
+			_vats(at, rot)
+		"console":
+			_console(at, rot)
+		"cube":
+			_black_cube(at, rot)
 
 ## Painted mountain ranges standing beyond the play area, hazed with distance.
 func _horizon() -> void:

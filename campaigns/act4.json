@@ -1,0 +1,780 @@
+{
+ "act": 4,
+ "title": "The Reptilian Enclosure",
+ "note": "Game story; Nhar'Zetha is a character of the books, but these events are not.",
+ "missions": [
+  {
+   "id": "metropolis",
+   "title": "The Obsidian Metropolis",
+   "map": "metropolis",
+   "briefing": "The signal from the southern sea is being answered from the southern capital. Since spring the city has been rebuilt in black stone, and nobody who lives there remembers agreeing to it.",
+   "debrief": "In the ministry files is a schedule: which neighbourhoods would be told what, and on which day they would stop asking. Captain Ri reads it twice and does not hand it to her own government.",
+   "allies": 16,
+   "enemies": 13,
+   "lives": 22,
+   "vehicles": true,
+   "posts": [
+    0,
+    -1,
+    -1,
+    -1,
+    1
+   ],
+   "focus": 1,
+   "objectives": [
+    {
+     "type": "capture",
+     "text": "Take the Ministry of Signals",
+     "say_start": [
+      [
+       "Captain Ri Sun-hui",
+       "Civilians are indoors. Keep your fire in the street."
+      ],
+      [
+       "Sergeant Pak",
+       "The street lamps are purple, Captain."
+      ],
+      [
+       "Captain Ri Sun-hui",
+       "Then shoot nothing purple unless it shoots first."
+      ]
+     ],
+     "say_done": [],
+     "post": 1,
+     "focus": 1
+    },
+    {
+     "type": "destroy",
+     "text": "Destroy the three broadcast relays",
+     "say_start": [
+      [
+       "Seraya Elanthir",
+       "These are not for soldiers. They are tuned to people asleep."
+      ]
+     ],
+     "say_done": [],
+     "targets": [
+      {
+       "kind": "relay",
+       "at": [
+        -44,
+        8
+       ],
+       "health": 1100
+      },
+      {
+       "kind": "relay",
+       "at": [
+        8,
+        -10
+       ],
+       "health": 1100
+      },
+      {
+       "kind": "relay",
+       "at": [
+        40,
+        -4
+       ],
+       "health": 1100
+      }
+     ]
+    },
+    {
+     "type": "capture",
+     "text": "Take the Covenant Tower",
+     "say_start": [
+      [
+       "Colonel Yun Tae-ho",
+       "Captain. The east door is unbarred. I was never here."
+      ],
+      [
+       "Sergeant Pak",
+       "Was that Yun?"
+      ],
+      [
+       "Captain Ri Sun-hui",
+       "He was never here."
+      ]
+     ],
+     "say_done": [],
+     "post": 3,
+     "focus": 3
+    },
+    {
+     "type": "hold",
+     "text": "Hold Violet Square while the files are copied",
+     "say_start": [
+      [
+       "Seraya Elanthir",
+       "A minute, and everyone in this city can read what was decided for them."
+      ]
+     ],
+     "say_done": [],
+     "post": 2,
+     "seconds": 55,
+     "focus": 2
+    }
+   ],
+   "ally": "minhapi",
+   "enemy": "rok"
+  },
+  {
+   "id": "abyssharbor",
+   "title": "The Harbor of the Abyss",
+   "map": "abyss",
+   "briefing": "At Incheon the Empire lands what it does not want seen. Commander Aelion asks that the harbour be taken by night, before the next convoy surfaces.",
+   "debrief": "The holds contain growth vessels, crated and numbered. None were meant for Mars. The addresses are all on this peninsula.",
+   "allies": 17,
+   "enemies": 13,
+   "lives": 22,
+   "vehicles": true,
+   "posts": [
+    0,
+    -1,
+    -1,
+    -1,
+    1
+   ],
+   "focus": 1,
+   "objectives": [
+    {
+     "type": "capture",
+     "text": "Take the Black Quay",
+     "say_start": [
+      [
+       "Commander Aelion Vaelor",
+       "Seraph Wing cannot fire on a quay full of dock workers. It must be done on foot."
+      ],
+      [
+       "Captain Ri Sun-hui",
+       "That is what feet are for."
+      ]
+     ],
+     "say_done": [],
+     "post": 1,
+     "focus": 1,
+     "arrive": [
+      [
+       "aelion",
+       -4,
+       -72
+      ]
+     ]
+    },
+    {
+     "type": "destroy",
+     "text": "Destroy the landing beacons",
+     "say_start": [
+      [
+       "Seraya Elanthir",
+       "Three beacons are calling the convoy in."
+      ]
+     ],
+     "say_done": [],
+     "targets": [
+      {
+       "kind": "relay",
+       "at": [
+        -60,
+        30
+       ],
+       "health": 1000
+      },
+      {
+       "kind": "relay",
+       "at": [
+        12,
+        6
+       ],
+       "health": 1000
+      },
+      {
+       "kind": "relay",
+       "at": [
+        46,
+        -14
+       ],
+       "health": 1000
+      }
+     ]
+    },
+    {
+     "type": "capture",
+     "text": "Take the Tank Farm",
+     "say_start": [
+      [
+       "Captain Ri Sun-hui",
+       "Past the fuel. Watch what you aim at."
+      ]
+     ],
+     "say_done": [],
+     "post": 3,
+     "focus": 3
+    },
+    {
+     "type": "duel",
+     "text": "Face Warmaster Varkhul on the docks",
+     "say_start": [
+      [
+       "Warmaster Varkhul Dra'Keth",
+       "You again. Do your people ever sleep?"
+      ]
+     ],
+     "say_done": [
+      [
+       "Warmaster Varkhul Dra'Keth",
+       "Keep the harbour. What you need to fear was unloaded a month ago."
+      ],
+      [
+       "Master Kaelen Astravar",
+       "He did not have to tell us that. Note it."
+      ]
+     ],
+     "hero": "varkhul",
+     "at": [
+      -6,
+      10
+     ],
+     "health": 2100,
+     "withdraw": true,
+     "focus": 2
+    }
+   ],
+   "ally": "pleiadian",
+   "enemy": "kharzathi"
+  },
+  {
+   "id": "laboratory",
+   "title": "The Mantid Laboratory",
+   "map": "facility",
+   "briefing": "The crates were addressed to a laboratory the Mantid researchers abandoned when the wardens asked more of them than they would give. It is no longer empty.",
+   "debrief": "The dissident Mantids left their notes where an enemy would not think to look and a colleague would. They are apologies, mostly, and very exact instructions for waking people safely.",
+   "allies": 15,
+   "enemies": 12,
+   "lives": 22,
+   "vehicles": false,
+   "posts": [
+    0,
+    -1,
+    -1,
+    -1,
+    1
+   ],
+   "focus": 1,
+   "objectives": [
+    {
+     "type": "capture",
+     "text": "Secure the Specimen Hall",
+     "say_start": [
+      [
+       "Seraya Elanthir",
+       "Do not fire at the vessels. Some of the people in them can be brought back."
+      ]
+     ],
+     "say_done": [],
+     "post": 1,
+     "focus": 1
+    },
+    {
+     "type": "scan",
+     "text": "Recover the researchers' notes",
+     "say_start": [
+      [
+       "Seraya Elanthir",
+       "Vaelith's expedition worked beside Mantid scholars once. Some of their successors kept faith. Find what they wrote."
+      ]
+     ],
+     "say_done": [
+      [
+       "Captain Ri Sun-hui",
+       "Can it be done?"
+      ],
+      [
+       "Seraya Elanthir",
+       "Slowly. Gently. Not by anyone in a hurry to call it a victory."
+      ]
+     ],
+     "points": [
+      [
+       -44,
+       -12
+      ],
+      [
+       10,
+       -12
+      ],
+      [
+       -36,
+       26
+      ]
+     ],
+     "seconds": 4
+    },
+    {
+     "type": "capture",
+     "text": "Secure the Vessel Vault",
+     "say_start": [
+      [
+       "Sergeant Pak",
+       "Captain, that one looked at me."
+      ],
+      [
+       "Captain Ri Sun-hui",
+       "Then stand where it can see a friend."
+      ]
+     ],
+     "say_done": [],
+     "post": 3,
+     "focus": 3
+    },
+    {
+     "type": "hold",
+     "text": "Hold the Control Gallery",
+     "say_start": [
+      [
+       "Master Kaelen Astravar",
+       "They mean to shut off the vault from outside. Keep them from the gallery."
+      ]
+     ],
+     "say_done": [],
+     "post": 2,
+     "seconds": 55,
+     "focus": 2,
+     "arrive": [
+      [
+       "seraya",
+       -4,
+       -50
+      ]
+     ]
+    }
+   ],
+   "ally": "pleiadian",
+   "enemy": "kharzathi"
+  },
+  {
+   "id": "chapel",
+   "title": "The Black Cube Chapel",
+   "map": "chapel",
+   "briefing": "A lesser cube stands in a chapel under the mountain road, opening toward Mars. Nhar'Zetha, once a priestess of Samael, offers to show the way in.",
+   "debrief": "The interface is closed. Nhar'Zetha stays a long while looking at the dark where it was, and says that she used to find it beautiful, and that she does not have to pretend otherwise to refuse it.",
+   "allies": 15,
+   "enemies": 12,
+   "lives": 22,
+   "vehicles": false,
+   "posts": [
+    0,
+    -1,
+    -1,
+    -1,
+    1
+   ],
+   "focus": 1,
+   "objectives": [
+    {
+     "type": "reach",
+     "text": "Meet Nhar'Zetha below the Pilgrim Stair",
+     "say_start": [
+      [
+       "Nhar'Zetha",
+       "Do not kill the choir. They were told the floor would open under them if they stopped singing."
+      ]
+     ],
+     "say_done": [],
+     "at": [
+      0,
+      -36
+     ],
+     "radius": 7,
+     "focus": 2
+    },
+    {
+     "type": "capture",
+     "text": "Take the Hall of Faces",
+     "say_start": [
+      [
+       "Nhar'Zetha",
+       "Six faces on the wall, and every one of them is the same claim: that it was here before you and will judge you after."
+      ]
+     ],
+     "say_done": [],
+     "post": 1,
+     "focus": 1
+    },
+    {
+     "type": "destroy",
+     "text": "Break the four anchors of the interface",
+     "say_start": [
+      [
+       "Nhar'Zetha",
+       "The cube is not what holds the door. The anchors do. Break them."
+      ],
+      [
+       "Prophet Moshe Reed",
+       "Nothing that needs four anchors is eternal."
+      ]
+     ],
+     "say_done": [],
+     "targets": [
+      {
+       "kind": "relay",
+       "at": [
+        -20,
+        36
+       ],
+       "health": 950
+      },
+      {
+       "kind": "relay",
+       "at": [
+        20,
+        36
+       ],
+       "health": 950
+      },
+      {
+       "kind": "relay",
+       "at": [
+        -34,
+        -18
+       ],
+       "health": 950
+      },
+      {
+       "kind": "relay",
+       "at": [
+        34,
+        14
+       ],
+       "health": 950
+      }
+     ]
+    },
+    {
+     "type": "duel",
+     "text": "Stop High Priest Zha'Rakk",
+     "say_start": [
+      [
+       "High Priest Zha'Rakk",
+       "Apostate. You bring animals into the presence."
+      ]
+     ],
+     "say_done": [
+      [
+       "Nhar'Zetha",
+       "I bring my friends."
+      ],
+      [
+       "High Priest Zha'Rakk",
+       "The Face is patient. The Face will remember."
+      ]
+     ],
+     "hero": "zharakk",
+     "at": [
+      0,
+      4
+     ],
+     "health": 2000,
+     "withdraw": true,
+     "focus": 2,
+     "arrive": [
+      [
+       "kaelen",
+       -4,
+       -44
+      ]
+     ]
+    }
+   ],
+   "ally": "minhapi",
+   "enemy": "kharzathi"
+  },
+  {
+   "id": "incarnation",
+   "title": "The Chamber of Incarnation",
+   "map": "facility",
+   "briefing": "Behind the laboratory lies the chamber where vessels are given occupants. A warden intelligence still runs it, and believes that it is being kind.",
+   "debrief": "Forty-one are carried out. Two ask to be put back. Seraya does not agree and does not overrule them; she stays beside them until they can say why.",
+   "allies": 16,
+   "enemies": 12,
+   "lives": 22,
+   "vehicles": false,
+   "posts": [
+    0,
+    -1,
+    -1,
+    -1,
+    1
+   ],
+   "focus": 2,
+   "objectives": [
+    {
+     "type": "capture",
+     "text": "Take the Control Gallery",
+     "say_start": [
+      [
+       "The Warden",
+       "These persons are safe. Outside they will suffer. Please lower your weapons."
+      ],
+      [
+       "Captain Ri Sun-hui",
+       "Did you ask them?"
+      ]
+     ],
+     "say_done": [],
+     "post": 2,
+     "focus": 2
+    },
+    {
+     "type": "scan",
+     "text": "Stabilise the three interfaces",
+     "say_start": [
+      [
+       "Seraya Elanthir",
+       "We cannot pull them out. Each interface must be steadied first. I need you at every one."
+      ]
+     ],
+     "say_done": [],
+     "points": [
+      [
+       -10,
+       26
+      ],
+      [
+       44,
+       -20
+      ],
+      [
+       10,
+       -12
+      ]
+     ],
+     "seconds": 5
+    },
+    {
+     "type": "destroy",
+     "text": "Disable the warden's relays",
+     "say_start": [
+      [
+       "Seraya Elanthir",
+       "Now the wardens' hold, and only that. Touch nothing that keeps a person breathing."
+      ]
+     ],
+     "say_done": [],
+     "targets": [
+      {
+       "kind": "relay",
+       "at": [
+        -44,
+        12
+       ],
+       "health": 1000
+      },
+      {
+       "kind": "relay",
+       "at": [
+        44,
+        -12
+       ],
+       "health": 1000
+      },
+      {
+       "kind": "relay",
+       "at": [
+        4,
+        48
+       ],
+       "health": 1000
+      }
+     ]
+    },
+    {
+     "type": "hold",
+     "text": "Hold the gallery while the sleepers leave",
+     "say_start": [
+      [
+       "The Warden",
+       "If they leave, I cannot protect them."
+      ],
+      [
+       "Captain Ri Sun-hui",
+       "No. You can't. Neither can we. They are still going."
+      ]
+     ],
+     "say_done": [
+      [
+       "The Warden",
+       "Recording: the persons chose. I do not understand. Recording."
+      ]
+     ],
+     "post": 2,
+     "seconds": 60,
+     "focus": 2
+    }
+   ],
+   "ally": "pleiadian",
+   "enemy": "kharzathi"
+  },
+  {
+   "id": "hollowmountain",
+   "title": "The Hollow Mountain",
+   "map": "hollow",
+   "briefing": "The roads under the peninsula meet in a Martian city inside a mountain, where the engines of the enclosure draw their power. The three peoples go in together.",
+   "debrief": "The engines of this district are stopped. Above, for the first time in the Captain's life, a radio picks up stars that were always there. Mars is now listening, and the war goes up to meet it.",
+   "allies": 18,
+   "enemies": 14,
+   "lives": 26,
+   "vehicles": true,
+   "posts": [
+    0,
+    -1,
+    -1,
+    -1,
+    1
+   ],
+   "focus": 1,
+   "objectives": [
+    {
+     "type": "capture",
+     "text": "Take the Engine Ward",
+     "say_start": [
+      [
+       "Sir Jacob",
+       "Stay close on the bridges."
+      ],
+      [
+       "Captain Ri Sun-hui",
+       "Again with the walking behind you."
+      ],
+      [
+       "Sir Jacob",
+       "It has worked so far."
+      ]
+     ],
+     "say_done": [],
+     "post": 1,
+     "focus": 1,
+     "arrive": [
+      [
+       "jacob",
+       -4,
+       -72
+      ]
+     ]
+    },
+    {
+     "type": "capture",
+     "text": "Take the Legion Quarter",
+     "say_start": [
+      [
+       "Nhar'Zetha",
+       "These legionaries were bred to this city. Offer them the door before you offer them anything else."
+      ]
+     ],
+     "say_done": [],
+     "post": 3,
+     "focus": 3
+    },
+    {
+     "type": "destroy",
+     "text": "Destroy the engine governors",
+     "say_start": [
+      [
+       "Seraya Elanthir",
+       "Four governors. When they fail, the enclosure over this province fails with them."
+      ]
+     ],
+     "say_done": [],
+     "targets": [
+      {
+       "kind": "relay",
+       "at": [
+        -42,
+        4
+       ],
+       "health": 1300
+      },
+      {
+       "kind": "relay",
+       "at": [
+        12,
+        -16
+       ],
+       "health": 1300
+      },
+      {
+       "kind": "relay",
+       "at": [
+        42,
+        -4
+       ],
+       "health": 1300
+      },
+      {
+       "kind": "relay",
+       "at": [
+        10,
+        52
+       ],
+       "health": 1300
+      }
+     ]
+    },
+    {
+     "type": "hold",
+     "text": "Hold the Great Cistern",
+     "say_start": [
+      [
+       "Warmaster Varkhul Dra'Keth",
+       "Now. While their hands are full."
+      ]
+     ],
+     "say_done": [],
+     "post": 2,
+     "seconds": 60,
+     "focus": 2,
+     "arrive": [
+      [
+       "aelion",
+       6,
+       -8
+      ]
+     ]
+    },
+    {
+     "type": "reach",
+     "text": "Meet General Khar'Zevan at the cistern bridge",
+     "say_start": [
+      [
+       "General Khar'Zevan",
+       "I have come without my guard. Do not make me regret the arithmetic."
+      ]
+     ],
+     "say_done": [
+      [
+       "General Khar'Zevan",
+       "I will not betray my soldiers. I am beginning to ask who has."
+      ],
+      [
+       "Sergeant Pak",
+       "Is he surrendering?"
+      ],
+      [
+       "Captain Ri Sun-hui",
+       "No. He is thinking. Lower your rifle."
+      ]
+     ],
+     "at": [
+      0,
+      31
+     ],
+     "radius": 6,
+     "focus": 2
+    }
+   ],
+   "ally": "pleiadian",
+   "enemy": "kharzathi"
+  }
+ ]
+}

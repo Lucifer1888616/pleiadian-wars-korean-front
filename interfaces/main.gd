@@ -105,7 +105,7 @@ func _show_debrief(won: bool) -> void:
 		_clear_battle()
 		start_battle(Campaign.config(target, difficulty))
 	if won and next == "":
-		Ui.label("End of Act III.", box, 16, Color("#d8b05a"))
+		Ui.label("End of Act IV.", box, 16, Color("#d8b05a"))
 	else:
 		Ui.button("Next mission" if won else "Try again", replay, box)
 	Ui.button("Main menu", show_menu, box)

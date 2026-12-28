@@ -1,0 +1,891 @@
+{
+"id": "abyss",
+"name": "Incheon — Harbor of the Abyss",
+"size": 240,
+"description": "Black docks on a night sea where the Empire's amphibious craft put ashore.",
+"theme": {
+"sky_top": "#08141c",
+"sky_horizon": "#28525c",
+"ground": "#585c58",
+"road": "#44484c",
+"high": "#34443c",
+"plain": "#28342c",
+"fog": "#1c3840",
+"sun": "#b8e0d8",
+"ambient": "#6c94a0",
+"snow": false,
+"layers": [
+"paving",
+"dirt"
+],
+"flag": ""
+},
+"water": [
+[
+-120,
+-72,
+-40,
+-39
+],
+[
+-120,
+-21,
+-40,
+21
+],
+[
+-120,
+39,
+-40,
+72
+],
+[
+-120,
+-39,
+-92,
+-21
+],
+[
+-120,
+21,
+-92,
+39
+]
+],
+"roads": [
+[
+0,
+-110,
+0,
+110,
+8
+],
+[
+-88,
+-30,
+40,
+-30,
+4
+],
+[
+-88,
+30,
+40,
+30,
+4
+],
+[
+0,
+0,
+70,
+0,
+5
+]
+],
+"posts": [
+{
+"name": "North Depot",
+"pos": [
+0,
+-92
+],
+"owner": 0
+},
+{
+"name": "Black Quay",
+"pos": [
+-66,
+-30
+],
+"owner": -1
+},
+{
+"name": "Customs Hall",
+"pos": [
+-6,
+0
+],
+"owner": -1
+},
+{
+"name": "Tank Farm",
+"pos": [
+58,
+8
+],
+"owner": -1
+},
+{
+"name": "Southern Yards",
+"pos": [
+0,
+92
+],
+"owner": 1
+}
+],
+"vehicles": [
+{
+"kind": "tank",
+"post": 0,
+"offset": [
+-14,
+-4
+]
+},
+{
+"kind": "walker",
+"post": 0,
+"offset": [
+14,
+-4
+]
+},
+{
+"kind": "hover",
+"post": 0,
+"offset": [
+-24,
+4
+]
+},
+{
+"kind": "saucer",
+"post": 0,
+"offset": [
+26,
+-8
+]
+},
+{
+"kind": "turret",
+"post": 0,
+"offset": [
+8,
+12
+]
+},
+{
+"kind": "tank",
+"post": 4,
+"offset": [
+14,
+4
+]
+},
+{
+"kind": "walker",
+"post": 4,
+"offset": [
+-14,
+4
+]
+},
+{
+"kind": "hover",
+"post": 4,
+"offset": [
+24,
+-4
+]
+},
+{
+"kind": "saucer",
+"post": 4,
+"offset": [
+-26,
+8
+]
+},
+{
+"kind": "turret",
+"post": 4,
+"offset": [
+-8,
+-12
+]
+},
+{
+"kind": "hover",
+"post": 1,
+"offset": [
+-14,
+4
+]
+},
+{
+"kind": "turret",
+"post": 2,
+"offset": [
+12,
+6
+]
+},
+{
+"kind": "hover",
+"post": 3,
+"offset": [
+12,
+-10
+]
+}
+],
+"objects": [
+{
+"type": "ship",
+"pos": [
+-70,
+0
+],
+"rot": 0
+},
+{
+"type": "ship",
+"pos": [
+-76,
+56
+],
+"rot": 90
+},
+{
+"type": "ship",
+"pos": [
+-78,
+-56
+],
+"rot": 90
+},
+{
+"type": "crane",
+"pos": [
+-86,
+-36
+],
+"rot": 0
+},
+{
+"type": "crane",
+"pos": [
+-86,
+36
+],
+"rot": 0
+},
+{
+"type": "block",
+"pos": [
+-26,
+-54
+],
+"rot": 90,
+"w": 16,
+"h": 7,
+"d": 9
+},
+{
+"type": "block",
+"pos": [
+-26,
+54
+],
+"rot": 90,
+"w": 16,
+"h": 7,
+"d": 9
+},
+{
+"type": "block",
+"pos": [
+30,
+-52
+],
+"rot": 0,
+"w": 16,
+"h": 7,
+"d": 9
+},
+{
+"type": "block",
+"pos": [
+30,
+52
+],
+"rot": 0,
+"w": 16,
+"h": 7,
+"d": 9
+},
+{
+"type": "block",
+"pos": [
+-26,
+-16
+],
+"rot": 90,
+"w": 16,
+"h": 7,
+"d": 9
+},
+{
+"type": "block",
+"pos": [
+-26,
+16
+],
+"rot": 90,
+"w": 16,
+"h": 7,
+"d": 9
+},
+{
+"type": "block",
+"pos": [
+84,
+-30
+],
+"rot": 90,
+"w": 16,
+"h": 7,
+"d": 9
+},
+{
+"type": "block",
+"pos": [
+84,
+40
+],
+"rot": 90,
+"w": 16,
+"h": 7,
+"d": 9
+},
+{
+"type": "lab",
+"pos": [
+68,
+-16
+],
+"rot": 0
+},
+{
+"type": "lab",
+"pos": [
+76,
+-8
+],
+"rot": 0
+},
+{
+"type": "lab",
+"pos": [
+70,
+28
+],
+"rot": 0
+},
+{
+"type": "lab",
+"pos": [
+80,
+22
+],
+"rot": 0
+},
+{
+"type": "pylon",
+"pos": [
+-48,
+-34
+],
+"rot": 0
+},
+{
+"type": "pylon",
+"pos": [
+-48,
+34
+],
+"rot": 0
+},
+{
+"type": "pylon",
+"pos": [
+16,
+-18
+],
+"rot": 0
+},
+{
+"type": "pylon",
+"pos": [
+16,
+18
+],
+"rot": 0
+},
+{
+"type": "radar",
+"pos": [
+44,
+-104
+],
+"rot": 0
+},
+{
+"type": "radar",
+"pos": [
+-30,
+100
+],
+"rot": 0
+},
+{
+"type": "cover",
+"pos": [
+-8,
+-46
+],
+"rot": 0
+},
+{
+"type": "cover",
+"pos": [
+9,
+-30
+],
+"rot": 0
+},
+{
+"type": "cover",
+"pos": [
+-9,
+-16
+],
+"rot": 90
+},
+{
+"type": "cover",
+"pos": [
+10,
+16
+],
+"rot": 90
+},
+{
+"type": "cover",
+"pos": [
+-7,
+34
+],
+"rot": 0
+},
+{
+"type": "cover",
+"pos": [
+8,
+48
+],
+"rot": 0
+},
+{
+"type": "cover",
+"pos": [
+-52,
+-26
+],
+"rot": 90
+},
+{
+"type": "cover",
+"pos": [
+-52,
+34
+],
+"rot": 90
+},
+{
+"type": "cover",
+"pos": [
+-66,
+-23
+],
+"rot": 90
+},
+{
+"type": "cover",
+"pos": [
+-78,
+34
+],
+"rot": 90
+},
+{
+"type": "cover",
+"pos": [
+30,
+4
+],
+"rot": 90
+},
+{
+"type": "cover",
+"pos": [
+44,
+-8
+],
+"rot": 90
+},
+{
+"type": "cover",
+"pos": [
+0,
+-66
+],
+"rot": 0
+},
+{
+"type": "cover",
+"pos": [
+0,
+66
+],
+"rot": 0
+},
+{
+"type": "crates",
+"pos": [
+-52,
+-36
+],
+"rot": 15
+},
+{
+"type": "barrels",
+"pos": [
+-48,
+-33
+],
+"rot": 0
+},
+{
+"type": "crates",
+"pos": [
+-62,
+33
+],
+"rot": 15
+},
+{
+"type": "barrels",
+"pos": [
+-58,
+36
+],
+"rot": 0
+},
+{
+"type": "crates",
+"pos": [
+36,
+-20
+],
+"rot": 15
+},
+{
+"type": "barrels",
+"pos": [
+40,
+-17
+],
+"rot": 0
+},
+{
+"type": "crates",
+"pos": [
+40,
+20
+],
+"rot": 15
+},
+{
+"type": "barrels",
+"pos": [
+44,
+23
+],
+"rot": 0
+},
+{
+"type": "crates",
+"pos": [
+-16,
+40
+],
+"rot": 15
+},
+{
+"type": "barrels",
+"pos": [
+-12,
+43
+],
+"rot": 0
+},
+{
+"type": "crates",
+"pos": [
+18,
+-58
+],
+"rot": 15
+},
+{
+"type": "barrels",
+"pos": [
+22,
+-55
+],
+"rot": 0
+},
+{
+"type": "rock",
+"pos": [
+108.4,
+-62.2
+],
+"rot": 47
+},
+{
+"type": "rock",
+"pos": [
+95.1,
+-20.6
+],
+"rot": 279
+},
+{
+"type": "rock",
+"pos": [
+97.2,
+49.6
+],
+"rot": 285
+},
+{
+"type": "rock",
+"pos": [
+109.8,
+70.7
+],
+"rot": 326
+},
+{
+"type": "rock",
+"pos": [
+107.1,
+-81.8
+],
+"rot": 250
+},
+{
+"type": "rock",
+"pos": [
+100.6,
+-97.4
+],
+"rot": 217
+},
+{
+"type": "rock",
+"pos": [
+104.6,
+90.9
+],
+"rot": 89
+},
+{
+"type": "rock",
+"pos": [
+102.7,
+107.8
+],
+"rot": 62
+},
+{
+"type": "rock",
+"pos": [
+109.9,
+53.4
+],
+"rot": 339
+},
+{
+"type": "rock",
+"pos": [
+110.4,
+13.0
+],
+"rot": 149
+},
+{
+"type": "rock",
+"pos": [
+106.1,
+23.5
+],
+"rot": 254
+},
+{
+"type": "rock",
+"pos": [
+98.7,
+74.9
+],
+"rot": 151
+},
+{
+"type": "rock",
+"pos": [
+105.8,
+-47.9
+],
+"rot": 75
+},
+{
+"type": "rock",
+"pos": [
+98.7,
+-29.7
+],
+"rot": 321
+},
+{
+"type": "rock",
+"pos": [
+101.3,
+-39.1
+],
+"rot": 100
+},
+{
+"type": "rock",
+"pos": [
+110.2,
+-91.0
+],
+"rot": 282
+},
+{
+"type": "rock",
+"pos": [
+107.1,
+-71.9
+],
+"rot": 280
+},
+{
+"type": "rock",
+"pos": [
+107.6,
+-1.1
+],
+"rot": 53
+},
+{
+"type": "rock",
+"pos": [
+96.0,
+29.0
+],
+"rot": 310
+},
+{
+"type": "rock",
+"pos": [
+94.8,
+101.2
+],
+"rot": 221
+},
+{
+"type": "rock",
+"pos": [
+96.5,
+-49.9
+],
+"rot": 348
+},
+{
+"type": "rock",
+"pos": [
+94.8,
+89.3
+],
+"rot": 344
+},
+{
+"type": "rock",
+"pos": [
+98.8,
+6.2
+],
+"rot": 248
+},
+{
+"type": "rock",
+"pos": [
+98.5,
+-10.5
+],
+"rot": 75
+},
+{
+"type": "rock",
+"pos": [
+110.3,
+38.8
+],
+"rot": 21
+},
+{
+"type": "rock",
+"pos": [
+100.2,
+16.6
+],
+"rot": 50
+},
+{
+"type": "rock",
+"pos": [
+93.1,
+-77.7
+],
+"rot": 24
+},
+{
+"type": "rock",
+"pos": [
+109.3,
+83.0
+],
+"rot": 232
+},
+{
+"type": "rock",
+"pos": [
+93.3,
+-90.6
+],
+"rot": 193
+},
+{
+"type": "rock",
+"pos": [
+92.3,
+-66.6
+],
+"rot": 240
+}
+]
+}

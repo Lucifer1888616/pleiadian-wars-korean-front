@@ -1,0 +1,939 @@
+{
+"id": "facility",
+"name": "The Enclosure Facility",
+"size": 170,
+"description": "An abandoned Mantid laboratory and the chamber of incarnation behind it: rows of vessels and patient machines. Infantry and heroes only.",
+"theme": {
+"sky_top": "#0a1418",
+"sky_horizon": "#1c3438",
+"ground": "#5c686c",
+"road": "#48707c",
+"high": "#2c3438",
+"plain": "#20282c",
+"fog": "#1c3438",
+"sun": "#d0f0e8",
+"ambient": "#88a8b0",
+"snow": false,
+"cavern": true,
+"layers": [
+"paving",
+"dirt"
+]
+},
+"roads": [
+[
+0,
+-70,
+0,
+70,
+5
+],
+[
+-40,
+-6,
+0,
+0,
+4
+],
+[
+40,
+6,
+0,
+0,
+4
+]
+],
+"posts": [
+{
+"name": "Entry Lock",
+"pos": [
+0,
+-62
+],
+"owner": 0
+},
+{
+"name": "Specimen Hall",
+"pos": [
+-40,
+-6
+],
+"owner": -1
+},
+{
+"name": "Control Gallery",
+"pos": [
+0,
+0
+],
+"owner": -1
+},
+{
+"name": "Vessel Vault",
+"pos": [
+40,
+6
+],
+"owner": -1
+},
+{
+"name": "Warden's Door",
+"pos": [
+0,
+62
+],
+"owner": 1
+}
+],
+"vehicles": [],
+"objects": [
+{
+"type": "vat",
+"pos": [
+-58,
+-34
+],
+"rot": 90
+},
+{
+"type": "vat",
+"pos": [
+-58,
+-18
+],
+"rot": 90
+},
+{
+"type": "vat",
+"pos": [
+-58,
+18
+],
+"rot": 90
+},
+{
+"type": "vat",
+"pos": [
+-58,
+34
+],
+"rot": 90
+},
+{
+"type": "vat",
+"pos": [
+-24,
+-34
+],
+"rot": 90
+},
+{
+"type": "vat",
+"pos": [
+-24,
+-18
+],
+"rot": 90
+},
+{
+"type": "vat",
+"pos": [
+-24,
+18
+],
+"rot": 90
+},
+{
+"type": "vat",
+"pos": [
+-24,
+34
+],
+"rot": 90
+},
+{
+"type": "vat",
+"pos": [
+24,
+-34
+],
+"rot": 90
+},
+{
+"type": "vat",
+"pos": [
+24,
+-18
+],
+"rot": 90
+},
+{
+"type": "vat",
+"pos": [
+24,
+18
+],
+"rot": 90
+},
+{
+"type": "vat",
+"pos": [
+24,
+34
+],
+"rot": 90
+},
+{
+"type": "vat",
+"pos": [
+58,
+-34
+],
+"rot": 90
+},
+{
+"type": "vat",
+"pos": [
+58,
+-18
+],
+"rot": 90
+},
+{
+"type": "vat",
+"pos": [
+58,
+18
+],
+"rot": 90
+},
+{
+"type": "vat",
+"pos": [
+58,
+34
+],
+"rot": 90
+},
+{
+"type": "console",
+"pos": [
+-12,
+-20
+],
+"rot": 30
+},
+{
+"type": "console",
+"pos": [
+12,
+20
+],
+"rot": -150
+},
+{
+"type": "console",
+"pos": [
+-50,
+8
+],
+"rot": 90
+},
+{
+"type": "console",
+"pos": [
+50,
+-8
+],
+"rot": -90
+},
+{
+"type": "console",
+"pos": [
+-10,
+38
+],
+"rot": 150
+},
+{
+"type": "console",
+"pos": [
+10,
+-38
+],
+"rot": -30
+},
+{
+"type": "lab",
+"pos": [
+-42,
+-46
+],
+"rot": 0
+},
+{
+"type": "lab",
+"pos": [
+42,
+46
+],
+"rot": 0
+},
+{
+"type": "lab",
+"pos": [
+44,
+-44
+],
+"rot": 0
+},
+{
+"type": "lab",
+"pos": [
+-44,
+44
+],
+"rot": 0
+},
+{
+"type": "wall",
+"pos": [
+-24,
+-48
+],
+"rot": 0
+},
+{
+"type": "wall",
+"pos": [
+24,
+48
+],
+"rot": 0
+},
+{
+"type": "wall",
+"pos": [
+-24,
+48
+],
+"rot": 0
+},
+{
+"type": "wall",
+"pos": [
+24,
+-48
+],
+"rot": 0
+},
+{
+"type": "wall",
+"pos": [
+-58,
+-8
+],
+"rot": 90
+},
+{
+"type": "wall",
+"pos": [
+58,
+8
+],
+"rot": 90
+},
+{
+"type": "wall",
+"pos": [
+-14,
+-4
+],
+"rot": 90
+},
+{
+"type": "wall",
+"pos": [
+14,
+4
+],
+"rot": 90
+},
+{
+"type": "spire",
+"pos": [
+-36,
+58
+],
+"rot": 0
+},
+{
+"type": "spire",
+"pos": [
+36,
+-58
+],
+"rot": 0
+},
+{
+"type": "spire",
+"pos": [
+-64,
+30
+],
+"rot": 0
+},
+{
+"type": "spire",
+"pos": [
+64,
+-30
+],
+"rot": 0
+},
+{
+"type": "cover",
+"pos": [
+-6,
+-42
+],
+"rot": 0
+},
+{
+"type": "cover",
+"pos": [
+7,
+-28
+],
+"rot": 0
+},
+{
+"type": "cover",
+"pos": [
+-8,
+-13
+],
+"rot": 90
+},
+{
+"type": "cover",
+"pos": [
+8,
+13
+],
+"rot": 90
+},
+{
+"type": "cover",
+"pos": [
+-7,
+28
+],
+"rot": 0
+},
+{
+"type": "cover",
+"pos": [
+6,
+44
+],
+"rot": 0
+},
+{
+"type": "cover",
+"pos": [
+-28,
+-10
+],
+"rot": 40
+},
+{
+"type": "cover",
+"pos": [
+28,
+10
+],
+"rot": 40
+},
+{
+"type": "cover",
+"pos": [
+-22,
+22
+],
+"rot": 0
+},
+{
+"type": "cover",
+"pos": [
+22,
+-22
+],
+"rot": 0
+},
+{
+"type": "crates",
+"pos": [
+-18,
+-56
+],
+"rot": 15
+},
+{
+"type": "barrels",
+"pos": [
+-14,
+-53
+],
+"rot": 0
+},
+{
+"type": "crates",
+"pos": [
+14,
+52
+],
+"rot": 15
+},
+{
+"type": "barrels",
+"pos": [
+18,
+55
+],
+"rot": 0
+},
+{
+"type": "crates",
+"pos": [
+-48,
+-28
+],
+"rot": 15
+},
+{
+"type": "barrels",
+"pos": [
+-44,
+-25
+],
+"rot": 0
+},
+{
+"type": "crates",
+"pos": [
+48,
+26
+],
+"rot": 15
+},
+{
+"type": "barrels",
+"pos": [
+52,
+29
+],
+"rot": 0
+},
+{
+"type": "rock",
+"pos": [
+-59.1,
+59.8
+],
+"rot": 261
+},
+{
+"type": "rock",
+"pos": [
+21.4,
+-65.5
+],
+"rot": 177
+},
+{
+"type": "rock",
+"pos": [
+-77.1,
+-63.7
+],
+"rot": 67
+},
+{
+"type": "rock",
+"pos": [
+25.3,
+71.7
+],
+"rot": 304
+},
+{
+"type": "rock",
+"pos": [
+-62.4,
+-60.1
+],
+"rot": 335
+},
+{
+"type": "rock",
+"pos": [
+-29.5,
+-64.5
+],
+"rot": 7
+},
+{
+"type": "rock",
+"pos": [
+-68.1,
+46.9
+],
+"rot": 88
+},
+{
+"type": "rock",
+"pos": [
+66.9,
+-73.0
+],
+"rot": 93
+},
+{
+"type": "rock",
+"pos": [
+-60.8,
+-75.3
+],
+"rot": 321
+},
+{
+"type": "rock",
+"pos": [
+59.0,
+-57.0
+],
+"rot": 0
+},
+{
+"type": "rock",
+"pos": [
+-50.0,
+-41.3
+],
+"rot": 92
+},
+{
+"type": "rock",
+"pos": [
+-65.4,
+70.0
+],
+"rot": 348
+},
+{
+"type": "rock",
+"pos": [
+71.1,
+-20.9
+],
+"rot": 39
+},
+{
+"type": "rock",
+"pos": [
+-70.3,
+-70.3
+],
+"rot": 13
+},
+{
+"type": "rock",
+"pos": [
+-74.4,
+57.8
+],
+"rot": 215
+},
+{
+"type": "rock",
+"pos": [
+-77.1,
+31.8
+],
+"rot": 140
+},
+{
+"type": "rock",
+"pos": [
+69.3,
+66.7
+],
+"rot": 214
+},
+{
+"type": "rock",
+"pos": [
+-55.6,
+-50.2
+],
+"rot": 246
+},
+{
+"type": "rock",
+"pos": [
+-76.1,
+-40.5
+],
+"rot": 230
+},
+{
+"type": "rock",
+"pos": [
+-44.1,
+-68.0
+],
+"rot": 304
+},
+{
+"type": "rock",
+"pos": [
+38.7,
+71.3
+],
+"rot": 276
+},
+{
+"type": "rock",
+"pos": [
+74.0,
+-47.0
+],
+"rot": 32
+},
+{
+"type": "rock",
+"pos": [
+64.3,
+57.6
+],
+"rot": 198
+},
+{
+"type": "rock",
+"pos": [
+44.5,
+-74.0
+],
+"rot": 22
+},
+{
+"type": "rock",
+"pos": [
+69.0,
+35.5
+],
+"rot": 68
+},
+{
+"type": "rock",
+"pos": [
+60.3,
+-45.9
+],
+"rot": 38
+},
+{
+"type": "rock",
+"pos": [
+77.1,
+31.5
+],
+"rot": 205
+},
+{
+"type": "rock",
+"pos": [
+-29.8,
+72.9
+],
+"rot": 266
+},
+{
+"type": "rock",
+"pos": [
+-14.7,
+76.3
+],
+"rot": 152
+},
+{
+"type": "rock",
+"pos": [
+52.0,
+41.3
+],
+"rot": 268
+},
+{
+"type": "rock",
+"pos": [
+-44.0,
+76.5
+],
+"rot": 95
+},
+{
+"type": "rock",
+"pos": [
+31.6,
+60.9
+],
+"rot": 232
+},
+{
+"type": "rock",
+"pos": [
+72.1,
+17.4
+],
+"rot": 139
+},
+{
+"type": "rock",
+"pos": [
+77.2,
+-73.6
+],
+"rot": 327
+},
+{
+"type": "rock",
+"pos": [
+46.8,
+66.9
+],
+"rot": 291
+},
+{
+"type": "rock",
+"pos": [
+75.9,
+50.7
+],
+"rot": 111
+},
+{
+"type": "rock",
+"pos": [
+-40.9,
+65.9
+],
+"rot": 102
+},
+{
+"type": "rock",
+"pos": [
+55.0,
+53.7
+],
+"rot": 140
+},
+{
+"type": "rock",
+"pos": [
+-69.2,
+-17.6
+],
+"rot": 142
+},
+{
+"type": "rock",
+"pos": [
+-77.4,
+48.9
+],
+"rot": 318
+},
+{
+"type": "rock",
+"pos": [
+70.2,
+-59.4
+],
+"rot": 66
+},
+{
+"type": "rock",
+"pos": [
+-33.2,
+-75.3
+],
+"rot": 264
+},
+{
+"type": "rock",
+"pos": [
+-23.9,
+63.4
+],
+"rot": 26
+},
+{
+"type": "rock",
+"pos": [
+39.8,
+55.7
+],
+"rot": 316
+},
+{
+"type": "rock",
+"pos": [
+-21.3,
+-69.4
+],
+"rot": 196
+},
+{
+"type": "rock",
+"pos": [
+-54.6,
+49.6
+],
+"rot": 328
+},
+{
+"type": "rock",
+"pos": [
+-73.8,
+-52.7
+],
+"rot": 267
+},
+{
+"type": "rock",
+"pos": [
+61.4,
+45.3
+],
+"rot": 73
+},
+{
+"type": "rock",
+"pos": [
+77.4,
+72.0
+],
+"rot": 313
+},
+{
+"type": "rock",
+"pos": [
+45.5,
+-59.8
+],
+"rot": 112
+}
+]
+}

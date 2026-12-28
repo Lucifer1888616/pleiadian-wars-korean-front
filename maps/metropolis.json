@@ -1,0 +1,868 @@
+{
+"id": "metropolis",
+"name": "The Obsidian Metropolis",
+"size": 240,
+"description": "A southern capital remade with Martian engineering: black towers, violet pylons and broad wet avenues.",
+"theme": {
+"sky_top": "#140c2c",
+"sky_horizon": "#6c4488",
+"ground": "#585464",
+"road": "#3c3848",
+"high": "#343044",
+"plain": "#2c2838",
+"fog": "#4c3868",
+"sun": "#d8c0ff",
+"ambient": "#8878b0",
+"snow": false,
+"layers": [
+"paving",
+"dirt"
+],
+"block_color": "#4c4458",
+"flag": "#4c2c8c"
+},
+"roads": [
+[
+0,
+-110,
+0,
+110,
+9
+],
+[
+-110,
+0,
+110,
+0,
+7
+],
+[
+-58,
+-100,
+-58,
+100,
+4
+],
+[
+58,
+-100,
+58,
+100,
+4
+]
+],
+"posts": [
+{
+"name": "Northern Gate",
+"pos": [
+0,
+-92
+],
+"owner": 0
+},
+{
+"name": "Ministry of Signals",
+"pos": [
+-58,
+-6
+],
+"owner": -1
+},
+{
+"name": "Violet Square",
+"pos": [
+0,
+0
+],
+"owner": -1
+},
+{
+"name": "Covenant Tower",
+"pos": [
+58,
+6
+],
+"owner": -1
+},
+{
+"name": "Southern Terminus",
+"pos": [
+0,
+92
+],
+"owner": 1
+}
+],
+"vehicles": [
+{
+"kind": "tank",
+"post": 0,
+"offset": [
+-14,
+-4
+]
+},
+{
+"kind": "walker",
+"post": 0,
+"offset": [
+14,
+-4
+]
+},
+{
+"kind": "hover",
+"post": 0,
+"offset": [
+-24,
+4
+]
+},
+{
+"kind": "saucer",
+"post": 0,
+"offset": [
+26,
+-8
+]
+},
+{
+"kind": "turret",
+"post": 0,
+"offset": [
+8,
+12
+]
+},
+{
+"kind": "tank",
+"post": 4,
+"offset": [
+14,
+4
+]
+},
+{
+"kind": "walker",
+"post": 4,
+"offset": [
+-14,
+4
+]
+},
+{
+"kind": "hover",
+"post": 4,
+"offset": [
+24,
+-4
+]
+},
+{
+"kind": "saucer",
+"post": 4,
+"offset": [
+-26,
+8
+]
+},
+{
+"kind": "turret",
+"post": 4,
+"offset": [
+-8,
+-12
+]
+},
+{
+"kind": "hover",
+"post": 1,
+"offset": [
+-12,
+10
+]
+},
+{
+"kind": "turret",
+"post": 2,
+"offset": [
+13,
+4
+]
+},
+{
+"kind": "hover",
+"post": 3,
+"offset": [
+12,
+-10
+]
+}
+],
+"objects": [
+{
+"type": "block",
+"pos": [
+-30,
+-62
+],
+"rot": 90,
+"w": 18,
+"h": 24,
+"d": 10
+},
+{
+"type": "block",
+"pos": [
+-30,
+-32
+],
+"rot": 90,
+"w": 18,
+"h": 18,
+"d": 10
+},
+{
+"type": "block",
+"pos": [
+-30,
+36
+],
+"rot": 90,
+"w": 18,
+"h": 26,
+"d": 10
+},
+{
+"type": "block",
+"pos": [
+-30,
+66
+],
+"rot": 90,
+"w": 18,
+"h": 16,
+"d": 10
+},
+{
+"type": "block",
+"pos": [
+-88,
+-46
+],
+"rot": 90,
+"w": 18,
+"h": 30,
+"d": 10
+},
+{
+"type": "block",
+"pos": [
+-88,
+44
+],
+"rot": 90,
+"w": 18,
+"h": 22,
+"d": 10
+},
+{
+"type": "block",
+"pos": [
+30,
+-62
+],
+"rot": -90,
+"w": 18,
+"h": 24,
+"d": 10
+},
+{
+"type": "block",
+"pos": [
+30,
+-32
+],
+"rot": -90,
+"w": 18,
+"h": 18,
+"d": 10
+},
+{
+"type": "block",
+"pos": [
+30,
+36
+],
+"rot": -90,
+"w": 18,
+"h": 26,
+"d": 10
+},
+{
+"type": "block",
+"pos": [
+30,
+66
+],
+"rot": -90,
+"w": 18,
+"h": 16,
+"d": 10
+},
+{
+"type": "block",
+"pos": [
+88,
+-46
+],
+"rot": -90,
+"w": 18,
+"h": 30,
+"d": 10
+},
+{
+"type": "block",
+"pos": [
+88,
+44
+],
+"rot": -90,
+"w": 18,
+"h": 22,
+"d": 10
+},
+{
+"type": "spire",
+"pos": [
+-90,
+-12
+],
+"rot": 0
+},
+{
+"type": "spire",
+"pos": [
+90,
+12
+],
+"rot": 0
+},
+{
+"type": "spire",
+"pos": [
+-34,
+-92
+],
+"rot": 0
+},
+{
+"type": "spire",
+"pos": [
+34,
+92
+],
+"rot": 0
+},
+{
+"type": "spire",
+"pos": [
+-44,
+62
+],
+"rot": 0
+},
+{
+"type": "spire",
+"pos": [
+44,
+-62
+],
+"rot": 0
+},
+{
+"type": "pylon",
+"pos": [
+-13,
+-70
+],
+"rot": 0
+},
+{
+"type": "pylon",
+"pos": [
+13,
+-70
+],
+"rot": 0
+},
+{
+"type": "pylon",
+"pos": [
+-13,
+-46
+],
+"rot": 0
+},
+{
+"type": "pylon",
+"pos": [
+13,
+-46
+],
+"rot": 0
+},
+{
+"type": "pylon",
+"pos": [
+-13,
+-22
+],
+"rot": 0
+},
+{
+"type": "pylon",
+"pos": [
+13,
+-22
+],
+"rot": 0
+},
+{
+"type": "pylon",
+"pos": [
+-13,
+22
+],
+"rot": 0
+},
+{
+"type": "pylon",
+"pos": [
+13,
+22
+],
+"rot": 0
+},
+{
+"type": "pylon",
+"pos": [
+-13,
+46
+],
+"rot": 0
+},
+{
+"type": "pylon",
+"pos": [
+13,
+46
+],
+"rot": 0
+},
+{
+"type": "pylon",
+"pos": [
+-13,
+70
+],
+"rot": 0
+},
+{
+"type": "pylon",
+"pos": [
+13,
+70
+],
+"rot": 0
+},
+{
+"type": "banner",
+"pos": [
+-10,
+-80
+],
+"rot": 0,
+"side": 0
+},
+{
+"type": "banner",
+"pos": [
+10,
+-80
+],
+"rot": 0,
+"side": 0
+},
+{
+"type": "banner",
+"pos": [
+-10,
+80
+],
+"rot": 0,
+"side": 1
+},
+{
+"type": "banner",
+"pos": [
+10,
+80
+],
+"rot": 0,
+"side": 1
+},
+{
+"type": "radar",
+"pos": [
+-38,
+-104
+],
+"rot": 0
+},
+{
+"type": "radar",
+"pos": [
+38,
+104
+],
+"rot": 0
+},
+{
+"type": "cover",
+"pos": [
+-8,
+-46
+],
+"rot": 0
+},
+{
+"type": "cover",
+"pos": [
+9,
+-30
+],
+"rot": 0
+},
+{
+"type": "cover",
+"pos": [
+-9,
+-14
+],
+"rot": 90
+},
+{
+"type": "cover",
+"pos": [
+10,
+16
+],
+"rot": 90
+},
+{
+"type": "cover",
+"pos": [
+-7,
+34
+],
+"rot": 0
+},
+{
+"type": "cover",
+"pos": [
+8,
+48
+],
+"rot": 0
+},
+{
+"type": "cover",
+"pos": [
+-42,
+-16
+],
+"rot": 40
+},
+{
+"type": "cover",
+"pos": [
+42,
+18
+],
+"rot": 40
+},
+{
+"type": "cover",
+"pos": [
+-64,
+10
+],
+"rot": 0
+},
+{
+"type": "cover",
+"pos": [
+64,
+-10
+],
+"rot": 0
+},
+{
+"type": "cover",
+"pos": [
+-24,
+-50
+],
+"rot": 30
+},
+{
+"type": "cover",
+"pos": [
+26,
+48
+],
+"rot": -30
+},
+{
+"type": "cover",
+"pos": [
+-28,
+8
+],
+"rot": 90
+},
+{
+"type": "cover",
+"pos": [
+28,
+-8
+],
+"rot": 90
+},
+{
+"type": "crates",
+"pos": [
+-18,
+-56
+],
+"rot": 15
+},
+{
+"type": "barrels",
+"pos": [
+-14,
+-53
+],
+"rot": 0
+},
+{
+"type": "crates",
+"pos": [
+16,
+-40
+],
+"rot": 15
+},
+{
+"type": "barrels",
+"pos": [
+20,
+-37
+],
+"rot": 0
+},
+{
+"type": "crates",
+"pos": [
+-20,
+38
+],
+"rot": 15
+},
+{
+"type": "barrels",
+"pos": [
+-16,
+41
+],
+"rot": 0
+},
+{
+"type": "crates",
+"pos": [
+18,
+58
+],
+"rot": 15
+},
+{
+"type": "barrels",
+"pos": [
+22,
+61
+],
+"rot": 0
+},
+{
+"type": "crates",
+"pos": [
+-72,
+18
+],
+"rot": 15
+},
+{
+"type": "barrels",
+"pos": [
+-68,
+21
+],
+"rot": 0
+},
+{
+"type": "crates",
+"pos": [
+68,
+-20
+],
+"rot": 15
+},
+{
+"type": "barrels",
+"pos": [
+72,
+-17
+],
+"rot": 0
+},
+{
+"type": "rock",
+"pos": [
+-99.9,
+-103.6
+],
+"rot": 288
+},
+{
+"type": "rock",
+"pos": [
+104.0,
+68.6
+],
+"rot": 326
+},
+{
+"type": "rock",
+"pos": [
+102.0,
+15.1
+],
+"rot": 41
+},
+{
+"type": "rock",
+"pos": [
+104.7,
+-68.4
+],
+"rot": 78
+},
+{
+"type": "rock",
+"pos": [
+103.5,
+-106.0
+],
+"rot": 340
+},
+{
+"type": "rock",
+"pos": [
+108.1,
+30.0
+],
+"rot": 244
+},
+{
+"type": "rock",
+"pos": [
+98.9,
+-55.1
+],
+"rot": 201
+},
+{
+"type": "rock",
+"pos": [
+105.3,
+-33.3
+],
+"rot": 74
+},
+{
+"type": "rock",
+"pos": [
+-107.7,
+52.2
+],
+"rot": 302
+},
+{
+"type": "rock",
+"pos": [
+-102.0,
+-9.8
+],
+"rot": 323
+},
+{
+"type": "rock",
+"pos": [
+-101.8,
+83.1
+],
+"rot": 183
+},
+{
+"type": "rock",
+"pos": [
+100.8,
+-79.6
+],
+"rot": 83
+},
+{
+"type": "rock",
+"pos": [
+-105.7,
+-50.3
+],
+"rot": 205
+},
+{
+"type": "rock",
+"pos": [
+109.2,
+-48.0
+],
+"rot": 259
+},
+{
+"type": "rock",
+"pos": [
+100.0,
+-91.0
+],
+"rot": 179
+},
+{
+"type": "rock",
+"pos": [
+-109.3,
+110.2
+],
+"rot": 270
+}
+]
+}

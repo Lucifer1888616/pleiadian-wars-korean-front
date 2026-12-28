@@ -3,7 +3,7 @@ class_name Campaign
 
 static var save_path := "user://campaign.cfg"
 
-const ACTS := ["res://campaigns/act1.json", "res://campaigns/act2.json", "res://campaigns/act3.json"]
+const ACTS := ["res://campaigns/act1.json", "res://campaigns/act2.json", "res://campaigns/act3.json", "res://campaigns/act4.json"]
 
 static func acts() -> Array:
 	return ACTS.map(func(path): return DB.read_json(path))
