@@ -188,6 +188,24 @@ func test_run() -> void:
 	check(state.over and state.won and Run.best() == Run.STAGES, "six victories win the run")
 	DirAccess.remove_absolute(Run.save_path)
 
+## The menu's art is present and every screen fits on a 720-line display.
+func test_menu() -> void:
+	for path in ["menu/logo", "menu/banner_kr", "sprites/menu_tank", "sprites/menu_saucer", "sprites/menu_walker"]:
+		check(ResourceLoader.exists("res://assets/%s.png" % path), "menu art " + path)
+	Run.save_path = "user://test_run.cfg"
+	Run.begin(5)
+	var app: Node = load("res://interfaces/main.tscn").instantiate()
+	add_child(app)
+	await frames(5)
+	for screen in ["show_main", "show_setup", "show_campaign", "show_run", "show_settings", "show_codex", "show_main"]:
+		app.menu.call(screen)
+		await frames(6)
+		var box: Rect2 = app.menu._panel.get_global_rect()
+		check(box.end.y <= app.menu.size.y - 30 and box.end.x <= app.menu.size.x, "%s fits the screen (%s of %s)" % [screen, str(box.end), str(app.menu.size)])
+	app.queue_free()
+	await frames(2)
+	DirAccess.remove_absolute(Run.save_path)
+
 func _ready() -> void:
 	DB.settings.style = "ps2"   # the model tests inspect the 3D figures
 	seed(12345)
@@ -212,6 +230,7 @@ func _ready() -> void:
 		await test_retro()
 		await test_modes()
 		await test_run()
+		await test_menu()
 		await test_ragdoll_and_wrecks()
 		await test_destruction()
 		await test_tactics()

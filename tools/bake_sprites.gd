@@ -28,6 +28,9 @@ func _ready() -> void:
 		await _soldier(job)
 	for id in DB.weapons:
 		await _weapon(str(id))
+	await _vehicle("tank", "menu_tank", Vector2i(360, 160), 4.6, 90.0)
+	await _vehicle("saucer", "menu_saucer", Vector2i(360, 150), 4.0, 25.0)
+	await _vehicle("walker", "menu_walker", Vector2i(240, 260), 6.6, 90.0)
 	print("BAKE done %d soldiers" % jobs.size())
 	get_tree().quit()
 
@@ -160,3 +163,30 @@ func _weapon(id: String) -> void:
 		if firing and not melee and id != "repair":
 			_flash(held, Vector3(0, 0.02, -0.72), 0.06, Color(def.get("color", "#ffe880")).lightened(0.4))
 		await _shoot(view, "weapon_%s_%d" % [id, 1 if firing else 0])
+
+## A vehicle seen from the side (or a little above, for craft), for the menu.
+func _vehicle(kind: String, name: String, size: Vector2i, ortho: float, yaw: float) -> void:
+	var view := _stage(size, ortho)
+	var parts := Vehicle._meshes_for(kind, "kpa")
+	var root := Node3D.new()
+	view.add_child(root)
+	if parts.hull:
+		Meshes.instance(parts.hull, root)
+	if parts.rotor:
+		Meshes.instance(parts.rotor, root, Vector3(0, 0.9, 0))
+	for leg in parts.legs:
+		Meshes.instance(leg.mesh, root, leg.at)
+	var turret := Node3D.new()
+	turret.position.y = parts.turret_y
+	root.add_child(turret)
+	if parts.top:
+		Meshes.instance(parts.top, turret)
+	if parts.barrel:
+		Meshes.instance(parts.barrel, turret, Vector3(0, 0.3, 0))
+	root.rotation.y = deg_to_rad(-yaw)
+	if kind == "saucer":
+		root.rotation = Vector3(deg_to_rad(12.0), deg_to_rad(yaw), 0)
+		root.position.y = -0.6
+	else:
+		root.position.y = -ortho * 0.5 + 0.1
+	await _shoot(view, name)

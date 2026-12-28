@@ -255,6 +255,19 @@ func build_bank() -> Dictionary:
 		_sine(o, 0.0, 0.8, 50.0, 1400.0, 1000.0)
 		_noise(o, 0.0, 0.4, 90.0, 6000.0, 1500.0)
 		return _level(o, 0.5))
+	# menu: a rim tick on moving, a drum and steel strike on choosing
+	takes.call("ui_move", 1, func(_v: float) -> PackedFloat32Array:
+		var o := buffer(0.1)
+		_noise(o, 0.0, 0.8, 70.0, 6000.0, 1500.0)
+		_sine(o, 0.0, 0.5, 60.0, 620.0, 420.0, 30.0)
+		return _level(o, 0.35))
+	takes.call("ui_press", 1, func(_v: float) -> PackedFloat32Array:
+		var o := buffer(0.55)
+		_sine(o, 0.0, 1.0, 10.0, 130.0, 46.0, 22.0)
+		_noise(o, 0.0, 0.7, 30.0, 4200.0, 500.0)
+		_sine(o, 0.0, 0.25, 14.0, 1480.0, 1460.0, 4.0, 2.0, 1.41)
+		_echo(o, 0.11, 0.22)
+		return _level(o, 0.6))
 	# brass calls for a post won and a post lost
 	for call in [["capture", [392.0, 494.0, 587.0, 784.0]], ["lost", [440.0, 370.0, 294.0, 220.0]]]:
 		takes.call(call[0], 1, func(_v: float) -> PackedFloat32Array:

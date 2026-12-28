@@ -494,3 +494,11 @@ Collision and handling are unchanged. `tools/vehicles.tscn` renders them.
   Computer-only flag matches score in roughly half of 400 s trials; a full match runs 15 minutes.
 - Conquest Run: six stages, two choices each, carried reinforcements, upgrades, final citadel.
 - Not built: space battles, online or LAN multiplayer.
+
+## Entry 32 — 2026-12-28: a war-poster main menu
+
+- Animated background (red sky, searchlights, seven stars, saucers, tanks, a walker, a marching column,
+  banners, embers, bulletin ticker), stencil title (`tools/gen_menu_art.py`), slanted military buttons with
+  numbered orders and briefs, drum-strike button sounds, two-column battle setup.
+- Vehicle silhouettes are rendered from our own models (`tools/bake_sprites.tscn`). `tools/menu_shots.tscn`
+  captures every menu screen. A test checks that each screen fits a 1280x720 display.
