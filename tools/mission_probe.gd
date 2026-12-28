@@ -24,6 +24,7 @@ func _ready() -> void:
 			var route: PackedVector3Array = []
 			var step := 0
 			var goal := Vector3.INF
+			var pinned := 0
 			while not g.over and ticks < 60 * 720:
 				await get_tree().physics_frame
 				ticks += 1
@@ -53,6 +54,16 @@ func _ready() -> void:
 						if step < route.size():
 							var toward: Vector3 = route[step] - p.global_position
 							p.move = Vector3(toward.x, 0, toward.z).normalized()
+							# as the soldiers do: if the way is blocked, edge round it
+							if Vector2(p.velocity.x, p.velocity.z).length() < 0.4:
+								pinned += 1
+							else:
+								pinned = maxi(pinned - 2, 0)
+							if pinned > 60:
+								p.move = p.move.rotated(Vector3.UP, PI * 0.5)
+								if pinned > 100:
+									pinned = 0
+									route = []
 			line += "  [%s obj %d/%d, %.0fs, lives lost %d]" % ["WON" if g.over and g.winner == 0 else ("LOST" if g.over else "STUCK"), g.director.index + 1, m.objectives.size(), g.elapsed, int(m.lives) - g.tickets[0]]
 			g.free()
 			await get_tree().physics_frame

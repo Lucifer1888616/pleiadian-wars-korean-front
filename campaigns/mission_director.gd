@@ -105,6 +105,10 @@ func _begin(i: int) -> void:
 	_held = false
 	var o := objective()
 	_say(o.say_start)
+	for who in o.get("arrive", []):
+		var spot := Vector3(who[1], 0, who[2])
+		spot.y = game.map.height_at(spot.x, spot.z)
+		game.spawn_ally(who[0], spot)
 	var at: int = o.get("focus", o.get("post", data.get("focus", -1)))
 	game.focus = [at, at]
 	# squads turn to a new objective at once

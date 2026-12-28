@@ -16,12 +16,12 @@ func _ready() -> void:
 	cam.fov = 60.0
 	add_child(cam)
 	for spec in [
-			["taedong", "n_taedong", Vector3(-44, 22, -62), Vector3(8, 0, 4)],
-			["taedong", "n_bridge", Vector3(6, 4, -30), Vector3(-2, 3, 6)],
-			["wonsan", "n_wonsan", Vector3(8, 30, -76), Vector3(60, 0, 8)],
-			["wonsan", "n_pier", Vector3(32, 5, -26), Vector3(76, 3, -34)],
-			["sanctuary", "n_sanctuary", Vector3(-20, 34, -74), Vector3(2, 0, 4)],
-			["sanctuary", "n_heart", Vector3(6, 4, -30), Vector3(0, 2, 6)]]:
+			["kumgang", "k_valley", Vector3(-10, 34, -96), Vector3(2, 0, 4)],
+			["kumgang", "k_falls", Vector3(-82, 6, -44), Vector3(-108, 5, -30)],
+			["kumgang", "k_shrine", Vector3(-4, 4, 17), Vector3(0, 4, 33)],
+			["temple", "t_hall", Vector3(-4, 6, -52), Vector3(1, 2.5, 20)],
+			["temple", "t_over", Vector3(-30, 36, -66), Vector3(2, 0, 4)],
+			["temple", "t_shrine", Vector3(3.5, 4, 27), Vector3(0, 4, 43)]]:
 		var g := Game.new()
 		add_child(g)
 		g.setup({"map": spec[0], "bots": 24, "factions": ["kpa", "kharzathi"], "spectate": true})

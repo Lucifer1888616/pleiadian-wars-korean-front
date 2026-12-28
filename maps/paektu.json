@@ -1708,95 +1708,59 @@
 {
 "type": "barrels",
 "pos": [
-15.1,
-36.2
+11.5,
+-54.7
 ],
-"rot": 283,
+"rot": 127,
 "dress": true
 },
 {
 "type": "barrels",
 "pos": [
-36.2,
--60.4
+-71.7,
+-79.8
 ],
-"rot": 250,
+"rot": 289,
 "dress": true
 },
 {
 "type": "barrels",
 "pos": [
--64.2,
--23.8
+101.8,
+-68.7
 ],
-"rot": 99,
+"rot": 227,
 "dress": true
 },
 {
 "type": "barrels",
 "pos": [
--79.8,
-51.8
+-31.1,
+-72.8
 ],
-"rot": 277,
+"rot": 233,
 "dress": true
 },
 {
 "type": "barrels",
 "pos": [
-91.1,
--96.2
+-105.1,
+27.9
 ],
-"rot": 83,
+"rot": 245,
 "dress": true
 },
 {
 "type": "barrels",
 "pos": [
-78.0,
-56.2
+86.6,
+94.3
 ],
-"rot": 330,
+"rot": 30,
 "dress": true
 },
 {
 "type": "barrels",
-"pos": [
-80.5,
-1.9
-],
-"rot": 8,
-"dress": true
-},
-{
-"type": "barrels",
-"pos": [
--68.7,
--11.6
-],
-"rot": 35,
-"dress": true
-},
-{
-"type": "crates",
-"pos": [
--74.0,
--31.1
-],
-"rot": 80,
-"dress": true
-},
-{
-"type": "crates",
-"pos": [
-42.4,
--105.1
-],
-"rot": 323,
-"dress": true
-},
-{
-"type": "crates",
 "pos": [
 -104.0,
 92.1
@@ -1805,7 +1769,7 @@
 "dress": true
 },
 {
-"type": "crates",
+"type": "barrels",
 "pos": [
 -99.9,
 -61.8
@@ -1859,7 +1823,7 @@
 "dress": true
 },
 {
-"type": "bush",
+"type": "crates",
 "pos": [
 51.8,
 93.2
@@ -1868,7 +1832,7 @@
 "dress": true
 },
 {
-"type": "bush",
+"type": "crates",
 "pos": [
 -72.7,
 82.3
@@ -1877,7 +1841,7 @@
 "dress": true
 },
 {
-"type": "bush",
+"type": "crates",
 "pos": [
 66.2,
 -89.1
@@ -1886,7 +1850,7 @@
 "dress": true
 },
 {
-"type": "bush",
+"type": "crates",
 "pos": [
 -60.1,
 96.5
@@ -2129,6 +2093,42 @@
 "dress": true
 },
 {
+"type": "bush",
+"pos": [
+102.8,
+-90.1
+],
+"rot": 247,
+"dress": true
+},
+{
+"type": "bush",
+"pos": [
+-23.4,
+48.4
+],
+"rot": 29,
+"dress": true
+},
+{
+"type": "bush",
+"pos": [
+62.1,
+95.2
+],
+"rot": 347,
+"dress": true
+},
+{
+"type": "bush",
+"pos": [
+-103.6,
+-100.9
+],
+"rot": 232,
+"dress": true
+},
+{
 "type": "pole",
 "pos": [
 10.5,
@@ -2154,23 +2154,10 @@
 "type": "pole",
 "pos": [
 10.5,
-30
-],
-"rot": 0,
-"dress": true
-},
-{
-"type": "pole",
-"pos": [
-10.5,
 50
 ],
 "rot": 0,
-"dress": true,
-"wire_to": [
-10.5,
-30
-]
+"dress": true
 }
 ]
 }

@@ -1,0 +1,716 @@
+{
+ "act": 3,
+ "title": "The Commonwealth of Min-Hapi",
+ "note": "Game story; none of it is book canon.",
+ "missions": [
+  {
+   "id": "revelation",
+   "title": "The Emerald Revelation",
+   "map": "kumgang",
+   "briefing": "The green light that answered Vaelith's crystals comes from Mount Kumgang. Soldiers in linen and gold are already there, and say they have been waiting for Captain Ri.",
+   "debrief": "The Commonwealth of Min-Hapi asks for an alliance and pointedly not for worship. Captain Ri reports that she does not yet know what she saw.",
+   "allies": 16,
+   "enemies": 11,
+   "lives": 20,
+   "vehicles": true,
+   "posts": [
+    0,
+    0,
+    -1,
+    -1,
+    1
+   ],
+   "focus": 2,
+   "objectives": [
+    {
+     "type": "reach",
+     "text": "Cross the stream to the Sevenfold Shrine",
+     "say_start": [
+      [
+       "Captain Ri Sun-hui",
+       "Slowly. Nobody shoots at anybody wearing that much gold until they shoot first."
+      ],
+      [
+       "Sergeant Pak",
+       "They're saluting us, Captain."
+      ]
+     ],
+     "say_done": [],
+     "at": [
+      0,
+      -6
+     ],
+     "radius": 7,
+     "focus": 2
+    },
+    {
+     "type": "scan",
+     "text": "Record the three lotus stones",
+     "say_start": [
+      [
+       "Seraya Elanthir",
+       "The light moves between these stones. Record each one; I want to know whether it is speaking or only shining."
+      ]
+     ],
+     "say_done": [
+      [
+       "Goddess Min-Hapi",
+       "Shining and speaking are not so different, child of the Commonwealth. Neither one asks you to kneel."
+      ],
+      [
+       "Sergeant Pak",
+       "I'm going to sit down."
+      ]
+     ],
+     "points": [
+      [
+       -10,
+       8
+      ],
+      [
+       10,
+       14
+      ],
+      [
+       0,
+       -18
+      ]
+     ],
+     "seconds": 4,
+     "focus": 2
+    },
+    {
+     "type": "hold",
+     "text": "Hold the shrine against the Kharzathi",
+     "say_start": [
+      [
+       "Captain Ri Sun-hui",
+       "Grey-green on the south road. They followed the light too."
+      ]
+     ],
+     "say_done": [
+      [
+       "Sergeant Pak",
+       "They're falling back."
+      ]
+     ],
+     "post": 2,
+     "seconds": 50,
+     "focus": 2
+    },
+    {
+     "type": "eliminate",
+     "text": "Clear the valley",
+     "say_start": [],
+     "say_done": [],
+     "count": 10
+    }
+   ],
+   "ally": "minhapi",
+   "enemy": "kharzathi"
+  },
+  {
+   "id": "guardians",
+   "title": "The Prophet and the Sevenfold Guardians",
+   "map": "kumgang",
+   "briefing": "Prophet Moshe Reed has come with the Sevenfold Guardians. The Kharzathi have set signal relays on the valley's flanks to drown the shrine's voice.",
+   "debrief": "The relays are slag. Reed will not let anyone call it a miracle: it was rifles, he says, and seven tired people holding a door.",
+   "allies": 16,
+   "enemies": 12,
+   "lives": 20,
+   "vehicles": true,
+   "posts": [
+    0,
+    -1,
+    -1,
+    -1,
+    1
+   ],
+   "focus": 1,
+   "objectives": [
+    {
+     "type": "capture",
+     "text": "Retake the Lotus Pools",
+     "say_start": [
+      [
+       "Prophet Moshe Reed",
+       "She is not the first cause of anything, Captain. She arose as all things arise. She is also worth defending."
+      ],
+      [
+       "Captain Ri Sun-hui",
+       "Those I can work with."
+      ]
+     ],
+     "say_done": [],
+     "post": 1,
+     "focus": 1,
+     "arrive": [
+      [
+       "moshe",
+       -3,
+       -70
+      ]
+     ]
+    },
+    {
+     "type": "capture",
+     "text": "Retake the Waterfall Temple",
+     "say_start": [
+      [
+       "Prophet Moshe Reed",
+       "East now. The water will cover the noise of your boots, if not Sergeant Pak's opinions."
+      ]
+     ],
+     "say_done": [],
+     "post": 3,
+     "focus": 3
+    },
+    {
+     "type": "destroy",
+     "text": "Destroy the three drowning relays",
+     "say_start": [
+      [
+       "Seraya Elanthir",
+       "Three relays. While they stand, nothing from the shrine can be heard beyond the ridge."
+      ]
+     ],
+     "say_done": [],
+     "targets": [
+      {
+       "kind": "relay",
+       "at": [
+        -42,
+        10
+       ],
+       "health": 1000
+      },
+      {
+       "kind": "relay",
+       "at": [
+        40,
+        2
+       ],
+       "health": 1000
+      },
+      {
+       "kind": "relay",
+       "at": [
+        4,
+        52
+       ],
+       "health": 1000
+      }
+     ]
+    },
+    {
+     "type": "hold",
+     "text": "Hold the Sevenfold Shrine",
+     "say_start": [
+      [
+       "Prophet Moshe Reed",
+       "Stand with the Guardians. Hold, and do not mistake holding for owning."
+      ]
+     ],
+     "say_done": [
+      [
+       "Prophet Moshe Reed",
+       "Enough. Let them carry their wounded out."
+      ]
+     ],
+     "post": 2,
+     "seconds": 50,
+     "focus": 2
+    }
+   ],
+   "ally": "minhapi",
+   "enemy": "kharzathi"
+  },
+  {
+   "id": "jacob",
+   "title": "The Arrival of Sir Jacob",
+   "map": "taedong",
+   "briefing": "The Kharzathi have come up the Taedong to cut the valley off from the capital. Word is that a warrior-king of Min-Hapi is coming downriver to meet them.",
+   "debrief": "Jacob refuses the city's keys and asks instead where the wounded are. Pyongyang does not know what to do with a king who will not govern anything.",
+   "allies": 16,
+   "enemies": 13,
+   "lives": 20,
+   "vehicles": true,
+   "posts": [
+    0,
+    -1,
+    0,
+    -1,
+    1
+   ],
+   "focus": 2,
+   "objectives": [
+    {
+     "type": "hold",
+     "text": "Hold the Great Crimson Bridge",
+     "say_start": [
+      [
+       "Captain Ri Sun-hui",
+       "They want the middle bridge. They don't get it."
+      ],
+      [
+       "Sergeant Pak",
+       "And the king?"
+      ],
+      [
+       "Captain Ri Sun-hui",
+       "Is late."
+      ]
+     ],
+     "say_done": [
+      [
+       "Sir Jacob",
+       "Forgive me. The river was longer than the map."
+      ],
+      [
+       "Captain Ri Sun-hui",
+       "You can stay if you hold something."
+      ]
+     ],
+     "post": 2,
+     "seconds": 45,
+     "focus": 2
+    },
+    {
+     "type": "capture",
+     "text": "Take the West Bridgehead with Sir Jacob",
+     "say_start": [
+      [
+       "Sir Jacob",
+       "A shield is a promise to stand between. I have made it. Walk behind me if it helps."
+      ]
+     ],
+     "say_done": [],
+     "post": 1,
+     "focus": 1,
+     "arrive": [
+      [
+       "jacob",
+       4,
+       -18
+      ]
+     ]
+    },
+    {
+     "type": "destroy",
+     "text": "Destroy the two assault tanks",
+     "say_start": [
+      [
+       "Sir Jacob",
+       "Their armour is beyond my sword, and not beyond your launchers."
+      ]
+     ],
+     "say_done": [],
+     "targets": [
+      {
+       "kind": "tank",
+       "at": [
+        -20,
+        46
+       ],
+       "health": 1900
+      },
+      {
+       "kind": "tank",
+       "at": [
+        22,
+        48
+       ],
+       "health": 1900
+      }
+     ],
+     "focus": 3
+    },
+    {
+     "type": "capture",
+     "text": "Take the East Works",
+     "say_start": [
+      [
+       "Captain Ri Sun-hui",
+       "Finish it. Then find him a bed."
+      ]
+     ],
+     "say_done": [
+      [
+       "Sergeant Pak",
+       "He asked whether I'd eaten. A king."
+      ]
+     ],
+     "post": 3,
+     "focus": 3
+    }
+   ],
+   "ally": "minhapi",
+   "enemy": "kharzathi"
+  },
+  {
+   "id": "expedition",
+   "title": "The Expedition of Master Sean",
+   "map": "paektu",
+   "briefing": "Master Sean is leading an expedition over the Paektu snows to find the old road into the Temple of the Seven Arms. A southern column means to reach the markers first.",
+   "debrief": "The road goes down, not up. Sean marks it on three maps and gives one to each people, so that none of them can close it alone.",
+   "allies": 16,
+   "enemies": 12,
+   "lives": 20,
+   "vehicles": true,
+   "posts": [
+    0,
+    0,
+    -1,
+    -1,
+    1
+   ],
+   "focus": 2,
+   "objectives": [
+    {
+     "type": "reach",
+     "text": "Meet Master Sean at the crater lake",
+     "say_start": [
+      [
+       "Master Sean",
+       "Captain. I have mules, rope, four days of rice and no escort. You see the difficulty."
+      ]
+     ],
+     "say_done": [],
+     "at": [
+      0,
+      -10
+     ],
+     "radius": 7,
+     "focus": 2
+    },
+    {
+     "type": "scan",
+     "text": "Survey the three road markers",
+     "say_start": [
+      [
+       "Master Sean",
+       "The markers are older than any border here. Stand by each while I take its bearing."
+      ]
+     ],
+     "say_done": [],
+     "points": [
+      [
+       -42,
+       -24
+      ],
+      [
+       46,
+       18
+      ],
+      [
+       10,
+       34
+      ]
+     ],
+     "seconds": 4,
+     "arrive": [
+      [
+       "sean",
+       2,
+       -14
+      ]
+     ]
+    },
+    {
+     "type": "capture",
+     "text": "Take the Emerald Watch",
+     "say_start": [
+      [
+       "Master Sean",
+       "Their column is making camp at the Watch. We need the height."
+      ]
+     ],
+     "say_done": [],
+     "post": 3,
+     "focus": 3
+    },
+    {
+     "type": "duel",
+     "text": "Stop Colonel Yun",
+     "say_start": [
+      [
+       "Colonel Yun Tae-ho",
+       "You would hand this peninsula to a green idol and its foreign kings. Come and explain it to me."
+      ]
+     ],
+     "say_done": [
+      [
+       "Colonel Yun Tae-ho",
+       "Keep your road. I have seen what my own allies do with the ones they find."
+      ],
+      [
+       "Master Sean",
+       "Let him walk. A man who has started to doubt is no use to us dead."
+      ]
+     ],
+     "hero": "yun",
+     "at": [
+      50,
+      -6
+     ],
+     "health": 1600,
+     "withdraw": true,
+     "focus": 3
+    }
+   ],
+   "ally": "minhapi",
+   "enemy": "rok"
+  },
+  {
+   "id": "sevenarms",
+   "title": "The Temple of the Seven Arms",
+   "map": "temple",
+   "briefing": "The road ends underground, at the oldest sanctuary of Min-Hapi on the peninsula. High Priest Zha'Rakk has arrived with fire, to prove that nothing there can answer.",
+   "debrief": "She came, and then she was gone, as she said she would be. The Captain writes three pages and tears up two.",
+   "allies": 15,
+   "enemies": 12,
+   "lives": 20,
+   "vehicles": false,
+   "posts": [
+    0,
+    -1,
+    -1,
+    -1,
+    1
+   ],
+   "focus": 1,
+   "objectives": [
+    {
+     "type": "capture",
+     "text": "Take the Hall of the Lotus",
+     "say_start": [
+      [
+       "Seraya Elanthir",
+       "The paint is three thousand years old, or ten. Please try not to shoot it."
+      ]
+     ],
+     "say_done": [],
+     "post": 1,
+     "focus": 1
+    },
+    {
+     "type": "capture",
+     "text": "Take the Hall of the Sun",
+     "say_start": [
+      [
+       "Captain Ri Sun-hui",
+       "Across the hall. Watch the channel; the crossings are narrow."
+      ]
+     ],
+     "say_done": [],
+     "post": 3,
+     "focus": 3
+    },
+    {
+     "type": "hold",
+     "text": "Hold the Chamber of Seven Arms",
+     "say_start": [
+      [
+       "High Priest Zha'Rakk",
+       "Your goddess has seven arms and lifts none of them. Burn it all."
+      ],
+      [
+       "Prophet Moshe Reed",
+       "Hold the chamber. She asked for nothing else."
+      ]
+     ],
+     "say_done": [
+      [
+       "Sergeant Pak",
+       "The stones are warm. Captain, the stones are breathing."
+      ]
+     ],
+     "post": 2,
+     "seconds": 55,
+     "focus": 2
+    },
+    {
+     "type": "duel",
+     "text": "Face Zha'Rakk beside Min-Hapi",
+     "say_start": [
+      [
+       "Goddess Min-Hapi",
+       "I am not the ground you stand on, nor the end of your searching. I am one who has come because you called. Stand up. I will stand with you."
+      ]
+     ],
+     "say_done": [
+      [
+       "High Priest Zha'Rakk",
+       "A conditioned thing. It will pass."
+      ],
+      [
+       "Goddess Min-Hapi",
+       "Yes. So will you. Go in peace while you can."
+      ]
+     ],
+     "hero": "zharakk",
+     "at": [
+      0,
+      26
+     ],
+     "health": 2000,
+     "withdraw": true,
+     "focus": 2,
+     "arrive": [
+      [
+       "minhapi",
+       0,
+       10
+      ]
+     ]
+    }
+   ],
+   "ally": "minhapi",
+   "enemy": "kharzathi"
+  },
+  {
+   "id": "kumgang",
+   "title": "The Defense of Mount Kumgang",
+   "map": "kumgang",
+   "briefing": "Warmaster Varkhul brings the Obsidian host up the valley with armour and saucers. Three peoples are waiting for him, and not one of them is in charge of the other two.",
+   "debrief": "The valley holds. Nothing has been made permanent, and the next morning the three peoples are already disagreeing about the bridges. From the southern sea, a new signal: something beneath the water has woken.",
+   "allies": 18,
+   "enemies": 14,
+   "lives": 24,
+   "vehicles": true,
+   "posts": [
+    0,
+    0,
+    0,
+    -1,
+    1
+   ],
+   "focus": 2,
+   "objectives": [
+    {
+     "type": "hold",
+     "text": "Hold the Sevenfold Shrine against the host",
+     "say_start": [
+      [
+       "Warmaster Varkhul Dra'Keth",
+       "I have taken harder mountains than this one."
+      ],
+      [
+       "Captain Ri Sun-hui",
+       "Three peoples, one valley. Hold the shrine."
+      ]
+     ],
+     "say_done": [
+      [
+       "Commander Aelion Vaelor",
+       "Seraph Wing is overhead. You were right not to wait for us."
+      ]
+     ],
+     "post": 2,
+     "seconds": 60,
+     "focus": 2,
+     "arrive": [
+      [
+       "jacob",
+       -6,
+       -4
+      ],
+      [
+       "sean",
+       6,
+       -4
+      ]
+     ]
+    },
+    {
+     "type": "destroy",
+     "text": "Bring down the armour and the saucers",
+     "say_start": [
+      [
+       "Seraya Elanthir",
+       "Two tanks behind the shrine, two craft over the falls."
+      ]
+     ],
+     "say_done": [],
+     "targets": [
+      {
+       "kind": "tank",
+       "at": [
+        -12,
+        54
+       ],
+       "health": 1900
+      },
+      {
+       "kind": "tank",
+       "at": [
+        14,
+        56
+       ],
+       "health": 1900
+      },
+      {
+       "kind": "saucer",
+       "at": [
+        44,
+        22
+       ],
+       "health": 1500
+      },
+      {
+       "kind": "saucer",
+       "at": [
+        -44,
+        8
+       ],
+       "health": 1500
+      }
+     ]
+    },
+    {
+     "type": "capture",
+     "text": "Retake the Waterfall Temple",
+     "say_start": [
+      [
+       "Master Sean",
+       "They have dug in by the falls. Together."
+      ]
+     ],
+     "say_done": [],
+     "post": 3,
+     "focus": 3
+    },
+    {
+     "type": "duel",
+     "text": "Drive Warmaster Varkhul from the valley",
+     "say_start": [
+      [
+       "Warmaster Varkhul Dra'Keth",
+       "Come then, all of you. I will remember which of you came first."
+      ]
+     ],
+     "say_done": [
+      [
+       "Warmaster Varkhul Dra'Keth",
+       "Enjoy your mountain. There is no forever in it."
+      ],
+      [
+       "Prophet Moshe Reed",
+       "On that we agree, Warmaster. It is why we will guard it tomorrow as well."
+      ]
+     ],
+     "hero": "varkhul",
+     "at": [
+      40,
+      14
+     ],
+     "health": 2000,
+     "withdraw": true,
+     "focus": 3
+    }
+   ],
+   "ally": "minhapi",
+   "enemy": "kharzathi"
+  }
+ ]
+}

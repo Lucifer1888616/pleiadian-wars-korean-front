@@ -26,6 +26,16 @@ func new_game(cfg: Dictionary) -> Game:
 	await frames(2)
 	return game
 
+## Story heroes arrive on cue, look right, and leave the player's hero slot free.
+func test_arrivals() -> void:
+	await new_game(Campaign.config("sevenarms"))
+	var u: Soldier = game.spawn_ally("minhapi", Vector3(0, 0, 0))
+	check(u != null and u.is_hero and u.team == 0 and u.display_name == "Goddess Min-Hapi", "Min-Hapi arrives as an ally")
+	check(u != null and u.hero_time < 100.0, "her manifestation is temporary")
+	check(game.hero_out[0] == null, "an arrival leaves the hero slot free")
+	var j: Soldier = game.spawn_ally("jacob", Vector3(3, 0, 0))
+	check(j != null and j != u and j.hero_time > 1000.0, "Sir Jacob arrives and stays")
+
 ## Every effect, loop and piece of music makes a noise and does not clip.
 func test_sound() -> void:
 	var bank: Dictionary = Sfx.build_bank()
@@ -72,6 +82,7 @@ func _ready() -> void:
 		await test_heroes()
 		await test_water()
 		await test_campaign()
+		await test_arrivals()
 		await test_campaign_ui()
 		await test_ragdoll_and_wrecks()
 		await test_destruction()
@@ -269,7 +280,7 @@ func press(action: String, n := 3) -> void:
 
 ## Every battlefield: clear spawns, connected posts, and an AI battle to the end.
 func test_maps() -> void:
-	check(DB.maps.size() == 6, "six battlefields")
+	check(DB.maps.size() == 8, "eight battlefields")
 	for id in DB.maps:
 		await new_game({"map": id, "bots": 32, "tickets": 60, "spectate": true})
 		for p in game.posts:
@@ -437,7 +448,7 @@ func test_campaign() -> void:
 	Campaign.save_path = "user://test_campaign.cfg"
 	DirAccess.remove_absolute(Campaign.save_path)
 	var list := Campaign.missions()
-	check(list.size() == 10, "Acts I and II have five missions each")
+	check(list.size() == 16, "three acts, sixteen missions")
 	check(Campaign.act_of("covenant") == 1 and Campaign.act_of("contact") == 2, "missions know their act")
 	check(Campaign.progress() == 0, "fresh save")
 	for m in list:

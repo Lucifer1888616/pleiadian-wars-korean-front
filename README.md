@@ -15,6 +15,9 @@ It is fiction and describes no real government or people.
 - **Campaign, Act II: The Arrival of the Seven Stars.** Five more missions, with Pleiadian troops fighting beside
   your company, on three new battlefields: the Taedong river crossings, Wonsan harbour and Vaelith's sanctuary.
   The new maps are also playable in Instant Action.
+- **Campaign, Act III: The Commonwealth of Min-Hapi.** Six missions with Min-Hapi's soldiers beside your company,
+  Moshe, Jacob, Sean and Min-Hapi herself arriving to fight, on two more battlefields: Mount Kumgang and the
+  Temple of the Seven Arms.
 - Instant Action Conquest on **Kaesong**, **Mount Paektu** and **Pyongyang**: 5 command posts each, reinforcements, victory and awards
 - 16 / 32 / 64 / 128 combatants with AI that captures, fights, drives, flies, repairs and resupplies
 - Five factions of seven classes each, and 11 timed heroes including Min-Hapi, Sir Jacob and Master Sean
@@ -22,7 +25,7 @@ It is fiction and describes no real government or people.
 - Third and first person, keyboard/mouse and gamepad bindings
 - Codex separating book canon from game-specific lore
 
-**Not built yet:** multiplayer and dedicated servers, campaign Acts III–VI and the southern campaign, Galactic Conquest, other game modes, the remaining maps.
+**Not built yet:** multiplayer and dedicated servers, campaign Acts IV–VI and the southern campaign, Galactic Conquest, other game modes, the remaining maps.
 See `documentation/DEVELOPMENT_JOURNAL.md`.
 
 ## Graphics

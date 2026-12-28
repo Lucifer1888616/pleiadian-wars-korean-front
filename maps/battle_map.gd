@@ -88,6 +88,8 @@ func _bridge(at: Vector3, rot: float, width: float, length: float) -> void:
 	var turn := _turn(rot)
 	var red := Color("#a82c20")
 	var stone := Color("#8c8478")
+	if theme.get("cavern", false):
+		red = Color("#c89c38")   # gilded rails underground
 	_statics.box("stone", at + Vector3(0, 0.07, 0), Vector3(width, 0.06, length), stone, turn, 0.0)
 	for side in [-1.0, 1.0]:
 		var x: float = side * (width * 0.5 - 0.15)
@@ -95,7 +97,7 @@ func _bridge(at: Vector3, rot: float, width: float, length: float) -> void:
 		_statics.box("metal", at + turn * Vector3(x, 1.1, 0), Vector3(0.14, 0.14, length), red, turn, 0.0)
 		for k in int(length / 3.0) + 1:
 			_statics.box("metal", at + turn * Vector3(x, 0.7, -length * 0.5 + k * 3.0), Vector3(0.14, 0.9, 0.14), red.darkened(0.2), turn, 0.0)
-		for end in [-1.0, 1.0]:
+		for end in ([] if theme.get("cavern", false) else [-1.0, 1.0]):
 			var foot: Vector3 = at + turn * Vector3(side * (width * 0.5 + 0.7), 0, end * (length * 0.5 - 0.6))
 			_statics.box("stone", foot + Vector3(0, 0.6, 0), Vector3(1.5, 1.2, 1.5), stone, turn, 0.05)
 			_statics.frustum("paint", foot + Vector3(0, 1.2, 0), Vector2(0.55, 0.55), Vector2(0.38, 0.38), 6.0, red, turn)
@@ -537,12 +539,71 @@ func _gate(at: Vector3, rot: float) -> void:
 		face.rotation.y = deg_to_rad(rot) + (0.0 if side > 0.0 else PI)
 	_roof(at, rot, 9.9, 24.0, 11.0)
 
+## A cliff with a stream pouring over its lip into a foaming pool.
+func _waterfall(at: Vector3, rot: float) -> void:
+	var turn := _turn(rot)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(at.x * 7.0 + at.z * 11.0)
+	var rock := Color("#6c6c64")
+	for k in 26:
+		var x := rng.randf_range(-11.0, 11.0)
+		var y := rng.randf_range(0.0, 13.0) * (1.0 - absf(x) / 16.0)
+		if absf(x) < 3.0 and y < 12.0:
+			continue
+		_statics.boulder("rock", at + turn * Vector3(x, y, -2.2 + rng.randf_range(-0.8, 0.6)), Vector3(rng.randf_range(2.0, 3.6), rng.randf_range(1.6, 3.0), 2.0),
+			rock.darkened(rng.randf_range(0.0, 0.3)), rng, turn)
+	_statics.boulder("rock", at + turn * Vector3(0, 6.0, -3.6), Vector3(6.0, 7.0, 1.6), rock.darkened(0.4), rng, turn)
+	var sheet := QuadMesh.new()
+	sheet.size = Vector2(5.0, 13.0)
+	var flow := ShaderMaterial.new()
+	flow.shader = load("res://shaders/falls.gdshader")
+	flow.set_shader_parameter("ripple", load("res://assets/textures/water.png"))
+	sheet.material = flow
+	var mi := Meshes.instance(sheet, self, at + turn * Vector3(0, 6.5, -0.9))
+	mi.rotation.y = deg_to_rad(rot)
+	for k in 14:
+		_statics.boulder("glow", at + turn * Vector3(rng.randf_range(-2.8, 2.8), 0.1, rng.randf_range(-0.6, 0.8)), Vector3(0.45, 0.22, 0.4) * rng.randf_range(0.6, 1.4), Color("#c8dce0"), rng)
+	_collider(at + turn * Vector3(0, 5.0, -2.5), Vector3(22.0, 10.0, 3.0), rot)
+
+## A painted lotus column: banded shaft, spreading capital and abacus.
+func _column(at: Vector3, rot: float) -> void:
+	var stone := Color("#c8b488")
+	var gold := Color("#d8a838")
+	var teal := Color("#1c807c")
+	var lapis := Color("#28448c")
+	_statics.tube("stone", [[at, 1.0, 1.0, stone.darkened(0.25)], [at + Vector3(0, 0.35, 0), 0.95, 0.95, stone.darkened(0.15)], [at + Vector3(0, 0.4, 0), 0.62, 0.62, stone],
+		[at + Vector3(0, 1.6, 0), 0.72, 0.72, stone], [at + Vector3(0, 6.0, 0), 0.56, 0.56, stone]], 16)
+	for band in [[0.9, gold], [1.2, teal], [1.5, gold], [5.2, lapis], [5.45, gold], [5.7, teal]]:
+		var y: float = band[0]
+		_statics.tube("metal", [[at + Vector3(0, y, 0), 0.74, 0.74, band[1]], [at + Vector3(0, y + 0.18, 0), 0.74, 0.74, band[1]]], 16)
+	# the open lotus at the head
+	for i in 14:
+		var a := TAU * i / 14.0
+		var out := Vector3(cos(a), 0, sin(a))
+		var root := at + Vector3(0, 5.95, 0) + out * 0.45
+		var tip := root + out * 0.75 + Vector3(0, 1.05, 0)
+		_statics.tube("metal", [[root, 0.2, 0.08, teal if i % 2 else gold], [(root + tip) * 0.5 + out * 0.08, 0.24, 0.07, teal if i % 2 else gold], [tip, 0.01, 0.01, gold]], 6)
+	_statics.tube("stone", [[at + Vector3(0, 6.0, 0), 0.5, 0.5, stone], [at + Vector3(0, 7.1, 0), 0.72, 0.72, stone]], 12)
+	_statics.box("stone", at + Vector3(0, 7.3, 0), Vector3(2.0, 0.4, 2.0), stone.darkened(0.1), _turn(rot), 0.06)
+	_collider(at + Vector3(0, 3.0, 0), Vector3(1.4, 6.0, 1.4), rot)
+
 ## A courtyard wall: boulder footing, earth and set stones, and a tiled coping.
 func _wall(at: Vector3, rot: float) -> void:
 	var turn := _turn(rot)
 	var earth := Color("#a08c6c")
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(at.x * 29.0 + at.z * 53.0)
+	if theme.get("cavern", false):
+		# underground the walls are dressed stone with a painted frieze
+		var sand := Color("#a8946c")
+		_solid(at, rot, Vector3(0, 1.4, 0), Vector3(10, 2.8, 1.1), sand)
+		_slab("stone", at, turn, Vector3(0, 0.25, 0), Vector3(10.2, 0.5, 1.35), sand.darkened(0.25), 0.05)
+		_slab("stone", at, turn, Vector3(0, 2.95, 0), Vector3(10.4, 0.3, 1.45), sand.lightened(0.1), 0.06)
+		for side in [-1.0, 1.0]:
+			_slab("metal", at, turn, Vector3(0, 2.45, side * 0.57), Vector3(10.0, 0.14, 0.04), Color("#d8a838"))
+			for k in 20:
+				_slab("paint", at, turn, Vector3(-4.75 + k * 0.5, 2.12, side * 0.565), Vector3(0.3, 0.36, 0.03), [Color("#1c807c"), Color("#28448c"), Color("#a84428")][k % 3])
+		return
 	_solid(at, rot, Vector3(0, 1.4, 0), Vector3(10, 2.8, 1.1), earth.darkened(0.12))
 	for side in [-1.0, 1.0]:
 		for row in 2:
@@ -1392,7 +1453,7 @@ func _shape_object(o: Dictionary) -> void:
 	var jade := Color("#2c7c64")
 	_surface = {"hanok": "wood", "gate": "stone", "wall": "stone", "shrine": "stone", "sanctuary": "stone", "obelisk": "metal",
 		"lab": "metal", "radar": "metal", "poster": "wood", "banner": "cloth", "cover": "cloth", "pine": "foliage", "rock": "rock",
-		"temple": "metal", "colossus": "rock", "bridge": "stone", "ship": "paint", "crane": "metal", "tree": "foliage", "bush": "foliage", "truck": "paint", "barrels": "metal", "crates": "wood", "pole": "wood", "emerald": "stone", "block": "plaster", "monument": "stone", "pad": "metal", "rail": "metal"}.get(o.type, "default")
+		"temple": "metal", "colossus": "rock", "bridge": "stone", "waterfall": "rock", "column": "stone", "ship": "paint", "crane": "metal", "tree": "foliage", "bush": "foliage", "truck": "paint", "barrels": "metal", "crates": "wood", "pole": "wood", "emerald": "stone", "block": "plaster", "monument": "stone", "pad": "metal", "rail": "metal"}.get(o.type, "default")
 	match o.type:
 		"hanok":
 			_hanok(at, rot)
@@ -1526,6 +1587,10 @@ func _shape_object(o: Dictionary) -> void:
 			_ship(at, rot)
 		"crane":
 			_crane(at, rot)
+		"waterfall":
+			_waterfall(at, rot)
+		"column":
+			_column(at, rot)
 
 ## Painted mountain ranges standing beyond the play area, hazed with distance.
 func _horizon() -> void:

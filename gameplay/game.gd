@@ -508,6 +508,28 @@ func spawn_rival(id: String, at: Vector3, health := 0.0) -> Soldier:
 	u.display_name = DB.heroes[id].name
 	return u
 
+## A named ally joins the field. They take one comrade's place and do not use up
+## the side's hero slot, so the player may still become a hero.
+func spawn_ally(id: String, at: Vector3) -> Soldier:
+	var spare: Soldier = null
+	for u in units:
+		if u.team == 0 and not u.is_player and u.vehicle == null and not u.is_hero:
+			spare = u
+	var owned := owned_posts(0)
+	if spare == null or owned.is_empty():
+		return null
+	var slot: Variant = hero_out[0]
+	var d: Dictionary = DB.heroes[id]
+	if not deploy(spare, owned[0], d, true):
+		return null
+	hero_out[0] = slot
+	spare.global_position = at + Vector3(0, 0.2, 0)
+	# the goddess manifests only for a time; the others stay
+	if not d.get("once", false):
+		spare.hero_time = 1e9
+	spare.display_name = d.name
+	return spare
+
 func _spare_enemy() -> Soldier:
 	for u in units:
 		if u.team == 1 and u.vehicle == null and not u.is_hero:

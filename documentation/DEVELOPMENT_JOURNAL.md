@@ -464,3 +464,12 @@ Collision is unchanged. Software GL, 64 bots: triangles up 28–45 %, frame time
 - Stars and unit numbers on the Korean hover craft and walkers; shin plates and knee caps on heavy walkers.
 
 Collision and handling are unchanged. `tools/vehicles.tscn` renders them.
+
+## Entry 29 — 2026-12-28: Campaign Act III
+
+- Missions 11–16: The Emerald Revelation, The Prophet and the Sevenfold Guardians, The Arrival of Sir Jacob,
+  The Expedition of Master Sean, The Temple of the Seven Arms, The Defense of Mount Kumgang. All game lore.
+- New maps: Kumgang (stream, footbridges, waterfalls, temples) and the Temple of the Seven Arms (lotus columns,
+  sacred channel, shrine; infantry and heroes).
+- Objectives can bring a named ally onto the field (`arrive`) without using the player's hero slot; Min-Hapi's
+  manifestation stays temporary.

@@ -95,6 +95,7 @@ finish(m, [("pine", 40, lambda x, z: abs(x) > 72 and abs(z) > 12)])
 import sys
 sys.path.insert(0, "tools")
 import gen_maps_act2  # noqa: F401  writes the Act II maps
+import gen_maps_act3  # noqa: F401  writes the Act III maps
 print("maps written")
 import runpy
 runpy.run_path("tools/dress_maps.py")
