@@ -2,6 +2,9 @@ class_name VehicleModels
 ## A distinct walker, hover transport, saucer and tank for each faction.
 ## Every builder fills part lists (see Meshes.build); -Z is the front.
 
+## 0..1 through one turn of the running gear, set while frames are rendered.
+static var anim_phase := 0.0
+
 ## Returns {hull, top, barrel, rotor, legs: [{at, parts}], turret_y}.
 static func build(kind: String, look: String, c: Dictionary) -> Dictionary:
 	var out := {"hull": [], "top": [], "barrel": [], "rotor": [], "legs": [], "turret_y": 1.6}
@@ -477,7 +480,7 @@ static func _hover(look: String, c: Dictionary, out: Dictionary) -> void:
 						_rod(hull, Vector3(x + cos(ang) * 0.7, 1.85 + sin(ang) * 0.7, z), Vector3(x + cos(next) * 0.7, 1.85 + sin(next) * 0.7, z), 0.06, v.darkened(0.2))
 					_box(hull, Vector3(x + cos(ang) * 0.72, 1.85 + sin(ang) * 0.72, 2.1), Vector3(0.23, 0.05, 0.36), v.darkened(0.05), Vector3(0, 0, rad_to_deg(ang) + 90.0))
 				for blade in 9:
-					var ang := TAU * blade / 9.0
+					var ang := TAU * (blade + anim_phase * 2.0) / 9.0
 					_box(hull, Vector3(x + cos(ang) * 0.34, 1.85 + sin(ang) * 0.34, 2.1), Vector3(0.62, 0.15, 0.025), Color("#48484c"), Vector3(22, 0, rad_to_deg(ang)), "metal")
 				_cyl(hull, Vector3(x, 1.85, 2.1), 0.14, 0.34, d, Vector3(90, 0, 0), "metal", 12)
 				_cone(hull, Vector3(x, 1.85, 2.38), 0.13, 0.24, d, Vector3(90, 0, 0), "metal", 12)
@@ -600,8 +603,8 @@ static func _tracks(hull: Array, v: Color, half_width: float, skirt: bool) -> vo
 	for x in [-half_width, half_width]:
 		var out: float = signf(x)
 		for k in path.size():
-			var from: Vector2 = path[k]
-			var to: Vector2 = path[(k + 1) % path.size()]
+			var from: Vector2 = (path[k] as Vector2).lerp(path[(k + 1) % path.size()], anim_phase)
+			var to: Vector2 = (path[(k + 1) % path.size()] as Vector2).lerp(path[(k + 2) % path.size()], anim_phase)
 			var run := to - from
 			var length := run.length()
 			if length < 0.05:
@@ -620,7 +623,7 @@ static func _tracks(hull: Array, v: Color, half_width: float, skirt: bool) -> vo
 			_cyl(hull, at, 0.36, 0.42, v.darkened(0.2), Vector3(0, 0, 90), "metal", 14)
 			_cyl(hull, at + Vector3(out * 0.23, 0, 0), 0.13, 0.08, d, Vector3(0, 0, 90), "metal", 10)
 			for k in 10:
-				var a := TAU * k / 10.0
+				var a := TAU * (k + anim_phase) / 10.0
 				if end > 0.0:
 					# drive sprocket teeth at the rear
 					_box(hull, at + Vector3(out * 0.2, sin(a) * 0.4, cos(a) * 0.4), Vector3(0.07, 0.1, 0.1), worn, Vector3(-rad_to_deg(a), 0, 0), "metal")
@@ -633,7 +636,7 @@ static func _tracks(hull: Array, v: Color, half_width: float, skirt: bool) -> vo
 			_cyl(hull, at + Vector3(out * 0.27, 0, 0), 0.12, 0.08, v.darkened(0.25), Vector3(0, 0, 90), "metal", 10)
 			_ball(hull, at + Vector3(out * 0.31, 0, 0), 0.06, 0.06, d, "metal")
 			for k in 6:
-				var a := TAU * k / 6.0
+				var a := TAU * (k + anim_phase) / 6.0
 				_box(hull, at + Vector3(out * 0.265, sin(a) * 0.23, cos(a) * 0.23), Vector3(0.02, 0.07, 0.07), d, Vector3(-rad_to_deg(a), 0, 0), "metal")
 		for z in [-1.3, 0.0, 1.3]:
 			_cyl(hull, Vector3(x, 0.9, z), 0.12, 0.34, rubber, Vector3(0, 0, 90), "leather", 10)
@@ -722,7 +725,7 @@ static func _build_tank(look: String, c: Dictionary, hull: Array, top: Array, ba
 			for x in [-1.7, 1.7]:
 				for z in [-1.9, 1.9]:
 					hull.append(["ball", Vector3(x, 0.75, z), Vector3(0.62, 0.42, 0), v.lightened(0.1)])
-					hull.append(["cyl", Vector3(x, 0.32, z), Vector3(0.42, 0.14, 12), g, Vector3.ZERO, "glow"])
+					hull.append(["cyl", Vector3(x, 0.32, z), Vector3(0.42 + 0.09 * sin(anim_phase * TAU + z), 0.14, 12), g, Vector3.ZERO, "glow"])
 					hull.append(["box", Vector3(x * 0.75, 0.85, z), Vector3(0.9, 0.18, 0.4), d])
 				hull.append(["box", Vector3(x * 0.78, 1.25, 0), Vector3(0.1, 0.1, 3.6), a])
 				hull.append(["cone", Vector3(x * 0.6, 2.0, 2.0), Vector3(0.18, 1.2, 5), g.lightened(0.45), Vector3(-20, 0, 0)])

@@ -111,6 +111,17 @@ def warp(d, s, t, rng):
         r = s * 0.32 * (1.0 - t * 0.5)
         d.ellipse([mid - r, y - 3, mid + r, y + 3], outline=(150, 220, 255, 255), width=1)
 
+def bird(d, s, t, rng):
+    """A crow beating its wings."""
+    f = int(round(t * 3))
+    lift = [-0.3, -0.05, 0.24, -0.05][f] * s
+    mid = s / 2
+    dark = (22, 18, 20, 255)
+    d.polygon([(mid - 2, mid - 1), (mid - s * 0.46, mid + lift), (mid - s * 0.2, mid + lift * 0.4 + 3), (mid - 2, mid + 2)], fill=dark)
+    d.polygon([(mid + 2, mid - 1), (mid + s * 0.46, mid + lift), (mid + s * 0.2, mid + lift * 0.4 + 3), (mid + 2, mid + 2)], fill=dark)
+    d.ellipse([mid - 2, mid - 3, mid + 2, mid + 4], fill=dark)
+
+strip("bird", 24, 4, bird)
 strip("fire", 32, 6, fire)
 strip("grenade", 16, 4, grenade)
 strip("warp", 48, 7, warp)

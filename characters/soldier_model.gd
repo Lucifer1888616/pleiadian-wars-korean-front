@@ -53,6 +53,10 @@ var _act_sheet: Texture2D
 var _act := -1
 var _act_time := 0.0
 var _still := 0.0
+var _was_airborne := false
+var _landing := 0.0
+## Radians a second the soldier is turning, told by the owner.
+var turning := 0.0
 var _raise := 1.0
 
 ## Variants: 0 recruit, 1 veteran, 2 woman, 3 scarred trooper (see Meshes.VARIANTS).
@@ -175,6 +179,9 @@ func death_frame() -> int:
 ## Builds and caches the meshes for a look ahead of time.
 static func prepare(key: String, colors: Dictionary, helmet: String, class_id: String, look: String) -> void:
 	if DB.retro() and Sprites.sheet(Sprites.sheet_name(key, class_id)):
+		# every sheet is read now, so that none is read in the middle of a fight
+		for suffix in ["_die", "_act"]:
+			Sprites.sheet(Sprites.sheet_name(key, class_id) + suffix)
 		return
 	var id := "%s/%s/%s/%s" % [key, class_id, look, DB.settings.style]
 	if not _cache.has(id):
@@ -204,8 +211,16 @@ func animate(delta: float, local_velocity: Vector3, pitch: float, crouching: boo
 		hurt = maxf(hurt - delta, 0.0)
 		_clock += delta
 		# the stride covers ground at the pace the soldier really moves
-		_phase += delta * (1.5 + speed * 1.55) * (1.0 if speed > 0.3 else 0.0)
-		_row = Sprites.pose(speed, crouching and not airborne, airborne, hurt > 0.0, recoil, swing, melee, reload, aiming, _phase, _clock)
+		# the knees give on landing, and the feet shuffle to turn on the spot
+		if _was_airborne and not airborne:
+			_landing = 0.16
+		_was_airborne = airborne
+		_landing = maxf(_landing - delta, 0.0)
+		var stride := speed
+		if speed < 0.3 and turning > 1.4 and not aiming and recoil <= 0.2 and reload < 0.0:
+			stride = 1.0
+		_phase += delta * (1.5 + stride * 1.55) * (1.0 if stride > 0.3 else 0.0)
+		_row = Sprites.pose(stride, (crouching and not airborne) or _landing > 0.0, airborne, hurt > 0.0, recoil, swing, melee, reload, aiming, _phase, _clock)
 		# moving or shooting cuts short the idle business
 		if (_act == Sprites.Act.FIDGET or _act == Sprites.Act.CHEER) and (speed > 0.5 or recoil > 0.2 or aiming or hurt > 0.0):
 			_act = -1

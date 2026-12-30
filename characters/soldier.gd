@@ -73,6 +73,7 @@ var _corpse_time := 0.0
 var _coyote := 0.0
 var _jump_wanted := 0.0
 var _low := false
+var _yaw_was := 0.0
 var _thumped := false
 
 func _init() -> void:
@@ -537,6 +538,8 @@ func _process(delta: float) -> void:
 	var swing: float = w.cd / float(w.def.rate) if melee and w.cd > 0.0 else -1.0
 	model.reload = clampf(1.0 - float(w.reload) / w.reload_len, 0.0, 1.0) if w.reload > 0.0 else -1.0
 	model.airborne = not is_on_floor() and absf(velocity.y) > 1.5
+	model.turning = absf(wrapf(rotation.y - _yaw_was, -PI, PI)) / maxf(_anim_time, 0.001)
+	_yaw_was = rotation.y
 	model.aiming = alert > 0.0 or (brain != null and is_instance_valid(brain.target)) or (is_player and Input.is_action_pressed("zoom"))
 	model.animate(_anim_time, local if is_on_floor() else local * 0.2, asin(clampf(aim.y, -1.0, 1.0)), crouch or not is_on_floor(), swing, melee)
 	# a footfall each time a boot comes down

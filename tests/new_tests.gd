@@ -7,6 +7,8 @@ func _ready() -> void:
 	test_animation()
 	await test_ai()
 	await test_actions()
+	test_vehicle_sprites()
+	await test_ambient()
 	await test_first_person()
 	await test_retro()
 	await test_modes()

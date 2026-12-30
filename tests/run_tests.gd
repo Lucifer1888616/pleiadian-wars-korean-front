@@ -254,11 +254,25 @@ func test_actions() -> void:
 		tank.velocity = Vector3(0, 0, -8)
 		tank._ride(0.05)
 		check(absf(tank._chassis.rotation.x) > 0.001, "it pitches as it moves off")
+		check(tank._flat != null and tank._flat_top != null, "a retro tank is a hull sprite and a turret sprite")
+		var was := tank._cycle
+		tank._process(0.1)
+		check(tank._cycle != was, "its tracks run")
+		var cam := Camera3D.new()   # headless battles have no camera of their own
+		game.add_child(cam)
+		cam.global_position = tank.global_position + Vector3(0, 2, 14)
+		cam.make_current()
+		tank._kick = 1.0
+		tank._process(0.01)
+		check(tank._flat_top.frame_coords.y % 2 == 1, "its gun recoils")
 		var wreck := Wreck.new()
 		wreck.game = game
 		game.add_child(wreck)
 		wreck.take(tank)
-		check(wreck._top != null and wreck._flames.size() == 3, "the wreck burns and throws its turret")
+		check(wreck._body != null and wreck._turret != null and wreck._flames.size() == 3, "the wreck burns and throws its turret")
+		for i in 40:
+			wreck._process(0.05)
+		check(wreck._blasts == 4 and wreck._thrown != Vector3.ZERO, "ammunition cooks off as the turret flies")
 		wreck.queue_free()
 	DB.settings.style = "ps2"
 
@@ -362,6 +376,47 @@ func test_modes() -> void:
 	check(blades, "the hunted carry only blades")
 	check(game.over, "a Hunt ends (%s)" % str(game.tickets))
 
+## Crows, watch fires, landing and turning.
+func test_ambient() -> void:
+	DB.settings.style = "retro"
+	await new_game({"bots": 2, "spectate": true})
+	var a := game.ambient
+	check(a != null and a.fires.size() == game.posts.size() and a.birds.size() == Ambient.FLOCK * 2, "watch fires and two flocks")
+	var b: Dictionary = a.birds[0]
+	var before: Vector3 = b.node.position
+	a.startle(b.centre)
+	a._process(0.1)
+	check(b.fright > 0.0 and b.node.position != before, "gunfire startles the crows")
+	var u: Soldier = game.units[0]
+	u.brain = null
+	game.deploy(u, game.posts[0], DB.factions.kpa.classes[0])
+	u.model.stop_ragdoll()
+	u.model.airborne = true
+	u.model.animate(0.05, Vector3.ZERO, 0.0, true, -1.0, false)
+	u.model.airborne = false
+	u.model.animate(0.05, Vector3.ZERO, 0.0, false, -1.0, false)
+	check(u.model._row == Sprites.Row.CROUCH, "the knees give on landing")
+	u.model.aiming = false
+	u.model.turning = 3.0
+	for i in 8:
+		u.model.animate(0.05, Vector3.ZERO, 0.0, false, -1.0, false)
+	check(u.model._row >= Sprites.Row.WALK and u.model._row < Sprites.Row.WALK + Sprites.WALK_FRAMES, "the feet move to turn on the spot")
+	DB.settings.style = "ps2"
+
+## Every faction has every vehicle drawn, from all round and from above.
+func test_vehicle_sprites() -> void:
+	for fid in DB.factions:
+		for kind in Sprites.VEHICLES:
+			var spec: Dictionary = Sprites.VEHICLES[kind]
+			var name := "veh_%s_%s" % [kind, fid]
+			var art := Sprites.sheet(name)
+			check(art != null and art.get_size() == Vector2(spec.cell.x * Sprites.VCOLUMNS, spec.cell.y * spec.frames * 2), "sheet " + name)
+			if spec.turret:
+				var top := Sprites.sheet(name + "_top")
+				check(top != null and top.get_size() == Vector2(spec.cell.x * Sprites.VCOLUMNS, spec.cell.y * 4), "turret " + name)
+	check(Sprites.vehicle_column(Vector3(0, 0, -5)) == 0 and Sprites.vehicle_column(Vector3(5, 0, 0)) == 4 and Sprites.vehicle_column(Vector3(0, 0, 5)) == 8, "vehicle angles")
+	check(Vehicle.view_band(Vector3(0, 1, 10)) == 0 and Vehicle.view_band(Vector3(0, 6, 10)) == 1, "low and high views")
+
 func test_run() -> void:
 	Run.save_path = "user://test_run.cfg"
 	DirAccess.remove_absolute(Run.save_path)
@@ -434,6 +489,8 @@ func _ready() -> void:
 		test_animation()
 		await test_ai()
 		await test_actions()
+		test_vehicle_sprites()
+		await test_ambient()
 		await test_first_person()
 		await test_modes()
 		await test_run()

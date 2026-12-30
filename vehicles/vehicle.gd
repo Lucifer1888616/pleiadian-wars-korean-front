@@ -34,6 +34,12 @@ var _smoulder := 0.0
 var _speed_was := Vector3.ZERO
 var _tilt := Vector2.ZERO
 var _rumble := 0.0
+## The retro look: the body and turret are sprites (see Sprites.VEHICLES).
+var _flat: Sprite3D
+var _flat_top: Sprite3D
+var _cycle := 0.0
+var _lift := 0.0
+var _struck := 0.0
 
 func setup(k: String, fid: String, t: int) -> void:
 	kind = k
@@ -64,6 +70,20 @@ static var _models := {}
 func _build(_s: Vector3) -> void:
 	var m := _meshes_for(kind, faction_id)
 	add_child(_chassis)
+	var sheet := "veh_%s_%s" % [kind, faction_id]
+	if DB.retro() and Sprites.sheet(sheet):
+		_flat = flat_sprite(Sprites.sheet(sheet), int(Sprites.VEHICLES[kind].frames) * 2)
+		add_child(_flat)
+		if Sprites.VEHICLES[kind].turret:
+			_flat_top = flat_sprite(Sprites.sheet(sheet + "_top"), 4)
+			add_child(_flat_top)
+		# the nodes the guns aim from, without their meshes
+		_turret = Node3D.new()
+		_turret.position.y = m.turret_y
+		_chassis.add_child(_turret)
+		_barrel = Node3D.new()
+		_turret.add_child(_barrel)
+		return
 	if m.hull:
 		Meshes.instance(m.hull, _chassis)
 	if m.rotor:
@@ -87,6 +107,77 @@ func _build(_s: Vector3) -> void:
 	_turret.add_child(_barrel)
 	if m.barrel:
 		Meshes.instance(m.barrel, _barrel)
+
+static func flat_sprite(sheet: Texture2D, rows: int) -> Sprite3D:
+	var node := Sprite3D.new()
+	node.texture = sheet
+	node.hframes = Sprites.VCOLUMNS
+	node.vframes = rows
+	node.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	node.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return node
+
+## Stands a sprite facing the camera, its middle at `middle`, drawn `reach`
+## metres nearer (and as much smaller, so that it looks no different) so that
+## the ground does not cut it off. `roll` tips the picture.
+static func place_sprite(node: Sprite3D, middle: Vector3, reach: float, cam: Camera3D, roll := 0.0) -> Vector3:
+	var to := cam.global_position - middle
+	var far := maxf(to.length(), 0.1)
+	var near := minf(reach, far * 0.6)
+	node.global_position = middle + to / far * near
+	node.global_rotation = Vector3(0, atan2(to.x, to.z), roll)
+	node.pixel_size = Sprites.VPIXEL * (far - near) / far
+	return to
+
+## Which band of the sheet a camera this high above sees.
+static func view_band(to_camera: Vector3) -> int:
+	return 1 if atan2(to_camera.y, Vector2(to_camera.x, to_camera.z).length()) > deg_to_rad(18.0) else 0
+
+func _process(delta: float) -> void:
+	if _flat == null:
+		return
+	var spec: Dictionary = Sprites.VEHICLES[kind]
+	var frames := int(spec.frames)
+	# the running gear turns with the ground covered; craft and relays never rest
+	var forward := velocity.dot(-global_basis.z)
+	match kind:
+		"saucer":
+			_cycle += delta * (14.0 if driver() else 3.0)
+		"hover":
+			_cycle += delta * (16.0 if driver() else 2.0)
+		"relay":
+			_cycle += delta * 5.0
+		"tank":
+			_cycle += delta * forward * 1.6
+		"walker":
+			if absf(forward) > 0.3:
+				_walk += delta * Vector2(velocity.x, velocity.z).length() * 0.9
+			_cycle = _walk / TAU * frames
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var middle := global_position + Vector3(0, float(spec.middle) + _lift, 0)
+	var seen := cam.global_position - middle
+	var rel := global_basis.orthonormalized().inverse() * seen
+	var yaw := atan2(rel.x, -rel.z)
+	var roll := -_chassis.rotation.x * sin(yaw) + _chassis.rotation.z * cos(yaw)
+	var band := view_band(seen)
+	var f := posmod(int(floor(_cycle)), frames)
+	place_sprite(_flat, middle, float(spec.reach), cam, roll)
+	_flat.frame_coords = Vector2i(Sprites.vehicle_column(rel), band * frames + f)
+	# scorched when badly hit, and a flash where a shot has just landed
+	var shade := Color(2.0, 1.5, 1.3) if _struck > 0.0 else (Color(0.68, 0.6, 0.55) if health < float(def.health) * 0.45 else Color.WHITE)
+	_flat.modulate = shade
+	_struck = maxf(_struck - delta, 0.0)
+	if _flat_top:
+		place_sprite(_flat_top, middle, float(spec.reach) + 0.35, cam, roll)
+		var turret_rel := _turret.global_basis.orthonormalized().inverse() * seen
+		_flat_top.frame_coords = Vector2i(Sprites.vehicle_column(turret_rel), band * 2 + (1 if _kick > 0.35 else 0))
+		_flat_top.modulate = shade
+	if _fire and _fire.visible:
+		# flames lick in front of the picture, not inside it
+		_fire.global_position = global_position + Vector3(0, float(def.size[1]) * 0.8, 0) + seen.normalized() * (float(spec.reach) + 0.6)
 
 ## Built once for each kind, faction and graphics style.
 static func _meshes_for(k: String, fid: String) -> Dictionary:
@@ -166,6 +257,7 @@ func take_damage(amount: float, attacker: Soldier) -> void:
 	if not alive:
 		return
 	health -= amount
+	_struck = 0.08
 	if health <= 0.0:
 		destroy(attacker)
 
@@ -274,6 +366,7 @@ func _ride(delta: float) -> void:
 	var turned := _turret.rotation.y
 	_chassis.rotation = Vector3(_tilt.x + recoil * cos(turned), 0.0, _tilt.y - recoil * sin(turned))
 	_chassis.position.y = lift
+	_lift = lift
 	var hurt: float = health / float(def.health)
 	_smoulder -= delta
 	if hurt < 0.45 and _smoulder <= 0.0:
@@ -308,7 +401,11 @@ func _shoot(o: Soldier, slot: int, gun: Dictionary) -> void:
 	var shot := gun.duplicate()
 	shot.color = DB.factions[faction_id].colors.glow
 	game.projectiles.fire(o, from, dir, shot)
-	game.effects.flash(from, Color(shot.color))
+	var spark := from
+	var cam := get_viewport().get_camera_3d()
+	if _flat and cam:
+		spark = from + (cam.global_position - from).normalized() * (float(Sprites.VEHICLES[kind].reach) + 0.6)
+	game.effects.flash(spark, Color(shot.color))
 	Sfx.play_at("launcher" if gun.has("splash") else "rifle", global_position)
 
 ## The driver's `move` is in world space; hulls steer toward it.

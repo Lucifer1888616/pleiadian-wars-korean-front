@@ -119,6 +119,12 @@ func setup(cfg: Dictionary) -> void:
 		mode = Mode.new()
 		add_child(mode)
 		mode.setup(self)
+	if DB.retro():
+		ambient = Ambient.new()
+		add_child(ambient)
+		ambient.setup(self)
+
+var ambient: Ambient = null
 
 func mode_name() -> String:
 	return mode.kind if mode else "conquest"
@@ -159,7 +165,11 @@ func _prepare_models() -> void:
 				var h: Dictionary = DB.heroes[id]
 				SoldierModel.prepare(h.name, h.get("colors", f.colors), h.get("helmet", f.helmet), "hero", str(h.get("look", "")))
 		for spec in map.data.get("vehicles", []):
-			Vehicle._meshes_for(spec.kind, fid)
+			if DB.retro():
+				for suffix in ["", "_top"]:
+					Sprites.sheet("veh_%s_%s%s" % [spec.kind, fid, suffix])
+			else:
+				Vehicle._meshes_for(spec.kind, fid)
 
 func _make_unit(t: int, i: int, is_p: bool) -> Soldier:
 	var u := Soldier.new()
@@ -384,6 +394,8 @@ func _update_vehicle_spawns(delta: float) -> void:
 		vehicles.append(v)
 
 func explode(pos: Vector3, radius: float, damage: float, attacker: Soldier, team: int) -> void:
+	if ambient:
+		ambient.startle(pos)
 	effects.burst(pos, Color("#ffa030"), 30, radius * 2.0)
 	var ground := map.height_at(pos.x, pos.z)
 	if pos.y - ground < 1.6:

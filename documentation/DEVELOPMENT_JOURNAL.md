@@ -512,7 +512,7 @@ Collision and handling are unchanged. `tools/vehicles.tscn` renders them.
   breathing, draw, landing dip and spent cases.
 - Drawn effect strips for explosions, dust, sparks and muzzle flashes (`tools/gen_fx.py`).
 - Vehicle guns recoil and engines puff; Capture the Flag flags wave; supply packs bob. 3D picture now 300 lines.
-- `tools/action_shot.tscn` stages a firefight for review. Vehicles and scenery remain 3D models.
+- `tools/action_shot.tscn` stages a firefight for review. Scenery and buildings remain 3D models.
 
 ## Entry 34 — 2026-12-30: stuck firing and missing reloads, deaths, mechanics, AI
 
@@ -533,3 +533,12 @@ Collision and handling are unchanged. `tools/vehicles.tscn` renders them.
   Grenades tumble as sprites; a shaft of light marks arrivals.
 - AI: aimed grenade lobs that spare friends; flanking pairs; marksmen hold range; suppressive fire; supports mend
   the squad; officers rally in contact; target priority; guards spread round a taken post and watch the approach.
+
+## Entry 36 — 2026-12-30: vehicles as sprites
+
+- Every faction's tank, walker, hover craft, saucer, turret and relay is drawn from 16 angles, low and high, with
+  moving tracks, walking legs, spinning discs and fans, and gun recoil (`tools/bake_vehicles.tscn`). Turrets are
+  separate sprites. Wrecks are sprites too: burning, cooking off, turrets thrown.
+- Crows over open maps, watch fires at command posts, knees giving on landing, feet shuffling on the turn.
+- Sheets are loaded during battle setup and held in 16-bit colour (two-faction battle: 884 MB down to 463 MB).
+- Scenery and buildings remain 3D.

@@ -28,6 +28,24 @@ enum Act { THROW, CAST, ROLL, FIDGET, CHEER }
 const ACTS := {Act.THROW: [0, 3, 0.11, 1], Act.CAST: [3, 2, 0.2, 1], Act.ROLL: [5, 4, 0.11, 1], Act.FIDGET: [9, 4, 0.55, 1], Act.CHEER: [13, 3, 0.2, 2]}
 const ACT_ROWS := 16
 
+## Vehicles: 16 angles round, seen from low and from above, each with its frames
+## of motion. Turrets are a second sheet so that they train independently.
+## cell in pixels; height of the middle of the picture; reach toward the viewer.
+const VCOLUMNS := 16
+const VPIXEL := 0.042
+const VPITCH := [6.0, 30.0]
+const VEHICLES := {
+	"tank": {"cell": Vector2i(200, 128), "middle": 1.7, "frames": 4, "turret": true, "reach": 3.6},
+	"walker": {"cell": Vector2i(150, 176), "middle": 2.8, "frames": 8, "turret": true, "reach": 2.2},
+	"hover": {"cell": Vector2i(200, 128), "middle": 1.6, "frames": 4, "turret": true, "reach": 3.0},
+	"saucer": {"cell": Vector2i(200, 112), "middle": 0.9, "frames": 4, "turret": false, "reach": 3.4},
+	"turret": {"cell": Vector2i(128, 104), "middle": 1.1, "frames": 1, "turret": true, "reach": 1.9},
+	"relay": {"cell": Vector2i(80, 112), "middle": 1.8, "frames": 4, "turret": false, "reach": 1.1},
+}
+
+static func vehicle_column(to_camera: Vector3) -> int:
+	return posmod(int(round(atan2(to_camera.x, -to_camera.z) / (TAU / VCOLUMNS))), VCOLUMNS)
+
 ## The row of an action `t` seconds in, or -1 once it is over.
 static func act_row(act: int, t: float) -> int:
 	var a: Array = ACTS[act]
@@ -75,8 +93,19 @@ static func sheet_name(key: String, class_id: String) -> String:
 static func sheet(name: String) -> Texture2D:
 	if not _cache.has(name):
 		var path := "res://assets/sprites/%s.png" % name
-		_cache[name] = load(path) if ResourceLoader.exists(path) else null
+		_cache[name] = _lighten(load(path)) if ResourceLoader.exists(path) else null
 	return _cache[name]
+
+## The art has a small palette, so sheets are held in 16-bit colour: half the
+## video memory with nothing to see for it.
+static func _lighten(texture: Texture2D) -> Texture2D:
+	if DisplayServer.get_name() == "headless":
+		return texture
+	var image := texture.get_image()
+	if image.is_compressed():
+		image.decompress()
+	image.convert(Image.FORMAT_RGBA4444)
+	return ImageTexture.create_from_image(image)
 
 ## Which column shows a figure whose own frame sees the camera at `to_camera`.
 static func column(to_camera: Vector3) -> int:
