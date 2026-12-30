@@ -136,15 +136,15 @@ func _draw() -> void:
 	# the ground, and the column marching
 	_poly([Vector2(0, ground), Vector2(w, ground), Vector2(w, h), Vector2(0, h)], Color("#1c0806"), Color("#060202"))
 	draw_rect(Rect2(0, ground - 2, w, 3), Color("#f08030"))
-	var step := int(_t * 4.0)
-	for rank in [[1.0, 62.0, 30.0, Color(0.42, 0.15, 0.1), ground - 88.0], [1.55, 132.0, 50.0, Color(0.62, 0.4, 0.3), h - 172.0]]:
+	var step := int(_t * 8.0)
+	for rank in [[0.86, 62.0, 30.0, Color(0.42, 0.15, 0.1), ground - 88.0], [1.32, 132.0, 50.0, Color(0.62, 0.4, 0.3), h - 172.0]]:
 		var sc: float = rank[0]
 		var gap: float = rank[1]
 		var cell := Vector2(Sprites.CELL) * sc
 		var count := int(w / gap) + 3
 		for i in count:
 			var x := fposmod(i * gap + _t * float(rank[2]), count * gap) - gap * 2.0
-			var frame := Sprites.Row.WALK1 + posmod(step + i, 4)
+			var frame := Sprites.Row.WALK + posmod(step + i * 3, Sprites.WALK_FRAMES)
 			var region := Rect2(Vector2(2 * Sprites.CELL.x, frame * Sprites.CELL.y), Vector2(Sprites.CELL))
 			var at := Vector2(x, float(rank[4]))
 			# a rim of firelight, then the figure in shadow

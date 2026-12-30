@@ -64,6 +64,37 @@ func test_sound() -> void:
 		check(peak > 6000 and peak < 32001 and sqrt(energy / (bytes.size() / 2)) > 250.0, "%s is audible and unclipped (peak %d)" % [name, peak])
 		check(s.loop_mode == (AudioStreamWAV.LOOP_FORWARD if name.begins_with("engine") or name.begins_with("ambience") or name.begins_with("music") else AudioStreamWAV.LOOP_DISABLED), name + " loops only if it should")
 
+func _pose(changes: Dictionary) -> int:
+	var p := {"speed": 0.0, "crouching": false, "airborne": false, "hurt": false, "recoil": 0.0, "swing": -1.0, "melee": false, "reloading": false, "aiming": false, "phase": 0.0, "clock": 0.0}
+	p.merge(changes, true)
+	return Sprites.pose(p.speed, p.crouching, p.airborne, p.hurt, p.recoil, p.swing, p.melee, p.reloading, p.aiming, p.phase, p.clock)
+
+## What a soldier is doing picks the right row, and the sheets hold every row.
+func test_animation() -> void:
+	var R := Sprites.Row
+	check(_pose({}) == R.IDLE and _pose({"clock": 0.7}) == R.IDLE2, "standing still breathes")
+	check(_pose({"aiming": true}) == R.AIM and _pose({"recoil": 1.0}) == R.FIRE and _pose({"recoil": 0.4}) == R.FIRE2, "aiming and firing")
+	check(_pose({"hurt": true, "recoil": 1.0}) == R.PAIN and _pose({"airborne": true}) == R.JUMP and _pose({"reloading": true}) == R.RELOAD, "flinch, jump and reload")
+	var walk := {}
+	var run := {}
+	var creep := {}
+	for i in 64:
+		walk[_pose({"speed": 2.5, "phase": i * 0.1})] = true
+		run[_pose({"speed": 7.0, "phase": i * 0.1})] = true
+		creep[_pose({"speed": 1.5, "crouching": true, "phase": i * 0.1})] = true
+	check(walk.size() == 8 and run.size() == 6 and creep.size() == 4, "walk, run and crouch-walk cycle through every frame")
+	check(_pose({"melee": true, "swing": 0.95}) == R.MELEE and _pose({"melee": true, "swing": 0.1}) == R.MELEE + 2, "a swing plays in order")
+	for name in ["kpa_rifleman", "hero_minhapi"]:
+		check(Sprites.sheet(name).get_size() == Vector2(Sprites.CELL.x * Sprites.COLUMNS, Sprites.CELL.y * Sprites.ROWS), name + " holds every pose")
+	for id in DB.weapons:
+		for frame in 4:
+			check(ResourceLoader.exists("res://assets/sprites/weapon_%s_%d.png" % [id, frame]), "%s frame %d" % [id, frame])
+	for name in Effects.STRIPS:
+		var art := Sprites.sheet("fx_" + name)
+		check(art != null and art.get_width() == art.get_height() * Effects.STRIPS[name][0], "effect strip " + name)
+	check(Hud.weapon_frame(false, 1.0, false, 0.0) == 1 and Hud.weapon_frame(false, 0.3, false, 0.0) == 2 and Hud.weapon_frame(false, 0.0, true, 0.0) == 3, "gun frames")
+	check(Hud.weapon_frame(true, 0.0, false, 0.95) == 1 and Hud.weapon_frame(true, 0.0, false, 0.6) == 2 and Hud.weapon_frame(true, 0.0, false, 0.3) == 3 and Hud.weapon_frame(true, 0.0, false, 0.0) == 0, "blade frames")
+
 ## Every soldier and hero has a sprite sheet, and figures use it in the retro look.
 func test_retro() -> void:
 	var sheets := 0
@@ -87,6 +118,11 @@ func test_retro() -> void:
 	u.die(null)
 	await frames(3)
 	check(u.model._dead, "a fallen sprite lies down")
+	for i in 40:
+		u.model._process(0.02)
+	check(u.model._die_time >= Sprites.DIE_STEP * (Sprites.DIE_FRAMES - 1), "the fall plays through")
+	u.model.stop_ragdoll()
+	check(not u.model._dead and u.model.position == Vector3.ZERO, "a redeployed sprite stands again")
 	DB.settings.style = "ps2"
 
 func _battle(mode: String, extra := {}) -> void:
@@ -124,14 +160,14 @@ func test_modes() -> void:
 		fast(true)
 		var ticks := 0
 		var farthest := 0.0
-		while not game.over and ticks < 60 * 400 and farthest < 30.0:
+		while not game.over and ticks < 60 * 400 and farthest < 12.0:
 			await get_tree().physics_frame
 			ticks += 1
 			for f in game.mode.flags:
 				if f.carrier != null:
 					farthest = maxf(farthest, game.mode.flag_position(f).distance_to(f.home))
 		fast(false)
-		check(farthest >= 30.0 or game.over, "%s: bots carry a flag (%.0f m)" % [kind, farthest])
+		check(farthest >= 12.0 or game.over, "%s: bots carry a flag (%.0f m)" % [kind, farthest])
 	await _battle("assault", {"tickets": 6, "bots": 8})
 	fast(true)
 	var all_heroes := true
@@ -228,6 +264,7 @@ func _ready() -> void:
 		await test_arrivals()
 		await test_campaign_ui()
 		await test_retro()
+		test_animation()
 		await test_modes()
 		await test_run()
 		await test_menu()

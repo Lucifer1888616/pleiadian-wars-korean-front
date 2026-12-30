@@ -24,6 +24,8 @@ var _legs: Array[Node3D] = []
 var _walk := 0.0
 var _altitude := 0.0
 var _dust_time := 0.0
+var _kick := 0.0
+var _exhaust := 0.0
 var _shadow: MeshInstance3D
 
 func setup(k: String, fid: String, t: int) -> void:
@@ -211,6 +213,16 @@ func _physics_process(delta: float) -> void:
 	if _rotor:
 		_rotor.rotation.y += delta * (3.0 if driver() else 0.3)
 	var d := driver()
+	# the gun slides back on firing and runs out again; a running engine smokes
+	_kick = move_toward(_kick, 0.0, delta * 3.0)
+	if _barrel:
+		_barrel.position.z = _kick * _kick * 0.5
+	_exhaust -= delta
+	if d and _exhaust <= 0.0 and kind in ["tank", "jeep", "walker"]:
+		_exhaust = 0.45
+		var cam := get_viewport().get_camera_3d()
+		if cam and cam.global_position.distance_squared_to(global_position) < 3600.0:
+			game.effects.anim("puff", global_position + global_basis.z * float(def.size[2]) * 0.5 + Vector3(0, 1.0, 0), 0.9, Color(0.42, 0.4, 0.4), 1.1)
 	idle_time = 0.0 if not is_empty() else idle_time + delta
 	_drive(d, delta)
 	for i in occupants.size():
@@ -234,6 +246,8 @@ func _shoot(o: Soldier, slot: int, gun: Dictionary) -> void:
 	if _cd[slot] > 0.0:
 		return
 	_cd[slot] = gun.rate
+	if slot == 0:
+		_kick = 1.0 if gun.has("splash") else 0.35
 	var dir := o.aim
 	var from := aim_origin() + dir * (float(def.size[2]) * 0.5 + 0.6)
 	if slot == 1:

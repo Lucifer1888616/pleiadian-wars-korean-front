@@ -11,6 +11,32 @@ var _next_scorch := 0
 var _debris: Array = []
 var _next_debris := 0
 static var _blob: StandardMaterial3D
+## Frame animations of the retro look: name -> [frames, frames a second].
+const STRIPS := {"boom": [9, 16.0], "puff": [6, 14.0], "spark": [5, 22.0], "muzzle": [3, 30.0]}
+var _anims: Array = []
+var _next_anim := 0
+
+## Plays one of the drawn animations, `width` metres across, facing the camera.
+func anim(name: String, pos: Vector3, width: float, tint := Color.WHITE, rise := 0.0) -> Sprite3D:
+	if _anims.is_empty():
+		return null
+	var a: Dictionary = _anims[_next_anim]
+	_next_anim = (_next_anim + 1) % _anims.size()
+	var node: Sprite3D = a.node
+	var texture: Texture2D = Sprites.sheet("fx_" + name)
+	if texture == null:
+		return null
+	node.hframes = 1   # before the texture changes, so that the frame stays in range
+	node.frame = 0
+	node.texture = texture
+	node.hframes = STRIPS[name][0]
+	node.pixel_size = width / texture.get_height()
+	node.modulate = tint
+	node.global_position = pos
+	node.flip_h = randf() < 0.5
+	node.visible = true
+	a.merge({"age": 0.0, "fps": STRIPS[name][1], "frames": STRIPS[name][0], "rise": rise}, true)
+	return node
 
 static func _billboard(texture: String, additive: bool) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -78,9 +104,23 @@ func collapse(pos: Vector3, reach: float, color: Color, floor_y: float) -> void:
 		_sprite("fx_smoke", false, at, Color(0.55, 0.5, 0.43, 0.85), reach * 0.6, reach * 1.8, randf_range(1.6, 3.0), 0.8)
 
 func flash(pos: Vector3, color: Color) -> void:
+	if DB.retro():
+		# the holder's own flash is already drawn on the weapon in their hands
+		var cam := get_viewport().get_camera_3d()
+		if cam == null or cam.global_position.distance_squared_to(pos) > 4.0:
+			anim("muzzle", pos, 0.6, color.lightened(0.6))
+		return
 	_sprite("fx_flash", true, pos, Color(color.lightened(0.5), 0.9), 0.35, 0.6, 0.07)
 
 func explosion(pos: Vector3, size: float) -> void:
+	if DB.retro():
+		anim("boom", pos + Vector3(0, size * 0.35, 0), size * 2.6, Color.WHITE, 0.6)
+		for i in 2:
+			anim("boom", pos + Vector3(randf_range(-0.6, 0.6), randf_range(0.0, 0.8), randf_range(-0.6, 0.6)) * size, size * randf_range(1.0, 1.7))
+		for i in 3:
+			var at := pos + Vector3(randf_range(-0.5, 0.5), randf_range(0.2, 0.8), randf_range(-0.5, 0.5)) * size
+			_sprite("fx_smoke", false, at, Color(0.3, 0.27, 0.25, 0.7), size * 0.5, size * 1.6, randf_range(1.0, 1.8), 1.4)
+		return
 	_sprite("fx_glow", true, pos, Color(1.0, 0.8, 0.45, 0.9), size, size * 2.4, 0.25)
 	for i in 4:
 		var at := pos + Vector3(randf_range(-0.4, 0.4), randf_range(-0.1, 0.5), randf_range(-0.4, 0.4)) * size * 0.5
@@ -103,6 +143,9 @@ func scorch(pos: Vector3, radius: float) -> void:
 func dust(pos: Vector3, color: Color) -> void:
 	var cam := get_viewport().get_camera_3d()
 	if cam and cam.global_position.distance_squared_to(pos) < 4900.0:
+		if DB.retro():
+			anim("puff", pos, 1.1, color.lightened(0.45) * Color(1, 1, 1, 1.0 / maxf(color.a, 0.1)))
+			return
 		_sprite("fx_smoke", false, pos, color, 0.8, 2.8, 0.9, 0.7)
 
 func smoke(pos: Vector3) -> void:
@@ -123,6 +166,17 @@ func _process(delta: float) -> void:
 			d.vel.y -= 16.0 * delta
 			node.global_position += d.vel * delta
 			node.rotation += d.spin * delta
+	for a in _anims:
+		var sprite: Sprite3D = a.node
+		if not sprite.visible:
+			continue
+		a.age += delta
+		var frame := int(a.age * a.fps)
+		if frame >= a.frames:
+			sprite.visible = false
+			continue
+		sprite.frame = frame
+		sprite.position.y += a.rise * delta
 	for s in _sprites:
 		if not s.node.visible:
 			continue
@@ -138,6 +192,15 @@ func _process(delta: float) -> void:
 func _ready() -> void:
 	if DisplayServer.get_name() == "headless":
 		return
+	for i in 60:
+		var sprite := Sprite3D.new()
+		sprite.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+		sprite.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		sprite.visible = false
+		add_child(sprite)
+		_anims.append({"node": sprite})
 	var quad := QuadMesh.new()
 	quad.size = Vector2.ONE
 	var lump := BoxMesh.new()
@@ -198,6 +261,9 @@ func burst(pos: Vector3, color: Color, amount: int, speed: float) -> void:
 	p.initial_velocity_min = speed * 0.3
 	p.initial_velocity_max = speed
 	p.restart()
+	if DB.retro() and amount < 25:
+		anim("spark", pos, 0.85, color.lightened(0.55))
+		return
 	if amount >= 25:
 		explosion(pos, clampf(speed * 0.22, 1.2, 4.0))
 	else:

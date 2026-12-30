@@ -163,7 +163,7 @@ func _apply_style() -> void:
 		if mat.shader.resource_path != wanted:
 			mat.shader = load(wanted)
 	var view := get_viewport()
-	var lines := 240.0 if retro else 448.0
+	var lines := 300.0 if retro else 448.0
 	var scale := clampf(lines / _screen_height(), 0.25, 1.0) if classic else 1.0
 	if not is_equal_approx(view.scaling_3d_scale, scale):
 		view.scaling_3d_scale = scale

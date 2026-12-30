@@ -1,0 +1,79 @@
+#!/usr/bin/env python3
+"""Draws the retro effect animations as strips of square frames. Run from the
+project root; writes assets/sprites/fx_*.png."""
+import math, random
+from PIL import Image, ImageDraw
+
+def strip(name, size, frames, paint):
+    out = Image.new("RGBA", (size * frames, size), (0, 0, 0, 0))
+    for f in range(frames):
+        cell = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+        paint(ImageDraw.Draw(cell), size, f / max(frames - 1, 1), random.Random(name + str(f)))
+        out.paste(cell, (f * size, 0))
+    out.save("assets/sprites/fx_%s.png" % name)
+
+def blob(d, x, y, r, colour):
+    d.ellipse([x - r, y - r, x + r, y + r], fill=colour)
+
+def boom(d, s, t, rng):
+    """A fireball that swells, breaks up and turns to smoke."""
+    mid = s / 2
+    seeds = random.Random(11)
+    lumps = [(seeds.uniform(0, math.tau), seeds.uniform(0.2, 1.0), seeds.uniform(0.6, 1.2)) for _ in range(16)]
+    layers = [((60, 48, 44, 255), 1.0), ((190, 56, 18, 255), 0.82), ((244, 134, 24, 255), 0.62),
+              ((255, 208, 70, 255), 0.42), ((255, 250, 210, 255), 0.22)]
+    heat = 1.0 - t
+    for i, (colour, share) in enumerate(layers):
+        if i > 0 and heat < (i - 1) * 0.2:
+            continue
+        for a, far, big in lumps:
+            reach = s * 0.34 * far * min(1.0, 0.25 + t * 1.8)
+            r = s * 0.17 * big * share * (0.55 + 0.45 * math.sin(min(t * 1.4, 1.0) * math.pi * 0.62 + 0.4))
+            if t > 0.75:
+                r *= 1.0 - (t - 0.75) * 2.2
+            if r > 0.6:
+                blob(d, mid + math.cos(a) * reach * share, mid + math.sin(a) * reach * share * 0.8 - t * s * 0.14, r, colour)
+    # flying embers
+    for a, far, big in lumps[:9]:
+        reach = s * 0.5 * t ** 0.6
+        x, y = mid + math.cos(a * 1.7) * reach, mid + math.sin(a * 1.7) * reach + t * t * s * 0.2
+        if t < 0.85:
+            d.rectangle([x, y, x + 1, y + 1], fill=(255, 190, 60, 255))
+
+def puff(d, s, t, rng):
+    """Dust kicked off the ground."""
+    mid = s / 2
+    for i in range(9):
+        a = i * math.tau / 9 + 0.3
+        reach = s * 0.3 * math.sqrt(t + 0.05)
+        r = s * 0.16 * (1.0 - t * 0.75) * (0.8 + (i % 3) * 0.2)
+        x, y = mid + math.cos(a) * reach, mid + math.sin(a) * reach * 0.45 - t * s * 0.16
+        blob(d, x, y, r, (132, 112, 84, 255))
+        blob(d, x - r * 0.2, y - r * 0.25, r * 0.6, (180, 160, 124, 255))
+
+def spark(d, s, t, rng):
+    """A shot striking: a white core and streaks thrown outward."""
+    mid = s / 2
+    if t < 0.4:
+        blob(d, mid, mid, s * 0.16 * (1.0 - t * 2.0), (255, 252, 220, 255))
+    seeds = random.Random(5)
+    for i in range(11):
+        a = seeds.uniform(0, math.tau)
+        far = s * 0.46 * (t + 0.2) * seeds.uniform(0.6, 1.0)
+        near = far * (0.35 + t * 0.55)
+        d.line([mid + math.cos(a) * near, mid + math.sin(a) * near, mid + math.cos(a) * far, mid + math.sin(a) * far],
+               fill=(255, 220, 90, 255) if t < 0.5 else (240, 120, 30, 255), width=1)
+
+def muzzle(d, s, t, rng):
+    mid = s / 2
+    for points, r0, r1, colour in [(8, 0.48, 0.14, (255, 148, 30, 255)), (6, 0.32, 0.12, (255, 224, 90, 255)), (4, 0.18, 0.09, (255, 252, 224, 255))]:
+        k = 1.0 - t * 0.5
+        turn = rng.uniform(0, 1.0)
+        d.polygon([(mid + math.cos(turn + i * math.pi / points) * s * (r0 if i % 2 == 0 else r1) * k,
+                    mid + math.sin(turn + i * math.pi / points) * s * (r0 if i % 2 == 0 else r1) * k) for i in range(points * 2)], fill=colour)
+
+strip("boom", 64, 9, boom)
+strip("puff", 32, 6, puff)
+strip("spark", 24, 5, spark)
+strip("muzzle", 24, 3, muzzle)
+print("effects drawn")

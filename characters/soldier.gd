@@ -395,6 +395,8 @@ func take_damage(amount: float, attacker: Soldier) -> void:
 		brain.on_hurt(attacker)
 	if attacker and attacker.is_player and attacker != self:
 		Sfx.play_ui("hit")
+	if model and amount > 4.0:
+		model.hurt = 0.14
 	if health <= 0.0:
 		die(attacker)
 
@@ -446,6 +448,7 @@ func _process(delta: float) -> void:
 	var melee: bool = w.def.type == "melee"
 	var swing: float = w.cd / float(w.def.rate) if melee and w.cd > 0.0 else -1.0
 	model.reload = 1.0 - float(w.reload) / float(w.def.reload) if w.reload > 0.0 else -1.0
+	model.airborne = not is_on_floor() and absf(velocity.y) > 1.5
 	model.aiming = alert > 0.0 or (brain != null and is_instance_valid(brain.target)) or (is_player and Input.is_action_pressed("zoom"))
 	model.animate(_anim_time, local if is_on_floor() else local * 0.2, asin(clampf(aim.y, -1.0, 1.0)), crouch or not is_on_floor(), swing, melee)
 	# a footfall each time a boot comes down

@@ -502,3 +502,14 @@ Collision and handling are unchanged. `tools/vehicles.tscn` renders them.
   numbered orders and briefs, drum-strike button sounds, two-column battle setup.
 - Vehicle silhouettes are rendered from our own models (`tools/bake_sprites.tscn`). `tools/menu_shots.tscn`
   captures every menu screen. A test checks that each screen fits a 1280x720 display.
+
+## Entry 33 — 2026-12-30: fuller sprite animation
+
+- Soldier sheets: 35 poses in 8 angles (96x112 cells): breathing, aim, two fire frames, reload, flinch, jump,
+  crouch, crouch-walk (4), walk (8), run (6), melee swing (3) and a four-frame fall that slides with the blow.
+  `Sprites.pose` chooses the row.
+- Weapons: four frames each (gun: ready, fire, recover, reload; blade: ready, back, cut, through), with sway,
+  breathing, draw, landing dip and spent cases.
+- Drawn effect strips for explosions, dust, sparks and muzzle flashes (`tools/gen_fx.py`).
+- Vehicle guns recoil and engines puff; Capture the Flag flags wave; supply packs bob. 3D picture now 300 lines.
+- `tools/action_shot.tscn` stages a firefight for review. Vehicles and scenery remain 3D models.

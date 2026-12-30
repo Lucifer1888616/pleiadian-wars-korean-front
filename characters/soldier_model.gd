@@ -39,7 +39,12 @@ var flat := true
 var _flat: Sprite3D
 var _row := 0
 var _dead := false
-var _squat := 0.0
+var airborne := false
+## Seconds left of the flinch after being hit.
+var hurt := 0.0
+var _clock := randf() * 4.0
+var _die_time := 0.0
+var _fall := Vector3.ZERO
 var _raise := 1.0
 
 ## Variants: 0 recruit, 1 veteran, 2 woman, 3 scarred trooper (see Meshes.VARIANTS).
@@ -92,7 +97,7 @@ func _setup_flat(sheet: Texture2D) -> void:
 	_flat = Sprite3D.new()
 	_flat.texture = sheet
 	_flat.hframes = Sprites.COLUMNS
-	_flat.vframes = Sprites.Row.size()
+	_flat.vframes = Sprites.ROWS
 	_flat.pixel_size = Sprites.PIXEL
 	_flat.offset = Vector2(0, Sprites.GROUND - Sprites.CELL.y * 0.5)
 	_flat.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
@@ -106,14 +111,17 @@ func _setup_flat(sheet: Texture2D) -> void:
 	add_child(gun)
 
 ## The column follows where the camera is; the row was set by `animate`.
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	if _dead:
+		_die_time += delta
 	if _flat == null or not is_visible_in_tree():
 		return
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
 		return
 	var seen := global_basis.orthonormalized().inverse() * (cam.global_position - global_position)
-	_flat.frame_coords = Vector2i(Sprites.column(seen), Sprites.Row.DEAD if _dead else _row)
+	_flat.frame_coords = Vector2i(Sprites.column(seen), Sprites.Row.DIE + mini(int(_die_time / Sprites.DIE_STEP), Sprites.DIE_FRAMES - 1) if _dead else _row)
+	_flat.modulate = Color(2.2, 1.5, 1.4) if hurt > 0.08 and not _dead else Color.WHITE
 
 ## Builds and caches the meshes for a look ahead of time.
 static func prepare(key: String, colors: Dictionary, helmet: String, class_id: String, look: String) -> void:
@@ -144,15 +152,11 @@ func animate(delta: float, local_velocity: Vector3, pitch: float, crouching: boo
 	var speed := Vector2(local_velocity.x, local_velocity.z).length()
 	if _flat:
 		recoil = move_toward(recoil, 0.0, delta * 7.0)
-		_phase += delta * (1.5 + speed * 1.9) * (1.0 if speed > 0.3 else 0.0)
-		if recoil > 0.35 or swing >= 0.0:
-			_row = Sprites.Row.FIRE
-		elif speed > 0.3:
-			_row = Sprites.Row.WALK1 + posmod(int(_phase / (PI * 0.5)), 4)
-		else:
-			_row = Sprites.Row.IDLE
-		_squat = move_toward(_squat, 1.0 if crouching else 0.0, delta * 5.0)
-		_flat.scale.y = 1.0 - 0.24 * _squat
+		hurt = maxf(hurt - delta, 0.0)
+		_clock += delta
+		# the stride covers ground at the pace the soldier really moves
+		_phase += delta * (1.5 + speed * 1.55) * (1.0 if speed > 0.3 else 0.0)
+		_row = Sprites.pose(speed, crouching and not airborne, airborne, hurt > 0.0, recoil, swing, melee, reload >= 0.0, aiming, _phase, _clock)
 		return
 	var run := clampf(speed / 7.0, 0.0, 1.4)
 	var stride := clampf(speed / 3.0, 0.0, 1.0)
@@ -299,9 +303,11 @@ func bless() -> void:
 ## Start falling from the current pose with a world-space velocity.
 func start_ragdoll(velocity: Vector3) -> void:
 	if _flat:
-		# a fallen sprite simply lies where it dropped
+		# the fall plays as frames, while the blow carries the figure a little way
 		_dead = true
-		_flat.scale.y = 1.0
+		_die_time = 0.0
+		hurt = 0.0
+		_fall = Vector3(velocity.x, maxf(velocity.y, 0.0), velocity.z) * 0.6
 		return
 	var xf := global_transform
 	var at := func(bone: int, offset := Vector3.ZERO) -> Vector3:
@@ -314,11 +320,23 @@ func start_ragdoll(velocity: Vector3) -> void:
 
 func stop_ragdoll() -> void:
 	ragdoll = null
+	if _dead and _flat:
+		position = Vector3.ZERO
 	_dead = false
+	hurt = 0.0
 	if _blob:
 		_blob.position = Vector3(0, _blob.position.y, 0)
 
 func tick_ragdoll(delta: float, ground: Callable) -> void:
+	if _flat and _dead and is_inside_tree():
+		var step := minf(delta, 0.05)
+		_fall.y -= 16.0 * step
+		var at := global_position + _fall * step
+		var floor_y: float = ground.call(at)
+		if at.y <= floor_y:
+			at.y = floor_y
+			_fall = _fall.move_toward(Vector3.ZERO, step * 14.0) * Vector3(1, 0, 1)
+		global_position = at
 	if ragdoll and ragdoll.step(delta, ground):
 		_pose_from_ragdoll()
 

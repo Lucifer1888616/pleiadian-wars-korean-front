@@ -35,8 +35,16 @@ func _add_flag(team: int, home: Vector3) -> void:
 	add_child(node)
 	var color: Color = CommandPost.COLORS[team] if team >= 0 else Color("#e8c848")
 	Meshes.instance(Meshes.build([["cyl", Vector3(0, 1.3, 0), Vector3(0.05, 2.6, 8), Color("#b8a060"), Vector3.ZERO, "metal"],
-		["box", Vector3(0.55, 2.2, 0), Vector3(1.05, 0.7, 0.05), color, Vector3.ZERO, "cloth"],
 		["ball", Vector3(0, 2.7, 0), Vector3(0.1, 0.1, 0), Color("#f0d060"), Vector3.ZERO, "glow"]]), node)
+	var sheet := QuadMesh.new()
+	sheet.size = Vector2(1.3, 0.8)
+	sheet.subdivide_width = 12
+	sheet.subdivide_depth = 3
+	var cloth := ShaderMaterial.new()
+	cloth.shader = load("res://shaders/flag.gdshader")
+	cloth.set_shader_parameter("cloth", color)
+	sheet.material = cloth
+	Meshes.instance(sheet, node, Vector3(0.68, 2.15, 0))
 	node.position = home
 	flags.append({"team": team, "home": home, "node": node, "carrier": null, "loose": 0.0})
 

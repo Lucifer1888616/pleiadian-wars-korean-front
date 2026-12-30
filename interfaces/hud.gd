@@ -261,29 +261,82 @@ const RED := Color("#d83018")
 const BAR := 92.0
 var _faces := {}
 
-## The weapon, drawn large and flat at the foot of the screen, bobbing with the
-## stride, kicking when fired and dipping to reload.
-func _weapon_view(u: Soldier, w: float, h: float) -> void:
-	var weapon := u.weapon()
-	var firing: bool = u.model.recoil > 0.45
-	# held in the cache: a texture let go before the frame is drawn shows white
-	var art := Sprites.sheet("weapon_%s_%d" % [weapon.id, 1 if firing else 0])
-	if art == null:
-		return
-	var scale := h / 230.0
-	var size := art.get_size() * scale
-	var speed := Vector2(u.velocity.x, u.velocity.z).length()
-	_stride += get_process_delta_time() * (3.0 + speed * 1.6) * (1.0 if speed > 0.5 else 0.0)
-	var bob := Vector2(sin(_stride) * 9.0, absf(cos(_stride)) * 7.0) * scale * 0.5 * clampf(speed / 3.0, 0.0, 1.0)
-	var drop: float = u.model.recoil * 5.0 * scale
-	if weapon.reload > 0.0:
-		drop += sin(clampf(1.0 - weapon.reload / float(weapon.def.reload), 0.0, 1.0) * PI) * 60.0 * scale
-	if weapon.def.type == "melee":
-		bob.x -= clampf(float(weapon.cd) / float(weapon.def.rate), 0.0, 1.0) * 120.0 * scale
-	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	draw_texture_rect(art, Rect2(Vector2((w - size.x) * 0.5, h - BAR - size.y + 6.0 * scale + drop) + bob, size), false)
+## Which drawn frame of a weapon shows: 0 ready; a gun then fires (1), recovers
+## (2) and reloads (3); a blade is drawn back (1), cuts (2) and follows (3).
+static func weapon_frame(melee: bool, recoil: float, reloading: bool, swing: float) -> int:
+	if melee:
+		if swing <= 0.0:
+			return 0
+		var t := 1.0 - swing
+		return 1 if t < 0.2 else (2 if t < 0.5 else (3 if t < 0.82 else 0))
+	if recoil > 0.6:
+		return 1
+	if recoil > 0.15:
+		return 2
+	return 3 if reloading else 0
 
 var _stride := 0.0
+var _held := ""
+var _drawing := 0.0
+var _land := 0.0
+var _fell := 0.0
+var _sway := 0.0
+var _last_yaw := 0.0
+var _last_recoil := 0.0
+var _casings: Array = []
+
+## The weapon, drawn large and flat at the foot of the screen: it sways with the
+## turn of the head, bobs with the stride, kicks, reloads, lands and is drawn.
+func _weapon_view(u: Soldier, w: float, h: float) -> void:
+	var weapon := u.weapon()
+	var delta := get_process_delta_time()
+	var melee: bool = weapon.def.type == "melee"
+	var recoil: float = u.model.recoil
+	var swing: float = float(weapon.cd) / float(weapon.def.rate) if melee else 0.0
+	var frame := weapon_frame(melee, recoil, weapon.reload > 0.0, swing)
+	# held in the cache: a texture let go before the frame is drawn shows white
+	var art := Sprites.sheet("weapon_%s_%d" % [weapon.id, frame])
+	if art == null:
+		return
+	if weapon.id != _held:
+		_held = weapon.id
+		_drawing = 1.0
+	_drawing = move_toward(_drawing, 0.0, delta * 4.5)
+	if u.is_on_floor():
+		if _fell > 4.0:
+			_land = clampf(_fell / 12.0, 0.3, 1.0)
+		_fell = 0.0
+	else:
+		_fell = maxf(-u.velocity.y, _fell)
+	_land = move_toward(_land, 0.0, delta * 3.5)
+	var turned := wrapf(pc.yaw - _last_yaw, -PI, PI)
+	_last_yaw = pc.yaw
+	_sway = lerpf(_sway, clampf(turned / maxf(delta, 0.001) * 22.0, -70.0, 70.0), minf(delta * 9.0, 1.0))
+	var scale := h / 290.0
+	var size := art.get_size() * scale
+	var speed := Vector2(u.velocity.x, u.velocity.z).length()
+	_stride += delta * (3.0 + speed * 1.6) * (1.0 if speed > 0.5 else 0.0)
+	var moving := clampf(speed / 3.0, 0.0, 1.0)
+	var bob := Vector2(sin(_stride) * 9.0, absf(cos(_stride)) * 7.0) * scale * 0.5 * moving
+	bob.y += sin(Time.get_ticks_msec() * 0.0019) * 2.0 * scale * (1.0 - moving)   # breathing
+	var drop: float = recoil * 6.0 * scale + _drawing * size.y * 0.7 + _land * 34.0 * scale
+	if weapon.reload > 0.0:
+		drop += sin(clampf(1.0 - weapon.reload / float(weapon.def.reload), 0.0, 1.0) * PI) * 42.0 * scale
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	var at := Vector2((w - size.x) * 0.5 + _sway * scale * 0.4, h - BAR - size.y + 10.0 * scale + drop) + bob
+	draw_texture_rect(art, Rect2(at, size), false)
+	# spent cases tumble out to the right
+	if weapon.def.type == "ammo" and recoil > 0.9 and _last_recoil <= 0.9:
+		_casings.append({"at": at + size * Vector2(0.6, 0.55), "vel": Vector2(randf_range(150, 290), randf_range(-330, -200)), "age": 0.0})
+	_last_recoil = recoil
+	for c in _casings:
+		c.age += delta
+		c.vel.y += 900.0 * delta
+		c.at += c.vel * delta
+		var long := int(c.age * 18.0) % 2 == 0
+		draw_rect(Rect2(c.at, Vector2(9, 4) if long else Vector2(4, 9)), Color("#e0b040"))
+		draw_rect(Rect2(c.at, Vector2(3, 3)), Color("#fff0a0"))
+	_casings = _casings.filter(func(c): return c.age < 0.55 and c.at.y < h - BAR)
 
 func _panel(r: Rect2) -> void:
 	draw_rect(r, Color("#4c4640"))
@@ -306,7 +359,7 @@ func _face(u: Soldier, r: Rect2) -> void:
 		return
 	var hurt := 1.0 - clampf(u.health / u.max_health, 0.0, 1.0)
 	var side := r.size.y - 12.0
-	draw_texture_rect_region(sheet, Rect2(r.get_center() - Vector2(side, side) * 0.5, Vector2(side, side)), Rect2(27, 12, 26, 26), Color(1.0, 1.0 - hurt * 0.7, 1.0 - hurt * 0.75))
+	draw_texture_rect_region(sheet, Rect2(r.get_center() - Vector2(side, side) * 0.5, Vector2(side, side)), Rect2(37, 22, 23, 23), Color(1.0, 1.0 - hurt * 0.7, 1.0 - hurt * 0.75))
 
 func _retro_vitals(u: Soldier, w: float, h: float) -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST

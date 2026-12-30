@@ -5,6 +5,7 @@ extends Node3D
 var game: Game
 var life := 30.0
 var charges := 3
+var _base := INF
 
 func _ready() -> void:
 	Meshes.instance(Meshes.build([
@@ -22,7 +23,10 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	life -= delta
-	rotation.y += delta
+	rotation.y += delta * 1.6
+	if _base == INF:
+		_base = position.y
+	position.y = _base + 0.12 + sin(life * 4.0) * 0.1
 	for u in game.units:
 		if u.alive and u.vehicle == null and u.global_position.distance_squared_to(global_position) < 2.2:
 			if _give(u):
