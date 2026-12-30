@@ -51,6 +51,9 @@ func dress(node: SceneSprite, at: Vector3) -> void:
 	_picture = node
 	_visual.add_child(node)
 	node.global_position = at
+	var shade := Effects.blob(6.5 if node.kind == "truck" else 2.4)
+	_visual.add_child(shade)
+	shade.global_position = at + Vector3(0, 0.05, 0)
 
 ## Distance from a point to the nearest part of the structure's box.
 func distance_to(p: Vector3) -> float:

@@ -165,7 +165,7 @@ func _process(delta: float) -> void:
 	else:
 		_show(_sheet, Sprites.ROWS)
 	_flat.frame_coords = Vector2i(Sprites.column(seen), row)
-	_flat.modulate = Color(2.2, 1.5, 1.4) if hurt > 0.08 and not _dead else Color.WHITE
+	_flat.modulate = Color(2.2, 1.5, 1.4) if hurt > 0.08 and not _dead else Lighting.at(global_position)
 
 ## Which frame of the fall shows. A blast throws the body spinning until it
 ## lands; other falls run on the clock.

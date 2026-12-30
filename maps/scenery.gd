@@ -41,8 +41,32 @@ func add(kind: String, at: Vector3) -> bool:
 func count(kind: String) -> int:
 	return _spots.get(kind, []).size()
 
+## A soft shadow under each, so that nothing seems to float.
+func _shadows() -> void:
+	var all: Array = []
+	for kind in _spots:
+		var width: float = {"pine": 3.6, "tree": 3.8, "bush": 1.6, "rock": 3.6}[kind]
+		for at in _spots[kind]:
+			all.append([at, width])
+	if all.is_empty():
+		return
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = Effects.blob(1.0).mesh
+	mm.instance_count = all.size()
+	for i in all.size():
+		var at: Vector3 = all[i][0]
+		var w: float = all[i][1]
+		mm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3(w, 1.0, w)), at + Vector3(0, 0.05, 0)))
+	var node := MultiMeshInstance3D.new()
+	node.multimesh = mm
+	node.custom_aabb = AABB(Vector3(-200, -20, -200), Vector3(400, 80, 400))
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
+
 ## Called once every object of the map has been offered.
 func plant() -> void:
+	_shadows()
 	for i in BLASTS:
 		_blasts.append(Vector4(0, 0, 0, 100.0))
 	for kind in _spots:
@@ -101,6 +125,16 @@ func _process(delta: float) -> void:
 	var game := get_parent().get_parent() as Game
 	if game and game.player and game.player.alive:
 		pusher = game.player.global_position
+	var lamps: Array[Vector4] = []
+	var colours: Array[Color] = []
+	for i in BLASTS:
+		var n := Lighting.flashes.size() - 1 - i
+		var f: Dictionary = Lighting.flashes[n] if n >= 0 else {}
+		lamps.append(Vector4(f.pos.x, f.pos.y, f.pos.z, f.reach) if f else Vector4(0, -1000, 0, 1))
+		colours.append(f.color * Lighting.strength(f) if f else Color.BLACK)
 	for m in _materials:
+		m.set_shader_parameter("tint", Lighting.tint)
+		m.set_shader_parameter("lamps", lamps)
+		m.set_shader_parameter("lamp_colours", colours)
 		m.set_shader_parameter("pusher", pusher)
 		m.set_shader_parameter("blasts", _blasts)

@@ -77,6 +77,7 @@ func _draw() -> void:
 		_wounds(w, h)
 	if Input.is_action_pressed("scores") or (game.over and game.director == null):
 		_scoreboard(w, h)
+	_verdict(w, h)
 
 func _mission(w: float, h: float) -> void:
 	var d := game.director
@@ -347,7 +348,10 @@ func _weapon_view(u: Soldier, w: float, h: float) -> void:
 	at += Vector2(34.0 * _sprinting + 90.0 * aside, 4.0 * _sprinting + 50.0 * aside + absf(sin(_stride)) * 14.0 * _sprinting) * scale
 	var pivot := at + size * Vector2(0.55, 0.9)
 	draw_set_transform(pivot, 0.42 * _sprinting + 0.2 * aside)
-	draw_texture_rect(art, Rect2(at - pivot, size), false)
+	# gloom dims the weapon less than the figures: it is close to the eye
+	var shade := Lighting.at(u.global_position)
+	shade = Color(maxf(shade.r, 0.86), maxf(shade.g, 0.86), maxf(shade.b, 0.9))
+	draw_texture_rect(art, Rect2(at - pivot, size), false, shade)
 	draw_set_transform(Vector2.ZERO)
 	var hand := ""
 	if _throwing >= 0.0:
@@ -390,16 +394,128 @@ func _figure_box(r: Rect2, value: String, label: String, colour := RED) -> void:
 	_text(Vector2(r.get_center().x, r.position.y + 52), value, 44, colour, true)
 	_text(Vector2(r.get_center().x, r.end.y - 12), label, 13, PAPER, true)
 
-## The soldier's own face, taken from the sprite sheet; it reddens when hurt.
+var _glance := 0
+var _glance_for := 0.0
+var _health_was := 0.0
+var _ouch := 0.0
+
+## Which of the five portraits to show: struck and hurt come first, then a
+## look toward whoever fired, and otherwise a restless glance about.
+func face_frame(u: Soldier, delta: float) -> int:
+	if u.health < _health_was - 1.0:
+		_ouch = 0.55 if _health_was - u.health > u.max_health * 0.15 else 0.3
+		if not game.hurts.is_empty():
+			var from: Vector3 = game.hurts[-1].from
+			var local := Basis(Vector3.UP, pc.yaw).inverse() * (from - u.global_position)
+			_glance = 1 if local.x < -2.0 else (2 if local.x > 2.0 else 0)
+			_glance_for = 1.0
+	_health_was = u.health
+	_ouch = maxf(_ouch - delta, 0.0)
+	_glance_for -= delta
+	if _glance_for <= 0.0:
+		_glance = [0, 0, 1, 2].pick_random()
+		_glance_for = randf_range(0.7, 2.2)
+	if _ouch > 0.0:
+		return 3
+	if u.health < u.max_health * 0.15:
+		return 4
+	return _glance
+
+## The soldier's own face in the status bar; it watches, winces and reddens.
 func _face(u: Soldier, r: Rect2) -> void:
 	_panel(r)
 	var name: String = Sprites.sheet_name(u.class_data.name if u.is_hero else u.faction_id, "hero" if u.is_hero else str(u.class_data.id))
-	var sheet := Sprites.sheet(name)
+	var sheet := Sprites.sheet(name + "_face")
 	if sheet == null:
 		return
 	var hurt := 1.0 - clampf(u.health / u.max_health, 0.0, 1.0)
-	var side := r.size.y - 12.0
-	draw_texture_rect_region(sheet, Rect2(r.get_center() - Vector2(side, side) * 0.5, Vector2(side, side)), Rect2(37, 22, 23, 23), Color(1.0, 1.0 - hurt * 0.7, 1.0 - hurt * 0.75))
+	var side := r.size.y - 8.0
+	var frame := face_frame(u, get_process_delta_time())
+	var jolt := Vector2(randf_range(-3, 3), randf_range(-2, 2)) if _ouch > 0.15 else Vector2.ZERO
+	draw_texture_rect_region(sheet, Rect2(r.get_center() - Vector2(side, side) * 0.5 + jolt, Vector2(side, side)), Rect2(frame * 64, 0, 64, 64), Color(1.0, 1.0 - hurt * 0.55, 1.0 - hurt * 0.6))
+
+var _flare := 0.0
+
+## Marks at the crosshair when a shot tells, a flare when a shell bursts close,
+## the heartbeat of a bad wound and the marksman's glass.
+func _combat_marks(u: Soldier, w: float, h: float) -> void:
+	var delta := get_process_delta_time()
+	var mid := Vector2(w, h) * 0.5
+	for f in Lighting.flashes:
+		if f.reach > 8.0:
+			var near: float = 1.0 - u.global_position.distance_to(f.pos) / float(f.reach)
+			_flare = maxf(_flare, near * Lighting.strength(f) * 0.55)
+	if _flare > 0.01:
+		draw_rect(Rect2(0, 0, w, h - BAR), Color(1.0, 0.75, 0.4, _flare))
+	_flare = move_toward(_flare, 0.0, delta * 2.5)
+	var share := u.health / u.max_health
+	if share < 0.3:
+		var beat := pow(maxf(sin(Time.get_ticks_msec() * 0.0075), 0.0), 3.0)
+		var red := Color(0.6, 0.0, 0.0, 0.1 + beat * 0.22 * (1.0 - share))
+		for band in 3:
+			var edge := 22.0 * (band + 1)
+			draw_rect(Rect2(0, 0, w, edge), red)
+			draw_rect(Rect2(0, h - BAR - edge, w, edge), red)
+			draw_rect(Rect2(0, 0, edge, h - BAR), red)
+			draw_rect(Rect2(w - edge, 0, edge, h - BAR), red)
+	if game.hit_mark > 0.0:
+		var out := 10.0 + (1.0 - game.hit_mark) * 6.0
+		var long := 9.0 if game.kill_mark <= 0.0 else 15.0
+		var tone := Color(1, 1, 1, game.hit_mark) if game.kill_mark <= 0.0 else Color(1.0, 0.22, 0.12, minf(game.kill_mark * 2.0, 1.0))
+		for d in [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]:
+			draw_line(mid + d * out, mid + d * (out + long), tone, 3.0)
+	if game.kill_mark > 0.0:
+		var pop := 1.0 + maxf(game.kill_mark - 0.8, 0.0) * 3.0
+		_text(mid + Vector2(0, -52 - (1.0 - game.kill_mark) * 16.0), "ELIMINATED  %s" % game.last_kill, int(17 * pop), Color(1.0, 0.85, 0.4, minf(game.kill_mark * 3.0, 1.0)), true)
+	game.hit_mark = move_toward(game.hit_mark, 0.0, delta * 4.0)
+	game.kill_mark = move_toward(game.kill_mark, 0.0, delta * 0.65)
+
+## Looking down a marksman's sight: all dark but the glass.
+func scoped(u: Soldier) -> bool:
+	return pc.zoomed and pc.enabled and not game.over and u.vehicle == null and float(u.weapon().def.get("zoom", 45.0)) < 35.0
+
+func _scope(w: float, h: float) -> void:
+	var mid := Vector2(w, h) * 0.5
+	var r := (h - BAR) * 0.44
+	draw_arc(mid, r + w * 0.5, 0.0, TAU, 96, Color(0.02, 0.02, 0.015), w, false)
+	draw_arc(mid, r, 0.0, TAU, 96, Color(0.1, 0.09, 0.07), 10.0)
+	draw_arc(mid, r - 8.0, 0.0, TAU, 96, Color(0.6, 0.9, 0.7, 0.18), 6.0)
+	for d in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
+		draw_line(mid + d * 14.0, mid + d * r, Color(0, 0, 0, 0.85), 1.5)
+		for k in range(1, 5):
+			var at: Vector2 = mid + d * (14.0 + k * 34.0)
+			var across := Vector2(-d.y, d.x) * 5.0
+			draw_line(at - across, at + across, Color(0, 0, 0, 0.85), 1.5)
+	draw_circle(mid, 2.0, Color(1.0, 0.2, 0.1))
+
+var _ended := 0.0
+
+## The verdict slides in across the screen with the seven stars over it.
+func _verdict(w: float, h: float) -> void:
+	if not game.over or game.player == null:
+		_ended = 0.0
+		return
+	_ended += get_process_delta_time()
+	var won := game.winner == game.player.team
+	var t := clampf(_ended / 0.6, 0.0, 1.0)
+	var glide := 1.0 - pow(1.0 - t, 3.0)
+	var y := h * 0.2
+	var x := lerpf(-w, 0.0, glide)
+	draw_rect(Rect2(x, y - 46, w, 92), Color("#8c140a") if won else Color("#1c1820"))
+	for edge in [-46.0, 42.0]:
+		draw_rect(Rect2(x, y + edge, w, 4), Color("#f0c040") if won else Color("#6c6878"))
+	var word := "VICTORY" if won else "DEFEAT"
+	_text(Vector2(w * 0.5 + x + 3, y + 23), word, 68, Color(0, 0, 0, 0.6), true)
+	_text(Vector2(w * 0.5 + x, y + 20), word, 68, Color("#f8e0a0") if won else Color("#b8b0c0"), true)
+	for i in 7:
+		var appear := clampf((_ended - 0.5 - i * 0.09) * 5.0, 0.0, 1.0)
+		if appear > 0.0:
+			var at := Vector2(w * 0.5 + (i - 3) * 52.0, y - 66.0 - sin(i * PI / 6.0) * 26.0)
+			var r := 13.0 * (2.0 - appear) * (1.0 + 0.12 * sin(_ended * 4.0 + i))
+			var pts := PackedVector2Array()
+			for k in 10:
+				pts.append(at + Vector2.from_angle(-PI * 0.5 + k * PI / 5.0 + (1.0 - appear) * 3.0) * (r if k % 2 == 0 else r * 0.42))
+			draw_colored_polygon(pts, Color("#fff0b0", appear) if won else Color("#8c88a0", appear))
 
 static func weapon_busy(u: Soldier) -> bool:
 	return u.vehicle == null and u.weapon().reload > 0.0
@@ -430,8 +546,11 @@ func _wounds(w: float, h: float) -> void:
 
 func _retro_vitals(u: Soldier, w: float, h: float) -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	if u.vehicle == null and pc.first_person:
+	if scoped(u):
+		_scope(w, h)
+	elif u.vehicle == null and pc.first_person:
 		_weapon_view(u, w, h)
+	_combat_marks(u, w, h)
 	var mid := Vector2(w, h) * 0.5
 	# the sight opens as fire is sustained
 	var gap: float = 9.0 + u.weapon().bloom * 14.0

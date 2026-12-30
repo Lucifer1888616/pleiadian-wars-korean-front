@@ -7,6 +7,7 @@ var game: Game
 var live: Array = []
 var _mm := MultiMesh.new()
 var _lobbed: Array[Sprite3D] = []
+var _halos := MultiMesh.new()
 var _query := PhysicsRayQueryParameters3D.new()
 
 func _ready() -> void:
@@ -28,6 +29,29 @@ func _ready() -> void:
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mmi.custom_aabb = AABB(Vector3(-200, -20, -200), Vector3(400, 150, 400))
 	add_child(mmi)
+	if DB.retro():
+		var quad := QuadMesh.new()
+		quad.size = Vector2(0.55, 0.55)
+		var glow := StandardMaterial3D.new()
+		glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		glow.vertex_color_use_as_albedo = true
+		glow.albedo_texture = Sprites.sheet("fx_halo")
+		glow.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		glow.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		glow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		glow.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		glow.billboard_keep_scale = true
+		quad.material = glow
+		_halos.transform_format = MultiMesh.TRANSFORM_3D
+		_halos.use_colors = true
+		_halos.mesh = quad
+		_halos.instance_count = MAX
+		_halos.visible_instance_count = 0
+		var rings := MultiMeshInstance3D.new()
+		rings.multimesh = _halos
+		rings.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		rings.custom_aabb = mmi.custom_aabb
+		add_child(rings)
 
 func fire(owner: Soldier, from: Vector3, dir: Vector3, d: Dictionary, boost := 1.0) -> void:
 	if live.size() >= MAX:
@@ -138,3 +162,10 @@ func _physics_process(delta: float) -> void:
 			b = b.scaled(Vector3.ONE * 0.001 if DB.retro() else Vector3(2.5, 2.5, 0.2))
 		_mm.set_instance_transform(n, Transform3D(b, p.pos))
 		_mm.set_instance_color(n, p.color)
+		if _halos.instance_count > 0:
+			# none round a grenade, nor right in the shooter's eye
+			var ring := Basis().scaled(Vector3.ONE * (0.0 if p.grenade else 1.0))
+			_halos.set_instance_transform(n, Transform3D(ring, p.pos))
+			_halos.set_instance_color(n, Color(p.color, 0.55))
+	if _halos.instance_count > 0:
+		_halos.visible_instance_count = live.size()

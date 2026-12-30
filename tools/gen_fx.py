@@ -182,6 +182,14 @@ strip("chips", 32, 5, chips)
 strip("leaves", 32, 6, leaves)
 strip("splash", 40, 7, splash)
 strip("mark", 10, 1, mark)
+def halo(d, s, t, rng):
+    """The soft ring of light round a bolt."""
+    mid = s / 2
+    blob(d, mid, mid, s * 0.48, (110, 110, 110, 255))
+    blob(d, mid, mid, s * 0.3, (185, 185, 185, 255))
+    blob(d, mid, mid, s * 0.16, (255, 255, 255, 255))
+
+strip("halo", 12, 1, halo)
 strip("bird", 24, 4, bird)
 strip("fire", 32, 6, fire)
 strip("grenade", 16, 4, grenade)

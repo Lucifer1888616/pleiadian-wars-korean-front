@@ -167,7 +167,7 @@ func _process(delta: float) -> void:
 	place_sprite(_flat, middle, float(spec.reach), cam, roll)
 	_flat.frame_coords = Vector2i(Sprites.vehicle_column(rel), band * frames + f)
 	# scorched when badly hit, and a flash where a shot has just landed
-	var shade := Color(2.0, 1.5, 1.3) if _struck > 0.0 else (Color(0.68, 0.6, 0.55) if health < float(def.health) * 0.45 else Color.WHITE)
+	var shade := Color(2.0, 1.5, 1.3) if _struck > 0.0 else (Color(0.68, 0.6, 0.55) if health < float(def.health) * 0.45 else Color.WHITE) * (Color.WHITE if _struck > 0.0 else Lighting.at(global_position))
 	_flat.modulate = shade
 	_struck = maxf(_struck - delta, 0.0)
 	if _flat_top:

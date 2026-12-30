@@ -13,6 +13,9 @@ var _map: Control
 var _status: Label
 var _deploy: Button
 var _timer := 0.0
+var _parade: Control
+var _sheet: Texture2D
+var _march := 0.0
 
 func _ready() -> void:
 	theme = Ui.theme()
@@ -24,6 +27,12 @@ func _ready() -> void:
 	add_child(row)
 	_classes = VBoxContainer.new()
 	row.add_child(_classes)
+	if DB.retro():
+		_parade = Control.new()
+		_parade.custom_minimum_size = Vector2(220, 340)
+		_parade.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		_parade.draw.connect(_draw_parade)
+		row.add_child(_parade)
 	var right := VBoxContainer.new()
 	row.add_child(right)
 	Ui.label("Select a command post", right, 18, Color("#d8b05a"))
@@ -73,6 +82,8 @@ func refresh() -> void:
 		if hero == id:
 			selected = b
 	var chosen: Dictionary = forced if forced != null else (DB.heroes[hero] if hero != "" else f.classes[class_index])
+	var key: String = chosen.name if hero != "" else u.faction_id
+	_sheet = Sprites.sheet(Sprites.sheet_name(key, "hero" if hero != "" else str(chosen.id)))
 	var names: Array = chosen.weapons.map(func(w): return DB.weapons[w].name)
 	Ui.label("%s\nHealth %d   Grenades %d" % [", ".join(names), chosen.health, chosen.grenades], _classes, 13)
 	if selected and visible:
@@ -80,6 +91,26 @@ func refresh() -> void:
 	var mine := game.owned_posts(u.team)
 	if post_index < 0 or game.posts[post_index].owner_team != u.team:
 		post_index = mine[0].index if mine.size() else -1
+
+## The chosen fighter turning on a plinth: marching, then taking aim.
+func _draw_parade() -> void:
+	var box := _parade.size
+	_parade.draw_rect(Rect2(Vector2.ZERO, box), Color("#2c1410"))
+	for i in 14:
+		var a := _march * 0.2 + i * TAU / 14.0
+		var c := box * Vector2(0.5, 0.55)
+		_parade.draw_colored_polygon(PackedVector2Array([c, c + Vector2.from_angle(a) * 400, c + Vector2.from_angle(a + 0.22) * 400]), Color(1.0, 0.45, 0.2, 0.09))
+	_parade.draw_rect(Rect2(20, box.y - 34, box.x - 40, 14), Color("#8c7440"))
+	_parade.draw_rect(Rect2(20, box.y - 34, box.x - 40, 3), Color("#f0d080"))
+	if _sheet == null:
+		return
+	var turn := int(_march / 1.6) % Sprites.COLUMNS
+	var walking := fposmod(_march, 6.4) < 4.0
+	var row: int = Sprites.Row.WALK + int(_march * 9.0) % Sprites.WALK_FRAMES if walking else (Sprites.Row.FIRE if fposmod(_march, 0.5) < 0.08 else Sprites.Row.AIM)
+	var cell := Vector2(Sprites.CELL)
+	var scale := 2.6
+	var at := Vector2((box.x - cell.x * scale) * 0.5, box.y - 30 - Sprites.GROUND * scale)
+	_parade.draw_texture_rect_region(_sheet, Rect2(at, cell * scale), Rect2(Vector2(turn * cell.x, row * cell.y), cell))
 
 ## Controller-friendly alternative to clicking the map.
 func _cycle_post() -> void:
@@ -124,6 +155,9 @@ func _process(delta: float) -> void:
 	if not visible or game.player == null:
 		return
 	_map.queue_redraw()
+	if _parade:
+		_march += delta
+		_parade.queue_redraw()
 	_timer -= delta
 	if _timer <= 0.0:
 		_timer = 1.0

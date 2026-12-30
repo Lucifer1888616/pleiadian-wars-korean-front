@@ -552,3 +552,10 @@ Collision and handling are unchanged. `tools/vehicles.tscn` renders them.
   ripples and is trodden aside. Leaves drift, motes rise underground, lamps and crystals pulse.
 - Hits differ by surface: troops, metal, wood, stone (with bullet pocks), leaves and water. A shaft of light marks a
   captured post.
+
+## Entry 38 — 2026-12-30: lighting and screen polish
+
+- Shots and blasts light the ground and the sprites; dim maps dim the figures. Bolts wear halos; clouds drift.
+- Contact shadows under trees, rocks and props.
+- Animated status-bar portrait (glances, winces, hangs), hit and kill marks, low-health pulse, blast flare,
+  marksman's scope, turning soldier on the deployment screen, sliding victory and defeat banner.

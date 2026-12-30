@@ -15,9 +15,29 @@ static var _blob: StandardMaterial3D
 const STRIPS := {"boom": [9, 16.0], "puff": [6, 14.0], "spark": [5, 22.0], "muzzle": [3, 30.0], "warp": [7, 14.0],
 	"hit": [4, 20.0], "chips": [5, 15.0], "leaves": [6, 8.0], "splash": [7, 14.0]}
 var _marks: Array[MeshInstance3D] = []
+var _lamps: Array[OmniLight3D] = []
 var _next_mark := 0
 var _anims: Array = []
 var _next_anim := 0
+
+## A shot or a blast throws light on the ground and on the figures near it.
+func light(pos: Vector3, color: Color, reach: float, life: float) -> void:
+	if DB.retro():
+		Lighting.flash(pos, color, reach, life)
+
+## The real lights follow the strongest flashes.
+func _light_the_ground(delta: float) -> void:
+	Lighting.tick(delta)
+	for i in _lamps.size():
+		var lamp := _lamps[i]
+		var n := Lighting.flashes.size() - 1 - i
+		lamp.visible = n >= 0
+		if n >= 0:
+			var f: Dictionary = Lighting.flashes[n]
+			lamp.global_position = f.pos
+			lamp.light_color = f.color
+			lamp.omni_range = f.reach
+			lamp.light_energy = Lighting.strength(f) * 3.0
 
 ## What a shot kicks up depends on what it strikes.
 func impact(surface: String, pos: Vector3, normal: Vector3, color: Color) -> void:
@@ -150,6 +170,7 @@ func collapse(pos: Vector3, reach: float, color: Color, floor_y: float) -> void:
 
 func flash(pos: Vector3, color: Color) -> void:
 	if DB.retro():
+		light(pos, color.lightened(0.35), 6.0, 0.09)
 		# the holder's own flash is already drawn on the weapon in their hands
 		var cam := get_viewport().get_camera_3d()
 		if cam == null or cam.global_position.distance_squared_to(pos) > 4.0:
@@ -159,6 +180,7 @@ func flash(pos: Vector3, color: Color) -> void:
 
 func explosion(pos: Vector3, size: float) -> void:
 	if DB.retro():
+		light(pos + Vector3(0, 0.6, 0), Color(1.0, 0.62, 0.25), 7.0 + size * 4.0, 0.55)
 		anim("boom", pos + Vector3(0, size * 0.35, 0), size * 2.6, Color.WHITE, 0.6)
 		for i in 2:
 			anim("boom", pos + Vector3(randf_range(-0.6, 0.6), randf_range(0.0, 0.8), randf_range(-0.6, 0.6)) * size, size * randf_range(1.0, 1.7))
@@ -199,6 +221,8 @@ func smoke(pos: Vector3) -> void:
 		_sprite("fx_fire", true, pos - Vector3(0, 0.6, 0), Color(1, 1, 1, 0.8), 0.6, 1.2, 0.4, 0.8)
 
 func _process(delta: float) -> void:
+	if DB.retro():
+		_light_the_ground(delta)
 	for d in _debris:
 		var node: MeshInstance3D = d.node
 		if not node.visible:
@@ -238,6 +262,12 @@ func _ready() -> void:
 	if DisplayServer.get_name() == "headless":
 		return
 	if DB.retro():
+		for i in 5:
+			var lamp := OmniLight3D.new()
+			lamp.visible = false
+			lamp.shadow_enabled = false
+			add_child(lamp)
+			_lamps.append(lamp)
 		var quad_mark := QuadMesh.new()
 		quad_mark.size = Vector2(0.22, 0.22)
 		var pock := StandardMaterial3D.new()

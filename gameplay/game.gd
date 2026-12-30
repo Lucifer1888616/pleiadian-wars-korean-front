@@ -316,6 +316,17 @@ func on_death(u: Soldier, attacker: Soldier) -> void:
 			u.score = 0
 	_respawns[u] = float(config.respawn)
 
+## The mark at the crosshair when the player's shot tells: 1 and falling.
+var hit_mark := 0.0
+var kill_mark := 0.0
+var last_kill := ""
+
+func player_dealt(victim: Soldier, killed: bool) -> void:
+	hit_mark = 1.0
+	if killed:
+		kill_mark = 1.0
+		last_kill = victim.display_name if not victim.is_hero else str(victim.class_data.name)
+
 ## Where the player's last wounds came from, for the screen to show.
 var hurts: Array = []
 

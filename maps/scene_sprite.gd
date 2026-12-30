@@ -39,7 +39,7 @@ func column(seen: Vector3) -> int:
 func _process(delta: float) -> void:
 	_turned = fposmod(_turned + spin * delta, float(hframes))
 	_struck = maxf(_struck - delta, 0.0)
-	modulate = Color(1.9, 1.5, 1.3) if _struck > 0.0 else Color.WHITE
+	modulate = Color(1.9, 1.5, 1.3) if _struck > 0.0 else Lighting.at(global_position)
 	offset.x = sin(_struck * 180.0) * 2.0 if _struck > 0.0 else 0.0
 	var cam := get_viewport().get_camera_3d()
 	if cam:

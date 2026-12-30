@@ -459,6 +459,8 @@ func take_damage(amount: float, attacker: Soldier) -> void:
 		brain.on_hurt(attacker)
 	if attacker and attacker.is_player and attacker != self:
 		Sfx.play_ui("hit")
+		if attacker == game.player and team != attacker.team:
+			game.player_dealt(self, health <= 0.0)
 	if model and amount > 4.0:
 		model.hurt = 0.14
 	if health <= 0.0:

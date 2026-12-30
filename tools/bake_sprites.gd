@@ -28,6 +28,7 @@ func _ready() -> void:
 		await _soldier(job, _poses(), "")
 		await _soldier(job, _falls(), "_die")
 		await _soldier(job, _actions(), "_act")
+		await _portrait(job)
 	for id in DB.weapons:
 		await _weapon(str(id))
 	await _hand()
@@ -221,6 +222,39 @@ func _soldier(job: Array, poses: Array, suffix: String) -> void:
 			if p.has("flash") and not melee and str(job[7]) != "repair":
 				_flash(m, m.gun.transform * Vector3(0, 0.02, m.gun.mesh.get_aabb().position.z - 0.05), p.flash, Color("#ffe880"))
 	await _shoot(view, str(job[0]) + suffix)
+
+## The fighter's face for the status bar: ahead, to the left, to the right,
+## struck, and hanging.
+func _portrait(job: Array) -> void:
+	var poses := [[0.0, 0.0, 0.0], [0.0, 0.75, 0.0], [0.0, -0.75, 0.0], [0.42, 0.15, 0.22], [-0.55, 0.1, -0.1]]
+	var strip := Image.create_empty(64 * poses.size(), 64, false, Image.FORMAT_RGBA8)
+	for i in poses.size():
+		# the goddess's picture takes in her whole Atef crown
+		var crowned := str(job[0]) == "hero_minhapi"
+		var view := _stage(Vector2i(64, 64), 0.86 if crowned else 0.46)
+		var m := SoldierModel.new()
+		view.add_child(m)
+		m.setup(job[1], job[2], job[3], job[4], job[5], job[6])
+		for n in m.find_children("*", "MeshInstance3D", true, false):
+			var mi := n as MeshInstance3D
+			if mi == m._blob or mi.visibility_range_begin > 0.0:
+				mi.visible = false
+			else:
+				mi.visibility_range_end = 0.0
+		m.gun.visible = false
+		m.animate(0.0, Vector3.ZERO, 0.0, false, -1.0, false)
+		m._set_rot(SoldierModel.B.HEAD, Quaternion.from_euler(Vector3(poses[i][0], poses[i][1], poses[i][2])))
+		m.rotation.y = -PI
+		m.position.y = -(1.84 if crowned else 1.64) * m.scale.y
+		view.render_target_update_mode = SubViewport.UPDATE_ONCE
+		for k in 2:
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		var picture := view.get_texture().get_image()
+		picture.convert(Image.FORMAT_RGBA8)
+		strip.blit_rect(picture, Rect2i(0, 0, 64, 64), Vector2i(64 * i, 0))
+		view.queue_free()
+	strip.save_png("%s/%s_face.png" % [out, job[0]])
 
 ## The weapon as its holder sees it, with both hands. Frames for a gun: ready,
 ## firing, recovering, reloading. For a blade: ready, drawn back, cutting, through.

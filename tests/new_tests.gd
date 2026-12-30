@@ -11,6 +11,7 @@ func _ready() -> void:
 	await test_ambient()
 	await test_scenery()
 	await test_impacts()
+	await test_polish()
 	await test_first_person()
 	await test_retro()
 	await test_modes()

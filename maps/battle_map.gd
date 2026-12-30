@@ -16,6 +16,7 @@ var _chunks := {}
 var _surface := "default"
 var theme: Dictionary = {}
 var _train: Node3D
+var _air: Environment
 var _snow: CPUParticles3D
 ## Impassable rectangles of water. Units cannot wade them; shots fly over.
 var water: Array = []
@@ -35,6 +36,7 @@ func build(d: Dictionary) -> void:
 	_body.collision_layer = 1
 	add_child(_body)
 	_environment()
+	Lighting.set_scene(theme)
 	if DB.retro():
 		scenery = Scenery.new()
 		scenery.snow = theme.get("snow", false)
@@ -1257,6 +1259,7 @@ func _environment() -> void:
 	sky.sky_material = mat
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
+	_air = env
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = _tone("ambient", "#8c8c94")
 	env.ambient_light_energy = 0.7
@@ -1783,6 +1786,8 @@ func _process(delta: float) -> void:
 		s.rotation.y += delta * 0.8
 	for r in _rings:
 		r.rotation.y += delta * 0.5
+	if _air:
+		_air.sky_rotation.y = wrapf(_air.sky_rotation.y + delta * 0.006, -PI, PI)
 	if _train:
 		_train.position.x = wrapf(_train.position.x + delta * 16.0, -size * 0.5, size * 0.5 - 28.0)
 	if _snow:

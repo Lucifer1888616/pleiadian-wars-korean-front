@@ -424,6 +424,69 @@ func test_scenery() -> void:
 	check(game.map.scenery._blasts.any(func(b): return b.w < 0.2), "a blast reaches the branches")
 	DB.settings.style = "ps2"
 
+## Flashes light the sprites, hits are marked, the face reacts and the
+## deployment screen shows who is going.
+func test_polish() -> void:
+	Lighting.set_scene({"cavern": true})
+	var dim := Lighting.tint
+	check(dim.r < 0.8, "underground the figures stand in gloom")
+	Lighting.flash(Vector3.ZERO, Color(1.0, 0.6, 0.2), 8.0, 0.5)
+	check(Lighting.at(Vector3(1, 0, 0)).r > dim.r + 0.5 and Lighting.at(Vector3(30, 0, 0)) == dim, "a flash lights what is near it")
+	Lighting.tick(0.6)
+	check(Lighting.flashes.is_empty() and Lighting.at(Vector3.ZERO) == dim, "and dies away")
+	for id in DB.heroes:
+		var face := Sprites.sheet(Sprites.sheet_name(DB.heroes[id].name, "hero") + "_face")
+		check(face != null and face.get_size() == Vector2(320, 64), "portrait for hero " + str(id))
+	for fid in DB.factions:
+		for c in DB.factions[fid].classes:
+			check(Sprites.sheet(Sprites.sheet_name(fid, c.id) + "_face") != null, "portrait for %s %s" % [fid, c.id])
+	DB.settings.style = "retro"
+	var app: Node = load("res://interfaces/main.tscn").instantiate()
+	add_child(app)
+	await frames(3)
+	app.menu.queue_free()
+	app.menu = null
+	if game:
+		game.free()   # or two battlefields would stand in the same place
+	app.start_battle({"map": "kaesong", "bots": 4})
+	game = app.game
+	await frames(5)
+	app.spawn.visible = true
+	app.spawn.refresh()
+	await frames(5)
+	check(app.spawn._parade != null and app.spawn._sheet != null, "the deployment screen parades the chosen fighter")
+	for u in game.units:
+		if u != game.player:
+			u.brain = null
+	app._on_deploy(game.posts[0], DB.factions.kpa.classes[3], false)
+	var me := game.player
+	var foe: Soldier = game.units.filter(func(x): return x.team != me.team)[0]
+	game.deploy(foe, game.posts[game.posts.size() - 1], DB.factions.rok.classes[0])
+	await frames(3)
+	foe.take_damage(5.0, me)
+	check(game.hit_mark > 0.9 and game.kill_mark == 0.0, "a hit is marked")
+	foe.take_damage(1e9, me)
+	check(game.kill_mark > 0.9 and game.last_kill == foe.display_name, "a kill is named")
+	app.hud.face_frame(me, 0.016)
+	me.health = me.max_health * 0.5
+	check(app.hud.face_frame(me, 0.016) == 3, "the face winces when struck")
+	for i in 80:
+		app.hud.face_frame(me, 0.05)
+	me.health = me.max_health * 0.05
+	app.hud.face_frame(me, 1.0)
+	app.hud._ouch = 0.0
+	check(app.hud.face_frame(me, 0.016) == 4, "and hangs when nearly gone")
+	app.pc.zoomed = true
+	check(app.hud.scoped(me), "a marksman looks through a scope")
+	me.health = me.max_health
+	game.finish(0)
+	await frames(40)
+	check(app.hud._ended > 0.3, "the verdict slides in")
+	game = null
+	app.queue_free()
+	await frames(2)
+	DB.settings.style = "ps2"
+
 ## Shots throw up what they strike.
 func test_impacts() -> void:
 	for name in ["hit", "chips", "leaves", "splash"]:
@@ -559,6 +622,7 @@ func _ready() -> void:
 		await test_ambient()
 		await test_scenery()
 		await test_impacts()
+		await test_polish()
 		await test_first_person()
 		await test_modes()
 		await test_run()
