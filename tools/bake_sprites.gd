@@ -27,8 +27,10 @@ func _ready() -> void:
 	for job in jobs:
 		await _soldier(job, _poses(), "")
 		await _soldier(job, _falls(), "_die")
+		await _soldier(job, _actions(), "_act")
 	for id in DB.weapons:
 		await _weapon(str(id))
+	await _hand()
 	await _vehicle("tank", "menu_tank", Vector2i(360, 160), 4.6, 90.0)
 	await _vehicle("saucer", "menu_saucer", Vector2i(360, 150), 4.0, 25.0)
 	await _vehicle("walker", "menu_walker", Vector2i(240, 260), 6.6, 90.0)
@@ -122,6 +124,36 @@ func _falls() -> Array:
 				"spin": kind == Sprites.Death.BLAST and i < 3})
 	return rows
 
+## Rows of the action sheet: throw, cast, roll, idle business, cheer. Arms are
+## given as [upper arm, forearm] directions, the figure facing -Z.
+func _actions() -> Array:
+	var rows: Array = []
+	rows.append({"left": [Vector3(-0.55, 0.1, 0.8), Vector3(-0.2, 0.95, 0.25)], "pitch": 0.15})
+	rows.append({"left": [Vector3(-0.45, 0.88, 0.05), Vector3(-0.1, 0.55, -0.83)], "speed": 2.0, "phase": PI * 0.5})
+	rows.append({"left": [Vector3(-0.3, 0.05, -0.95), Vector3(-0.1, -0.55, -0.83)], "pitch": -0.3, "crouch": 0.25})
+	rows.append({"left": [Vector3(-0.85, -0.2, -0.45), Vector3(-0.35, 0.55, -0.75)], "right": [Vector3(0.85, -0.2, -0.45), Vector3(0.35, 0.55, -0.75)], "glow": 0.07, "nogun": true})
+	rows.append({"left": [Vector3(-0.6, 0.75, -0.2), Vector3(-0.15, 0.98, -0.1)], "right": [Vector3(0.6, 0.75, -0.2), Vector3(0.15, 0.98, -0.1)], "glow": 0.13, "nogun": true, "pitch": 0.2})
+	for i in 4:
+		rows.append({"crouch": 1.0, "tilt": [50, 140, 230, 320][i], "spin": true, "low": true})
+	rows.append({"turn": 0.85})
+	rows.append({"turn": -0.85})
+	rows.append({"pitch": -0.45, "raise": 0.55})
+	rows.append({"pitch": -0.55, "raise": 0.75, "turn": 0.2})
+	rows.append({"right": [Vector3(0.75, 0.45, -0.3), Vector3(0.1, 0.99, -0.1)], "aloft": true})
+	rows.append({"right": [Vector3(0.4, 0.9, -0.15), Vector3(0.05, 1.0, 0.0)], "aloft": true, "lift": 0.07, "pitch": 0.15})
+	rows.append({"right": [Vector3(0.5, 0.84, -0.2), Vector3(-0.1, 0.99, 0.0)], "aloft": true, "pitch": 0.1})
+	return rows
+
+## Swings one arm to point its two segments where asked.
+func _arm(m: SoldierModel, side: float, upper_dir: Vector3, fore_dir: Vector3) -> void:
+	var upper: int = SoldierModel.B.UARM_L if side < 0 else SoldierModel.B.UARM_R
+	var chest := m.skeleton.get_bone_global_pose(SoldierModel.B.CHEST).basis.get_rotation_quaternion()
+	var q_up := Quaternion(Vector3.DOWN, upper_dir.normalized())
+	var q_low := Quaternion(Vector3.DOWN, fore_dir.normalized())
+	m._set_rot(upper, chest.inverse() * q_up)
+	m._set_rot(upper + 1, q_up.inverse() * q_low)
+	m._set_rot(SoldierModel.B.HAND_L if side < 0 else SoldierModel.B.HAND_R, Quaternion.IDENTITY)
+
 func _soldier(job: Array, poses: Array, suffix: String) -> void:
 	var rows := poses.size()
 	var cell := Vector2(Sprites.CELL) * Sprites.PIXEL
@@ -150,13 +182,29 @@ func _soldier(job: Array, poses: Array, suffix: String) -> void:
 					mi.visibility_range_end = 0.0
 			m.gun.mesh = WeaponModels.mesh(job[7], Color(job[8].glow), Color(job[8].accent))
 			m.aiming = p.get("aim", false)
-			m._raise = 1.0 if m.aiming else 0.0
+			m._raise = p.get("raise", 1.0 if m.aiming else 0.0)
 			m._crouch = p.get("crouch", 0.0)
 			m._phase = p.get("phase", 0.0)
 			m.recoil = p.get("recoil", 0.0)
 			m.reload = p.get("reload", -1.0)
 			var speed: float = p.get("speed", 0.0)
 			m.animate(0.0, Vector3(0, 0, -speed), p.get("pitch", 0.0), m._crouch > 0.5, p.get("swing", -1.0), melee)
+			if p.has("left"):
+				_arm(m, -1.0, p.left[0], p.left[1])
+			if p.has("right"):
+				_arm(m, 1.0, p.right[0], p.right[1])
+			if p.has("turn"):
+				m._set_rot(SoldierModel.B.HEAD, Quaternion.from_euler(Vector3(p.get("pitch", 0.0), p.turn, 0)))
+			if p.get("aloft", false):
+				# the weapon held up in the raised hand
+				var hand := m.skeleton.get_bone_global_pose(SoldierModel.B.HAND_R).origin
+				m.gun.transform = Transform3D(Basis.from_euler(Vector3(0.22, 1.35, 0)), hand + Vector3(0, -0.02, 0))   # held across, overhead
+			if p.get("nogun", false):
+				m.gun.visible = false
+			if p.has("glow"):
+				for side in [-1.0, 1.0]:
+					var bone: int = SoldierModel.B.HAND_L if side < 0 else SoldierModel.B.HAND_R
+					_flash(m, m.skeleton.get_bone_global_pose(bone).origin + Vector3(0, 0.05, -0.08), p.glow, Color(job[8].glow))
 			# column k is what a camera k eighths of a turn round the figure sees
 			m.rotation.y = col * TAU / Sprites.COLUMNS - PI
 			pivot.position.y += p.get("lift", 0.0)
@@ -165,8 +213,9 @@ func _soldier(job: Array, poses: Array, suffix: String) -> void:
 				var lean := deg_to_rad(p.tilt) * (1.0 if col < 4 else -1.0)
 				pivot.rotation.z = lean
 				if p.get("spin", false):
-					m.position.y = -0.9    # turning about the middle of the body
-					pivot.position.y += 1.0
+					var middle: float = 0.6 if p.get("low", false) else 0.9
+					m.position.y = -middle    # turning about the middle of the body
+					pivot.position.y += middle + 0.1
 				else:
 					pivot.position += Vector3(sin(lean) * 0.85, absf(sin(lean)) * 0.36, 0)
 			if p.has("flash") and not melee and str(job[7]) != "repair":
@@ -244,7 +293,45 @@ func _weapon(id: String) -> void:
 			_flash(held, Vector3(0, 0.02, gun.mesh.get_aabb().position.z * 1.1 - 0.04), 0.042 if frame == 1 else 0.018, Color(def.get("color", "#ffe880")).lightened(0.4))
 		await _shoot(view, "weapon_%s_%d" % [id, frame])
 
-## A vehicle seen from the side (or a little above, for craft), for the menu.
+## The free hand as its owner sees it: a grenade drawn back, at the top of the
+## swing and let go (throw 0-2), and raised open to call a power (cast).
+func _hand() -> void:
+	var sleeve := Color("#6c6a40")
+	var poses := [["throw_0", Vector3(-0.2, -0.13, -0.6), Vector3(0.6, 0.35, 0.3), true],
+		["throw_1", Vector3(-0.12, -0.02, -0.62), Vector3(0.1, 0.15, 0.1), true],
+		["throw_2", Vector3(-0.02, -0.1, -0.75), Vector3(-0.7, -0.2, -0.2), false],
+		["cast", Vector3(-0.13, -0.09, -0.6), Vector3(0.35, 0.2, -0.35), false]]
+	for spec in poses:
+		var view := _stage(Vector2i(400, 250), 0.0)
+		view.get_camera_3d().fov = 50.0
+		var held := Node3D.new()
+		held.position = spec[1]
+		held.rotation = spec[2]
+		view.add_child(held)
+		var h := SoldierModel._hand_basis(Vector3(0.1, 1, -0.3), Vector3(1, 0, 0))
+		var part := Geo.new()
+		part.textured = true
+		SoldierModel.add_hand(part, "skin", Vector3.ZERO, -1.0, Color("#b88860"), [0, 0, 0.0])
+		var palm := MeshInstance3D.new()
+		palm.mesh = part.commit_with(Meshes.atlas_material())
+		palm.transform = Transform3D(h, Vector3.ZERO)
+		palm.scale = Vector3.ONE * 1.25
+		held.add_child(palm)
+		var arm := Geo.new()
+		arm.textured = true
+		arm.region = "sleeve"
+		var elbow := Vector3(-0.18, -0.36, 0.25)
+		arm.tube("cloth", [[Vector3(0, -0.02, 0.0), 0.034, 0.034, sleeve], [elbow * 0.5, 0.055, 0.055, sleeve], [elbow, 0.075, 0.075, sleeve]], 12)
+		var sleeve_mesh := MeshInstance3D.new()
+		sleeve_mesh.mesh = arm.commit_with(Meshes.atlas_material())
+		held.add_child(sleeve_mesh)
+		if spec[3]:
+			Meshes.instance(Meshes.build([["ball", Vector3.ZERO, Vector3(0.05, 0.065, 0), Color("#3c4a28"), Vector3.ZERO, "metal"],
+				["cyl", Vector3(0, 0.07, 0), Vector3(0.018, 0.035, 8), Color("#b0a070"), Vector3.ZERO, "metal"]]), held, Vector3(0.015, 0.1, -0.02))
+		if spec[0] == "cast":
+			_flash(held, Vector3(0.0, 0.14, -0.04), 0.035, Color("#80ffd0"))
+		await _shoot(view, "hand_" + str(spec[0]))
+
 func _vehicle(kind: String, name: String, size: Vector2i, ortho: float, yaw: float) -> void:
 	var view := _stage(size, ortho)
 	var parts := Vehicle._meshes_for(kind, "kpa")

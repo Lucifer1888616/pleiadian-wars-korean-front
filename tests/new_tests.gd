@@ -6,6 +6,7 @@ func _ready() -> void:
 	seed(12345)
 	test_animation()
 	await test_ai()
+	await test_actions()
 	await test_first_person()
 	await test_retro()
 	await test_modes()

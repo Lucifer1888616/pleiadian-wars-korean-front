@@ -48,6 +48,11 @@ var _flee_time := 0.0
 var _dodge := 0.0
 var _spread := Vector3.ZERO
 var _supply := Vector3.INF
+var flank := Vector3.INF
+var _flank_time := 0.0
+var _flank_wait := 0.0
+var _suppress := 0.0
+var _attacker: Soldier = null
 
 func _init(soldier: Soldier, g: Game, difficulty: float) -> void:
 	u = soldier
@@ -70,6 +75,10 @@ func reset() -> void:
 	_flee_time = 0.0
 	_dodge = 0.0
 	_supply = Vector3.INF
+	flank = Vector3.INF
+	_flank_time = 0.0
+	_suppress = 0.0
+	_attacker = null
 
 ## A shot heard, or a squadmate's warning: somewhere to look.
 func heard(at: Vector3) -> void:
@@ -102,6 +111,83 @@ func _turn(want: Vector3, delta: float) -> void:
 		now = now.rotated(Vector3.UP, 0.3)
 	u.aim = now.slerp(want, minf(delta * (5.0 + 4.0 * skill), 1.0)).normalized()
 
+## Smaller is more urgent: whoever is shooting this soldier, a flag runner, a
+## hero, or someone nearly down, over whoever merely stands closest.
+func _priority(e: Soldier) -> float:
+	var weight := 1.0
+	if e == _attacker:
+		weight *= 0.45
+	if e.is_hero:
+		weight *= 0.75
+	if e.health < e.max_health * 0.35:
+		weight *= 0.7
+	if game.mode != null and game.mode.carried_by(e) != null:
+		weight *= 0.2
+	return weight
+
+## Throws a grenade so that it comes down on `at`, unless friends are there.
+func _lob(at: Vector3) -> bool:
+	var from := u.muzzle()
+	var flat := Vector2(at.x - from.x, at.z - from.z).length()
+	if u.grenades <= 0 or flat < 9.0 or flat > 30.0:
+		return false
+	for mate in game.units:
+		if mate.alive and mate.team == u.team and mate.global_position.distance_to(at) < 6.0:
+			return false
+	var time := clampf(flat / 17.0, 0.7, 1.6)
+	var miss := Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)) * (2.2 / maxf(skill, 0.4))
+	u.throw_velocity = (at + miss - from) / time + Vector3(0, 10.0 * time, 0)   # half of gravity
+	u.want_grenade = true
+	return true
+
+## Some of a squad work round the side while the rest hold the enemy's eye.
+func _plan_flank() -> void:
+	if _flank_time > 0.0 and not _valid_target(target) and _search <= 0.0:
+		_flank_time = 0.0
+	if _flank_time > 0.0 or _flank_wait > 0.0 or place < 2 or following or u.is_hero or not _valid_target(target) or not (target is Soldier):
+		return
+	if game.mode != null or u.class_data.get("id", "") in ["marksman", "heavy"] or post == null or post.owner_team == u.team:
+		return
+	var to := target.global_position - u.global_position
+	to.y = 0.0
+	if to.length() < 22.0 or to.length() > 55.0:
+		return
+	_flank_wait = randf_range(9.0, 16.0)
+	var side := Vector3(-to.z, 0, to.x).normalized() * (1.0 if place == 2 else -1.0)
+	var spot := target.global_position - to.normalized() * 6.0 + side * 15.0
+	var free := game.map.nav.world2(game.map.nav.nearest_free(game.map.nav.cell(spot)))
+	flank = Vector3(free.x, game.map.height_at(free.x, free.y), free.y)
+	_flank_time = 6.0
+	cover = Vector3.INF
+	path = []
+
+## One squad in four stays behind for a while to hold what has been taken; the
+## rest push straight on.
+func _rear_guard() -> bool:
+	return squad % 4 == 3
+
+## Holding a taken post: stand apart round it, each watching a different way
+## toward where the enemy will come from.
+func _guard_spot() -> Vector3:
+	var threat := Vector3.ZERO
+	var near := INF
+	for p in game.posts:
+		if p.owner_team != u.team:
+			var d: float = p.global_position.distance_squared_to(post.global_position)
+			if d < near:
+				near = d
+				threat = p.global_position - post.global_position
+	threat.y = 0.0
+	if threat.length() < 1.0:
+		threat = Vector3(0, 0, 1.0 if u.team == 0 else -1.0)
+	var angle: float = [0.0, -0.9, 0.9, 2.6][place % 4] + (squad % 3) * 0.3
+	var way := threat.normalized().rotated(Vector3.UP, angle)
+	var spot := post.global_position + way * (CommandPost.RADIUS - 2.5)
+	var free := game.map.nav.world2(game.map.nav.nearest_free(game.map.nav.cell(spot)))
+	return Vector3(free.x, spot.y, free.y)
+
+var _watch := Vector3.ZERO
+
 ## Aim ahead of a moving target by the time the shot takes to arrive.
 func _lead(t: Node3D, speed: float) -> Vector3:
 	var at := _point_of(t)
@@ -110,6 +196,7 @@ func _lead(t: Node3D, speed: float) -> Vector3:
 
 func on_hurt(attacker: Soldier) -> void:
 	u.suppression = minf(u.suppression + 0.3, 1.0)
+	_attacker = attacker
 	if target == null and attacker.alive and attacker.team != u.team:
 		_notice(attacker.vehicle if attacker.vehicle else attacker)
 	# jink, and now and then dive, when hit in the open
@@ -145,7 +232,11 @@ func think(dt: float) -> void:
 		_search = 0.0
 	elif is_instance_valid(had) and had.alive and had.team != u.team:
 		_search = randf_range(3.0, 6.0)
+		# keep their heads down where they vanished
+		if u.class_data.get("id", "") == "heavy" or randf() < 0.3:
+			_suppress = randf_range(0.8, 1.8)
 	_look_around()
+	_plan_flank()
 	# aim settles the longer a target is held, and suffers under fire
 	var settle := lerpf(2.6, 1.0, clampf(_tracking / 2.0, 0.0, 1.0)) * (1.0 + u.suppression * 1.5)
 	_aim_error = Vector3(randf_range(-1, 1), randf_range(-0.6, 0.6), randf_range(-1, 1)) * (0.045 / skill * settle)
@@ -161,9 +252,14 @@ func think(dt: float) -> void:
 	var led: bool = leader != null and leader != u and leader.brain.post != null and leader.vehicle == null and u.vehicle == null
 	if led:
 		post = leader.brain.post
-	elif post == null or _objective_time <= 0.0 or (post.owner_team == u.team and not post.contested and post.present[1 - u.team] == 0 and u.global_position.distance_to(post.global_position) < 8.0):
+	elif post == null or _objective_time <= 0.0 or (not _rear_guard() and post.owner_team == u.team and not post.contested and post.present[1 - u.team] == 0 and u.global_position.distance_to(post.global_position) < 8.0):
 		_choose_post()
 	var dest := post.global_position + _offset
+	_watch = Vector3.ZERO
+	if _rear_guard() and post.owner_team == u.team and not post.contested and not following and not u.is_hero and game.mode == null \
+			and u.global_position.distance_to(post.global_position) < CommandPost.RADIUS + 6.0:
+		dest = _guard_spot()
+		_watch = dest - post.global_position
 	if following and game.player and game.player.alive:
 		dest = game.player.global_position + Basis(Vector3.UP, game.player.rotation.y) * (FORMATION[place % 4] + Vector3(0, 0, 2.5))
 	elif led and u.global_position.distance_to(leader.global_position) > 9.0:
@@ -183,13 +279,14 @@ func think(dt: float) -> void:
 		dest = cover
 	elif _supply != Vector3.INF:
 		dest = _supply
+	elif _flank_time > 0.0:
+		dest = flank
 	elif _search > 0.0 and last_seen != Vector3.INF and not following and (game.mode == null or not game.mode.kind.begins_with("ctf")) \
 			and u.global_position.distance_to(last_seen) < 40.0:
 		dest = last_seen
 		# flush them out
-		if u.grenades > 0 and randf() < 0.04 * skill and u.global_position.distance_to(last_seen) > 9.0 and u.global_position.distance_to(last_seen) < 22.0:
-			_turn((last_seen - u.eye()).normalized(), 1.0)
-			u.want_grenade = true
+		if randf() < 0.05 * skill:
+			_lob(last_seen)
 	if path.is_empty() or step >= path.size() or goal.distance_to(dest) > (2.0 if cover != Vector3.INF else 5.0):
 		goal = dest
 		var grid: NavGrid = game.map.vehicle_nav if u.vehicle and u.vehicle.kind != "saucer" else game.map.nav
@@ -269,7 +366,7 @@ func _acquire() -> void:
 		if e.alive and e.team != u.team and e.vehicle == null:
 			var d: float = u.global_position.distance_squared_to(e.global_position)
 			if d < reach * reach:
-				candidates.append([d, e])
+				candidates.append([d * _priority(e), e])
 	var anti_armor: bool = u.vehicle != null or "launcher" in u.class_data.weapons
 	for v in game.vehicles:
 		if v.alive and v.team != u.team and (not v.is_empty() or v.kind == "relay"):
@@ -340,16 +437,20 @@ func _infantry_choices() -> void:
 	if u.class_data.get("ability", "") != "":
 		var want := false
 		match u.class_data.ability:
-			"supply": want = u.health < u.max_health * 0.6 or randf() < 0.01
+			"supply":
+				# for a hurt or empty comrade as much as for oneself
+				want = u.health < u.max_health * 0.6 or randf() < 0.01
+				for m in game.squad_members(u.team, squad):
+					if m != u and m.alive and m.health < m.max_health * 0.55 and m.global_position.distance_to(u.global_position) < 8.0:
+						want = true
+			"rally": want = target != null and game.squad_members(u.team, squad).filter(func(m): return m.alive and m.brain and m.brain.target != null).size() >= 2
 			"barrier", "ward", "relational": want = target != null and u.health < u.max_health * 0.8
 			"sevenfold": want = target != null and u.global_position.distance_to(target.global_position) < 24.0
 			_: want = target != null and u.global_position.distance_to(target.global_position) < 14.0
 		if want:
 			u.want_ability = true
-	if target and u.grenades > 0 and _reaction <= 0.0 and randf() < 0.015:
-		var d := u.global_position.distance_to(target.global_position)
-		if d > 8.0 and d < 24.0:
-			u.want_grenade = true
+	if _valid_target(target) and _reaction <= 0.0 and randf() < 0.02 * skill:
+		_lob(target.global_position)
 	if not u.is_hero and has_tool < 0 and u.weapons.size() > 1 and u.weapons[1].id == "launcher":
 		var use_launcher: bool = target is Vehicle and (u.weapons[1].mag + u.weapons[1].reserve) > 0
 		u.set_weapon(1 if use_launcher else 0)
@@ -375,6 +476,9 @@ func act(delta: float) -> void:
 	u.crouch = false
 	_reaction -= delta
 	_search -= delta
+	_flank_time -= delta
+	_flank_wait -= delta
+	_suppress -= delta
 	_dodge -= delta
 	_flee_time -= delta
 	if target:
@@ -451,6 +555,18 @@ func act(delta: float) -> void:
 					move *= 0.7
 		if u.is_hero and u.weapon_index == 1 and dist < 14.0:
 			u.set_weapon(0)
+		if _flank_time > 0.0 and dist > 13.0 and step < path.size() and cover == Vector3.INF:
+			# on the way round: keep going, firing from the move
+			var onward := path[step] - u.global_position
+			move = Vector3(onward.x, 0, onward.z).normalized()
+			u.crouch = false
+		elif u.class_data.get("id", "") == "marksman" and cover == Vector3.INF and wdef.type != "melee":
+			# a marksman holds the range and will not be closed with
+			if dist < 16.0:
+				move = -Vector3(to.x, 0, to.z).normalized()
+			elif dist > 25.0:
+				move = Vector3.ZERO
+				u.crouch = true
 		# caught reloading in the open: get low and keep moving
 		if u.weapon().reload > 0.0 and cover == Vector3.INF:
 			u.crouch = true
@@ -466,6 +582,13 @@ func act(delta: float) -> void:
 				_turn(look.normalized(), delta)
 			if u.global_position.distance_to(last_seen) < 3.0:
 				_search = 0.0
+		if _suppress > 0.0 and last_seen != Vector3.INF and u.weapon().def.type != "melee" and u.weapon().def.type != "repair" \
+				and u.aim.angle_to(last_seen + Vector3(0, 0.9, 0) - u.muzzle()) < 0.2:
+			u.fire = true
+		if _watch != Vector3.ZERO and move.length() <= 0.1 and _search <= 0.0:
+			# on guard: sweep the gun slowly across the approach
+			var sweep := sin(game.elapsed * 0.6 + place * 1.7 + squad) * 0.7
+			_turn(Vector3(_watch.x, 0, _watch.z).normalized().rotated(Vector3.UP, sweep), delta * 0.3)
 		if move.length() > 0.1:
 			if _search <= 0.0:
 				_turn(move, delta)

@@ -6,6 +6,7 @@ const MAX := 600
 var game: Game
 var live: Array = []
 var _mm := MultiMesh.new()
+var _lobbed: Array[Sprite3D] = []
 var _query := PhysicsRayQueryParameters3D.new()
 
 func _ready() -> void:
@@ -96,6 +97,20 @@ func _physics_process(delta: float) -> void:
 				Sfx.play_small("impact", p.pos)
 			live.remove_at(i)
 		i -= 1
+	# in the retro look a grenade is a tumbling sprite
+	if DB.retro():
+		var used := 0
+		for p in live:
+			if p.grenade:
+				if used >= _lobbed.size():
+					_lobbed.append(Effects.looping("grenade", 0.42, 4))
+					add_child(_lobbed[used])
+				_lobbed[used].position = p.pos
+				_lobbed[used].frame = int(p.life * 14.0) % 4
+				_lobbed[used].visible = true
+				used += 1
+		for k in range(used, _lobbed.size()):
+			_lobbed[k].visible = false
 	_mm.visible_instance_count = live.size()
 	for n in live.size():
 		var p: Dictionary = live[n]
@@ -103,6 +118,6 @@ func _physics_process(delta: float) -> void:
 		var dir := v.normalized() if v.length() > 0.1 else Vector3.FORWARD
 		var b := Basis.looking_at(dir, Vector3.RIGHT if absf(dir.y) > 0.99 else Vector3.UP)
 		if p.grenade:
-			b = b.scaled(Vector3(2.5, 2.5, 0.2))
+			b = b.scaled(Vector3.ONE * 0.001 if DB.retro() else Vector3(2.5, 2.5, 0.2))
 		_mm.set_instance_transform(n, Transform3D(b, p.pos))
 		_mm.set_instance_color(n, p.color)

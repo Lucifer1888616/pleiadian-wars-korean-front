@@ -230,6 +230,9 @@ func deploy(u: Soldier, post: CommandPost, data: Dictionary, hero := false) -> b
 			break
 	spot.y = map.height_at(spot.x, spot.z) + 0.1
 	u.spawn_at(spot)
+	# a shaft of light where a reinforcement steps in
+	if DB.retro() and elapsed > 1.0:
+		effects.anim("warp", spot + Vector3(0, 1.4, 0), 3.0)
 	if hero:
 		hero_out[u.team] = u
 		for id in DB.heroes:
@@ -317,7 +320,15 @@ func say_to(u: Soldier, text: String) -> void:
 	if u == player:
 		message.emit(text)
 
+## Those who took the ground, or won the day, let it show.
+func cheer(team: int, near := Vector3.INF, reach := 14.0) -> void:
+	for u in units:
+		if u.alive and u.team == team and u.vehicle == null and u.model and (near == Vector3.INF or u.global_position.distance_to(near) < reach):
+			if u.brain == null or not u.brain._valid_target(u.brain.target):
+				u.model.play(Sprites.Act.CHEER)
+
 func on_post_captured(p: CommandPost) -> void:
+	cheer(p.owner_team, p.position)
 	for u in units:
 		if u.alive and u.team == p.owner_team and u.global_position.distance_to(p.global_position) < CommandPost.RADIUS + 1.0:
 			u.captures += 1
@@ -540,6 +551,7 @@ func finish(who: int) -> void:
 	if over:
 		return
 	over = true
+	cheer.call_deferred(who)
 	winner = who
 	match_over.emit(winner)
 

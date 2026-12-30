@@ -22,6 +22,17 @@ const DEATHS := 4
 const DIE_FRAMES := 5
 const DIE_STEP := 0.11         # seconds for each frame of a fall
 const RUN_SPEED := 4.6
+## One-off actions, kept on a third sheet, "<name>_act".
+enum Act { THROW, CAST, ROLL, FIDGET, CHEER }
+## For each: first row, rows, seconds a row is held, and times it repeats.
+const ACTS := {Act.THROW: [0, 3, 0.11, 1], Act.CAST: [3, 2, 0.2, 1], Act.ROLL: [5, 4, 0.11, 1], Act.FIDGET: [9, 4, 0.55, 1], Act.CHEER: [13, 3, 0.2, 2]}
+const ACT_ROWS := 16
+
+## The row of an action `t` seconds in, or -1 once it is over.
+static func act_row(act: int, t: float) -> int:
+	var a: Array = ACTS[act]
+	var frame := int(t / float(a[2]))
+	return a[0] + frame % int(a[1]) if frame < int(a[1]) * int(a[3]) else -1
 
 ## The row that shows a living soldier doing this.
 static func pose(speed: float, crouching: bool, airborne: bool, hurt: bool, recoil: float, swing: float, melee: bool, reload: float, aiming: bool, phase: float, clock: float) -> int:

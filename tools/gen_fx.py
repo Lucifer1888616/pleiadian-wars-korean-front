@@ -72,6 +72,48 @@ def muzzle(d, s, t, rng):
         d.polygon([(mid + math.cos(turn + i * math.pi / points) * s * (r0 if i % 2 == 0 else r1) * k,
                     mid + math.sin(turn + i * math.pi / points) * s * (r0 if i % 2 == 0 else r1) * k) for i in range(points * 2)], fill=colour)
 
+def fire(d, s, t, rng):
+    """A loop of flames licking upward."""
+    f = int(round(t * 5))
+    for colour, wide, tall in [((180, 44, 14, 255), 0.34, 0.92), ((244, 128, 22, 255), 0.25, 0.7), ((255, 214, 80, 255), 0.15, 0.46)]:
+        pts = [(s * (0.5 - wide), s - 2)]
+        for k in range(1, 8):
+            x = s * (0.5 - wide + 2 * wide * k / 8)
+            lick = 0.55 + 0.45 * math.sin(f * math.tau / 6 + k * 2.1) * math.sin(k * 1.3 + 0.4)
+            peak = math.sin(math.pi * k / 8)
+            pts.append((x, s - 2 - s * tall * peak * (0.55 + 0.45 * abs(lick)) * (1.0 if k % 2 else 0.6)))
+        pts.append((s * (0.5 + wide), s - 2))
+        d.polygon(pts, fill=colour)
+    for k in range(4):
+        y = s * (0.75 - ((f / 6 + k * 0.27) % 1.0) * 0.7)
+        x = s * (0.3 + 0.14 * k) + math.sin(f + k) * 2
+        d.rectangle([x, y, x + 1, y + 1], fill=(255, 200, 70, 255))
+
+def grenade(d, s, t, rng):
+    """A thrown grenade turning over, its fuse lamp lit."""
+    a = int(round(t * 3)) * math.pi / 2
+    mid = s / 2
+    blob(d, mid, mid, s * 0.3, (20, 22, 12, 255))
+    blob(d, mid, mid, s * 0.24, (76, 96, 48, 255))
+    blob(d, mid - 1, mid - 1, s * 0.1, (128, 152, 84, 255))
+    blob(d, mid + math.cos(a) * s * 0.3, mid + math.sin(a) * s * 0.3, s * 0.11, (255, 70, 40, 255))
+    blob(d, mid - math.cos(a) * s * 0.27, mid - math.sin(a) * s * 0.27, s * 0.09, (190, 170, 110, 255))
+
+def warp(d, s, t, rng):
+    """A shaft of light that marks someone arriving."""
+    wide = s * 0.2 * math.sin(math.pi * min(0.15 + t * 0.85, 1.0))
+    mid = s / 2
+    if wide > 0.6:
+        d.rectangle([mid - wide, 0, mid + wide, s - 3], fill=(96, 176, 255, 255))
+        d.rectangle([mid - wide * 0.45, 0, mid + wide * 0.45, s - 3], fill=(224, 244, 255, 255))
+    for k in range(3):
+        y = s * (1.0 - ((t * 1.4 + k * 0.33) % 1.0))
+        r = s * 0.32 * (1.0 - t * 0.5)
+        d.ellipse([mid - r, y - 3, mid + r, y + 3], outline=(150, 220, 255, 255), width=1)
+
+strip("fire", 32, 6, fire)
+strip("grenade", 16, 4, grenade)
+strip("warp", 48, 7, warp)
 strip("boom", 64, 9, boom)
 strip("puff", 32, 6, puff)
 strip("spark", 24, 5, spark)

@@ -49,6 +49,10 @@ var _death := 0
 var _down_time := -1.0
 var _sheet: Texture2D
 var _die_sheet: Texture2D
+var _act_sheet: Texture2D
+var _act := -1
+var _act_time := 0.0
+var _still := 0.0
 var _raise := 1.0
 
 ## Variants: 0 recruit, 1 veteran, 2 woman, 3 scarred trooper (see Meshes.VARIANTS).
@@ -70,6 +74,7 @@ func setup(key: String, colors: Dictionary, helmet: String, class_id: String, lo
 		var sheet := Sprites.sheet(Sprites.sheet_name(key, class_id))
 		if sheet:
 			_die_sheet = Sprites.sheet(Sprites.sheet_name(key, class_id) + "_die")
+			_act_sheet = Sprites.sheet(Sprites.sheet_name(key, class_id) + "_act")
 			_setup_flat(sheet)
 			return
 	var id := "%s/%s/%s/%s" % [key, class_id, look, DB.settings.style]
@@ -117,16 +122,45 @@ func _setup_flat(sheet: Texture2D) -> void:
 	add_child(gun)
 
 ## The column follows where the camera is; the row was set by `animate`.
+## Plays a one-off action over whatever the soldier is doing.
+func play(act: int) -> void:
+	if _flat == null or _act_sheet == null or _dead:
+		return
+	_act = act
+	_act_time = 0.0
+
+func acting() -> int:
+	return _act
+
+## Which sheet the sprite is reading from.
+func _show(sheet: Texture2D, rows: int) -> void:
+	if _flat.texture != sheet:
+		_flat.frame = 0
+		_flat.texture = sheet
+		_flat.vframes = rows
+
 func _process(delta: float) -> void:
 	if _dead:
 		_die_time += delta
+	if _act >= 0:
+		_act_time += delta
+		if Sprites.act_row(_act, _act_time) < 0:
+			_act = -1
 	if _flat == null or not is_visible_in_tree():
 		return
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
 		return
 	var seen := global_basis.orthonormalized().inverse() * (cam.global_position - global_position)
-	_flat.frame_coords = Vector2i(Sprites.column(seen), _death * Sprites.DIE_FRAMES + death_frame() if _dead else _row)
+	var row := _row
+	if _dead:
+		row = _death * Sprites.DIE_FRAMES + death_frame()
+	elif _act >= 0:
+		row = maxi(Sprites.act_row(_act, _act_time), 0)
+		_show(_act_sheet, Sprites.ACT_ROWS)
+	else:
+		_show(_sheet, Sprites.ROWS)
+	_flat.frame_coords = Vector2i(Sprites.column(seen), row)
 	_flat.modulate = Color(2.2, 1.5, 1.4) if hurt > 0.08 and not _dead else Color.WHITE
 
 ## Which frame of the fall shows. A blast throws the body spinning until it
@@ -172,6 +206,14 @@ func animate(delta: float, local_velocity: Vector3, pitch: float, crouching: boo
 		# the stride covers ground at the pace the soldier really moves
 		_phase += delta * (1.5 + speed * 1.55) * (1.0 if speed > 0.3 else 0.0)
 		_row = Sprites.pose(speed, crouching and not airborne, airborne, hurt > 0.0, recoil, swing, melee, reload, aiming, _phase, _clock)
+		# moving or shooting cuts short the idle business
+		if (_act == Sprites.Act.FIDGET or _act == Sprites.Act.CHEER) and (speed > 0.5 or recoil > 0.2 or aiming or hurt > 0.0):
+			_act = -1
+		# left standing long enough, a soldier looks about or checks the weapon
+		_still = _still + delta if _row <= Sprites.Row.IDLE2 else 0.0
+		if _still > 5.0 and _act < 0:
+			_still = randf_range(-6.0, 1.0)
+			play(Sprites.Act.FIDGET)
 		return
 	var run := clampf(speed / 7.0, 0.0, 1.4)
 	var stride := clampf(speed / 3.0, 0.0, 1.0)
@@ -320,6 +362,7 @@ func start_ragdoll(velocity: Vector3, kind := 0) -> void:
 	if _flat:
 		# the fall plays as frames, while the blow carries the figure with it
 		_dead = true
+		_act = -1
 		_die_time = 0.0
 		_down_time = -1.0
 		hurt = 0.0
@@ -327,9 +370,7 @@ func start_ragdoll(velocity: Vector3, kind := 0) -> void:
 		var thrown := kind == Sprites.Death.BLAST
 		_fall = Vector3(velocity.x, maxf(velocity.y, 6.0 if thrown else 0.0), velocity.z) * (0.75 if thrown else 0.55)
 		if _die_sheet:
-			_flat.frame = 0
-			_flat.texture = _die_sheet
-			_flat.vframes = Sprites.DEATHS * Sprites.DIE_FRAMES
+			_show(_die_sheet, Sprites.DEATHS * Sprites.DIE_FRAMES)
 		return
 	var xf := global_transform
 	var at := func(bone: int, offset := Vector3.ZERO) -> Vector3:
@@ -344,10 +385,10 @@ func stop_ragdoll() -> void:
 	ragdoll = null
 	if _dead and _flat:
 		position = Vector3.ZERO
-		_flat.frame = 0
-		_flat.texture = _sheet
-		_flat.vframes = Sprites.ROWS
+		_show(_sheet, Sprites.ROWS)
 	_dead = false
+	_act = -1
+	_still = 0.0
 	hurt = 0.0
 	if _blob:
 		_blob.position = Vector3(0, _blob.position.y, 0)

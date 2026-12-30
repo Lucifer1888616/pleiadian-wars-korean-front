@@ -287,6 +287,10 @@ var _fell := 0.0
 var _sway := 0.0
 var _last_yaw := 0.0
 var _last_kick := 0.0
+var _grenades := 0
+var _throwing := -1.0
+var _casting := -1.0
+var _sprinting := 0.0
 var _casings: Array = []
 
 ## The weapon, drawn large and flat at the foot of the screen: it sways with the
@@ -317,6 +321,15 @@ func _weapon_view(u: Soldier, w: float, h: float) -> void:
 	var turned := wrapf(pc.yaw - _last_yaw, -PI, PI)
 	_last_yaw = pc.yaw
 	_sway = lerpf(_sway, clampf(turned / maxf(delta, 0.001) * 22.0, -70.0, 70.0), minf(delta * 9.0, 1.0))
+	# the free hand: a throw follows the grenade leaving, a power lifts the palm
+	if weapon.id == _held and u.grenades < _grenades:
+		_throwing = 0.0
+	_grenades = u.grenades
+	if u.model.acting() == Sprites.Act.CAST and _casting < 0.0:
+		_casting = 0.0
+	_throwing = -1.0 if _throwing < 0.0 or _throwing > 0.42 else _throwing + delta
+	_casting = -1.0 if _casting < 0.0 or _casting > 0.45 else _casting + delta
+	_sprinting = move_toward(_sprinting, 1.0 if u.sprint and Vector2(u.velocity.x, u.velocity.z).length() > 3.0 and kick <= 0.0 else 0.0, delta * 5.0)
 	var scale := h / 290.0
 	var size := art.get_size() * scale
 	var speed := Vector2(u.velocity.x, u.velocity.z).length()
@@ -329,7 +342,23 @@ func _weapon_view(u: Soldier, w: float, h: float) -> void:
 		drop += sin(reload * PI) * 8.0 * scale
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	var at := Vector2((w - size.x) * 0.5 + _sway * scale * 0.4, h - BAR - size.y + 10.0 * scale + drop) + bob
-	draw_texture_rect(art, Rect2(at, size), false)
+	# running, the weapon is swung down across the body; throwing, it drops aside
+	var aside := maxf(sin(clampf(_throwing / 0.42, 0.0, 1.0) * PI) if _throwing >= 0.0 else 0.0, 0.0)
+	at += Vector2(34.0 * _sprinting + 90.0 * aside, 4.0 * _sprinting + 50.0 * aside + absf(sin(_stride)) * 14.0 * _sprinting) * scale
+	var pivot := at + size * Vector2(0.55, 0.9)
+	draw_set_transform(pivot, 0.42 * _sprinting + 0.2 * aside)
+	draw_texture_rect(art, Rect2(at - pivot, size), false)
+	draw_set_transform(Vector2.ZERO)
+	var hand := ""
+	if _throwing >= 0.0:
+		hand = "hand_throw_%d" % clampi(int(_throwing / 0.13), 0, 2)
+	elif _casting >= 0.0:
+		hand = "hand_cast"
+	if hand != "":
+		var palm := Sprites.sheet(hand)
+		if palm:
+			var reach := sin(clampf((_throwing / 0.42 if _throwing >= 0.0 else _casting / 0.45), 0.0, 1.0) * PI)
+			draw_texture_rect(palm, Rect2(Vector2((w - size.x) * 0.5 - 40.0 * scale, h - BAR - size.y + (44.0 - 34.0 * reach) * scale), size), false)
 	# spent cases tumble out to the right
 	if weapon.def.type == "ammo" and kick > 0.9 and _last_kick <= 0.9:
 		_casings.append({"at": at + size * Vector2(0.6, 0.55), "vel": Vector2(randf_range(150, 290), randf_range(-330, -200)), "age": 0.0})

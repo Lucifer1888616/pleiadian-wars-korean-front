@@ -524,3 +524,12 @@ Collision and handling are unchanged. `tools/vehicles.tscn` renders them.
   recoil, head bob, landing dip, wound flash with direction, stamina bar, watching your own fall.
 - AI: leads targets, turns instead of snapping, searches last known positions, hears gunfire, warns the squad,
   runs from grenades, jinks when hit, spaces out, takes cover to reload, fetches supplies when hurt.
+
+## Entry 35 — 2026-12-30: action animations, living vehicles, squad tactics
+
+- Third sheet per soldier: throw, ability, roll, idle fidgets, cheer. First person shows the free hand throwing and
+  calling powers, and swings the weapon down when sprinting.
+- Vehicles pitch, lean and jolt on their springs; smoke and burn when badly hit; wrecks burn and throw the turret.
+  Grenades tumble as sprites; a shaft of light marks arrivals.
+- AI: aimed grenade lobs that spare friends; flanking pairs; marksmen hold range; suppressive fire; supports mend
+  the squad; officers rally in contact; target priority; guards spread round a taken post and watch the approach.

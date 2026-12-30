@@ -42,6 +42,8 @@ var want_reload := false
 var _last_footfall := 0
 var want_grenade := false
 var want_ability := false
+## A bot's aimed lob; zero means "straight from the hand", as the player throws.
+var throw_velocity := Vector3.ZERO
 
 var _roll_time := 0.0
 var _ability_cd := 0.0
@@ -205,6 +207,7 @@ func _physics_process(delta: float) -> void:
 	if want_roll and _roll_time <= 0.0 and is_on_floor() and stamina > 0.25 and moving:
 		_roll_time = 0.45
 		stamina -= 0.25
+		model.play(Sprites.Act.ROLL)
 	want_roll = false
 	if _roll_time > 0.0:
 		_roll_time -= delta
@@ -231,8 +234,10 @@ func _physics_process(delta: float) -> void:
 		return
 	rotation.y = atan2(-aim.x, -aim.z)
 	_handle_weapon(delta)
-	_body.rotation.x = -(0.45 - _roll_time) / 0.45 * TAU if _roll_time > 0.0 else 0.0
-	_body.position.y = 0.3 if _roll_time > 0.0 else 0.0
+	# a sprite has its own tumbling frames; the 3D figure is turned over
+	var turning: bool = _roll_time > 0.0 and model._flat == null
+	_body.rotation.x = -(0.45 - _roll_time) / 0.45 * TAU if turning else 0.0
+	_body.position.y = 0.3 if turning else 0.0
 
 ## A crouched soldier really is smaller, so that low cover protects.
 func _set_low(low: bool) -> void:
@@ -299,10 +304,13 @@ func _handle_weapon(_delta: float) -> void:
 		if grenades > 0 and _grenade_cd <= 0.0:
 			grenades -= 1
 			_grenade_cd = 1.0
-			game.projectiles.grenade(self, muzzle(), aim * 20.0 + Vector3(0, 5, 0))
+			game.projectiles.grenade(self, muzzle(), throw_velocity if throw_velocity != Vector3.ZERO else aim * 20.0 + Vector3(0, 5, 0))
+			model.play(Sprites.Act.THROW)
+		throw_velocity = Vector3.ZERO
 	if want_ability:
 		want_ability = false
-		use_ability()
+		if use_ability():
+			model.play(Sprites.Act.CAST)
 	if fire and _roll_time <= 0.0:
 		try_fire()
 
@@ -535,6 +543,8 @@ func _process(delta: float) -> void:
 	var fall := model.footfalls()
 	if fall != _last_footfall:
 		_last_footfall = fall
+		if sprint and is_on_floor() and cam and cam.global_position.distance_squared_to(global_position) < 900.0 and not is_player:
+			game.effects.dust(global_position + Vector3(0, 0.15, 0), Color(0.62, 0.52, 0.38, 0.4))
 		if is_on_floor() and Vector2(local.x, local.z).length() > 0.6:
 			Sfx.play_small(game.step_sound, global_position, 0.3 if crouch else (1.0 if is_player else 0.7))
 	_anim_time = 0.0

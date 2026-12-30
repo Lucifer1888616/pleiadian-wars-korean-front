@@ -12,7 +12,7 @@ var _debris: Array = []
 var _next_debris := 0
 static var _blob: StandardMaterial3D
 ## Frame animations of the retro look: name -> [frames, frames a second].
-const STRIPS := {"boom": [9, 16.0], "puff": [6, 14.0], "spark": [5, 22.0], "muzzle": [3, 30.0]}
+const STRIPS := {"boom": [9, 16.0], "puff": [6, 14.0], "spark": [5, 22.0], "muzzle": [3, 30.0], "warp": [7, 14.0]}
 var _anims: Array = []
 var _next_anim := 0
 
@@ -47,6 +47,18 @@ static func _billboard(texture: String, additive: bool) -> StandardMaterial3D:
 	m.billboard_keep_scale = true
 	m.albedo_texture = load("res://assets/textures/%s.png" % texture)
 	return m
+
+## A looping animated sprite (flames, a grenade) that its owner keeps and moves.
+static func looping(name: String, width: float, frames: int) -> Sprite3D:
+	var node := Sprite3D.new()
+	node.texture = Sprites.sheet("fx_" + name)
+	node.hframes = frames
+	node.pixel_size = width / node.texture.get_height()
+	node.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	node.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	node.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return node
 
 ## Round contact shadow laid on the ground.
 static func blob(width: float) -> MeshInstance3D:

@@ -27,6 +27,13 @@ var _dust_time := 0.0
 var _kick := 0.0
 var _exhaust := 0.0
 var _shadow: MeshInstance3D
+## Everything drawn hangs from this, so the body can pitch and roll on its springs.
+var _chassis := Node3D.new()
+var _fire: Sprite3D
+var _smoulder := 0.0
+var _speed_was := Vector3.ZERO
+var _tilt := Vector2.ZERO
+var _rumble := 0.0
 
 func setup(k: String, fid: String, t: int) -> void:
 	kind = k
@@ -56,22 +63,23 @@ static var _models := {}
 
 func _build(_s: Vector3) -> void:
 	var m := _meshes_for(kind, faction_id)
+	add_child(_chassis)
 	if m.hull:
-		Meshes.instance(m.hull, self)
+		Meshes.instance(m.hull, _chassis)
 	if m.rotor:
 		_rotor = Node3D.new()
 		_rotor.position.y = 0.9
-		add_child(_rotor)
+		_chassis.add_child(_rotor)
 		Meshes.instance(m.rotor, _rotor)
 	for spec in m.legs:
 		var leg := Node3D.new()
 		leg.position = spec.at
-		add_child(leg)
+		_chassis.add_child(leg)
 		Meshes.instance(spec.mesh, leg)
 		_legs.append(leg)
 	_turret = Node3D.new()
 	_turret.position.y = m.turret_y
-	add_child(_turret)
+	_chassis.add_child(_turret)
 	if m.top:
 		Meshes.instance(m.top, _turret)
 	_barrel = Node3D.new()
@@ -225,6 +233,7 @@ func _physics_process(delta: float) -> void:
 			game.effects.anim("puff", global_position + global_basis.z * float(def.size[2]) * 0.5 + Vector3(0, 1.0, 0), 0.9, Color(0.42, 0.4, 0.4), 1.1)
 	idle_time = 0.0 if not is_empty() else idle_time + delta
 	_drive(d, delta)
+	_ride(delta)
 	for i in occupants.size():
 		var o: Soldier = occupants[i]
 		if o == null:
@@ -236,6 +245,48 @@ func _physics_process(delta: float) -> void:
 				_shoot(o, 0, def.gun)
 		elif i == 1 and def.has("mg") and o.fire:
 			_shoot(o, 1, def.mg)
+
+## The body rides its springs: it pitches as it pulls away and brakes, leans in
+## turns, rocks to its own gun, jolts over ground, and burns when badly hit.
+func _ride(delta: float) -> void:
+	var local := global_basis.inverse() * velocity
+	var change := (local - _speed_was) / maxf(delta, 0.001)
+	_speed_was = local
+	var flying := kind == "saucer"
+	var want := Vector2(clampf(change.z * 0.006, -0.07, 0.07), clampf(change.x * 0.006, -0.06, 0.06))
+	if flying:   # a craft leans into the way it is going
+		want = Vector2(clampf(local.z * 0.014, -0.2, 0.2), clampf(-local.x * 0.014, -0.2, 0.2))
+	if kind in ["turret", "relay"]:
+		want = Vector2.ZERO
+	_tilt = _tilt.lerp(want, minf(delta * 6.0, 1.0))
+	var speed := Vector2(velocity.x, velocity.z).length()
+	_rumble += delta * (6.0 + speed * 2.2)
+	var lift := 0.0
+	if driver() != null and kind not in ["turret", "relay"]:
+		match kind:
+			"saucer", "hover":
+				lift = sin(_rumble * 0.45) * 0.08
+			"walker":
+				lift = absf(sin(_walk)) * 0.18 * clampf(speed / 3.0, 0.0, 1.0)
+			_:
+				lift = sin(_rumble * 2.3) * 0.015 + absf(sin(_rumble)) * 0.05 * clampf(speed / 8.0, 0.0, 1.0)
+	var recoil := _kick * _kick * (0.05 if def.gun.has("splash") else 0.01)
+	var turned := _turret.rotation.y
+	_chassis.rotation = Vector3(_tilt.x + recoil * cos(turned), 0.0, _tilt.y - recoil * sin(turned))
+	_chassis.position.y = lift
+	var hurt: float = health / float(def.health)
+	_smoulder -= delta
+	if hurt < 0.45 and _smoulder <= 0.0:
+		_smoulder = 0.3 if hurt > 0.2 else 0.16
+		game.effects.smoke(global_position + Vector3(0, float(def.size[1]) + 0.3, 0))
+	if hurt < 0.25:
+		if _fire == null:
+			_fire = Effects.looping("fire", 1.3, 6)
+			_fire.position = Vector3(0.4, float(def.size[1]) * 0.9, 0.8)
+			_chassis.add_child(_fire)
+		_fire.frame = int(_rumble * 1.4) % 6
+	if _fire:
+		_fire.visible = hurt < 0.25
 
 func _point_turret(dir: Vector3) -> void:
 	var local := global_basis.inverse() * dir

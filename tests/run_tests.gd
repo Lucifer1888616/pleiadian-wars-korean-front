@@ -192,6 +192,76 @@ func test_ai() -> void:
 	brain._turn(Vector3.RIGHT, 0.016)
 	check(a.aim.dot(Vector3.RIGHT) > 0.05 and a.aim.dot(Vector3.RIGHT) < 0.9, "the gun swings round, it does not snap")
 
+## One-off actions play through, vehicles move on their springs, and the newer
+## tactics hold.
+func test_actions() -> void:
+	for act in Sprites.ACTS:
+		var a: Array = Sprites.ACTS[act]
+		check(Sprites.act_row(act, 0.0) == a[0] and Sprites.act_row(act, a[2] * a[1] * a[3] + 0.01) == -1, "action %d starts and ends" % act)
+		check(a[0] + a[1] <= Sprites.ACT_ROWS, "action %d is on the sheet" % act)
+	check(Sprites.sheet("kpa_rifleman_act").get_size() == Vector2(Sprites.CELL.x * Sprites.COLUMNS, Sprites.CELL.y * Sprites.ACT_ROWS), "action sheet size")
+	for name in ["hand_throw_0", "hand_throw_1", "hand_throw_2", "hand_cast", "fx_fire", "fx_grenade", "fx_warp"]:
+		check(Sprites.sheet(name) != null, "art " + name)
+	DB.settings.style = "retro"
+	await new_game({"bots": 4, "spectate": true})
+	var u: Soldier = game.units[0]
+	var foe: Soldier = game.units.filter(func(x): return x.team != u.team)[0]
+	for x in game.units:
+		x.brain.reset()
+		if x != u:
+			x.brain = null
+	game.deploy(u, game.posts[0], DB.factions.kpa.classes[0])
+	await frames(5)
+	var brain: BotBrain = u.brain
+	u.brain = null
+	u.is_player = true
+	u.want_grenade = true
+	u._handle_weapon(0.016)
+	check(u.model.acting() == Sprites.Act.THROW, "a throw is animated")
+	u.model._process(0.6)
+	check(u.model.acting() < 0, "and finishes")
+	u.model.play(Sprites.Act.FIDGET)
+	u.model.animate(0.1, Vector3(0, 0, -3), 0.0, false, -1.0, false)
+	check(u.model.acting() < 0, "walking off ends the idle business")
+	game.cheer(u.team)
+	check(u.model.acting() == Sprites.Act.CHEER, "a victory is cheered")
+	# an aimed lob comes down where it was sent
+	u.brain = brain
+	u.is_player = false
+	brain.skill = 100.0
+	u.grenades = 2
+	var at := u.global_position + Vector3(0, 0, 18)
+	foe.alive = false
+	check(brain._lob(at), "a grenade is lobbed")
+	var v := u.throw_velocity
+	var t := 18.0 / 17.0
+	var lands := u.muzzle() + v * t + Vector3(0, -10.0 * t * t, 0)
+	check(lands.distance_to(at) < 1.5, "the lob reaches its mark (%.1f m off)" % lands.distance_to(at))
+	check(brain._priority(u) == 1.0, "an ordinary foe has ordinary priority")
+	brain._attacker = u
+	check(brain._priority(u) < 0.5, "whoever is shooting comes first")
+	brain.post = game.posts[0]
+	brain.place = 0
+	var first := brain._guard_spot()
+	brain.place = 1
+	check(first.distance_to(brain._guard_spot()) > 3.0, "guards stand apart")
+	# a battered vehicle burns, rides its springs, and loses its turret
+	var tank: Vehicle = game.vehicles.filter(func(x): return x.kind == "tank").front()
+	if tank != null:
+		tank.health = float(tank.def.health) * 0.2
+		await frames(5)
+		check(tank._fire != null and tank._fire.visible, "a badly hit tank burns")
+		tank.velocity = Vector3(0, 0, -8)
+		tank._ride(0.05)
+		check(absf(tank._chassis.rotation.x) > 0.001, "it pitches as it moves off")
+		var wreck := Wreck.new()
+		wreck.game = game
+		game.add_child(wreck)
+		wreck.take(tank)
+		check(wreck._top != null and wreck._flames.size() == 3, "the wreck burns and throws its turret")
+		wreck.queue_free()
+	DB.settings.style = "ps2"
+
 ## Every soldier and hero has a sprite sheet, and figures use it in the retro look.
 func test_retro() -> void:
 	var sheets := 0
@@ -363,6 +433,7 @@ func _ready() -> void:
 		await test_retro()
 		test_animation()
 		await test_ai()
+		await test_actions()
 		await test_first_person()
 		await test_modes()
 		await test_run()
