@@ -10,6 +10,7 @@ func _ready() -> void:
 	test_vehicle_sprites()
 	await test_ambient()
 	await test_scenery()
+	await test_negative_score()
 	await test_impacts()
 	await test_polish()
 	await test_first_person()

@@ -478,6 +478,22 @@ func test_polish() -> void:
 	check(app.hud.face_frame(me, 0.016) == 4, "and hangs when nearly gone")
 	app.pc.zoomed = true
 	check(app.hud.scoped(me), "a marksman looks through a scope")
+	app.pc.first_person = false
+	check(not app.hud.scoped(me), "but not from behind")
+	app.pc.first_person = true
+	for w in DB.weapons.values():
+		var label: String = "2 " + w.name
+		var s: int = app.hud.fit_size(label, 122.0, 13)
+		check(app.hud.font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, s).x <= 122.0, "%s fits the status bar" % w.name)
+	# a comrade standing in the viewer's face is left out of the picture
+	var mate: Soldier = game.units.filter(func(x): return x != me and x.team == me.team)[0]
+	game.deploy(mate, game.posts[0], DB.factions.kpa.classes[0])
+	mate.global_position = app.pc.camera.global_position + Vector3(0.3, -1.6, 0.3)
+	mate.model._process(0.016)
+	var crowded: bool = mate.model._flat.visible
+	mate.global_position = app.pc.camera.global_position + Vector3(0, -1.6, 6.0)
+	mate.model._process(0.016)
+	check(not crowded and mate.model._flat.visible, "a sprite too close to the eye is not drawn")
 	me.health = me.max_health
 	game.finish(0)
 	await frames(40)
@@ -486,6 +502,16 @@ func test_polish() -> void:
 	app.queue_free()
 	await frames(2)
 	DB.settings.style = "ps2"
+
+## A soldier in disgrace (a negative score) still has the basic classes.
+func test_negative_score() -> void:
+	await new_game({"bots": 4, "spectate": true})
+	var u: Soldier = game.units[0]
+	u.score = -3
+	check(game.class_unlocked(u, DB.factions.kpa.classes[0]), "the rifleman is never locked")
+	check(not game.class_unlocked(u, DB.factions.kpa.classes[5]), "rewards stay locked")
+	game._spawn_bot(u)
+	check(u.alive, "and a computer soldier in disgrace still respawns")
 
 ## Shots throw up what they strike.
 func test_impacts() -> void:
@@ -621,6 +647,7 @@ func _ready() -> void:
 		test_vehicle_sprites()
 		await test_ambient()
 		await test_scenery()
+		await test_negative_score()
 		await test_impacts()
 		await test_polish()
 		await test_first_person()

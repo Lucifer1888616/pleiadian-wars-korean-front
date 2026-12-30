@@ -126,6 +126,9 @@ func _setup_flat(sheet: Texture2D) -> void:
 	add_child(gun)
 
 ## The column follows where the camera is; the row was set by `animate`.
+## Metres within which a sprite is left out.
+const CROWDING := 1.15
+
 ## Plays a one-off action over whatever the soldier is doing.
 func play(act: int) -> void:
 	if _flat == null or _act_sheet == null or _dead:
@@ -156,6 +159,9 @@ func _process(delta: float) -> void:
 	if cam == null:
 		return
 	var seen := global_basis.orthonormalized().inverse() * (cam.global_position - global_position)
+	# someone shoulder to shoulder with the viewer is not drawn: a flat picture
+	# that close would cover the whole screen
+	_flat.visible = Vector2(seen.x, seen.z).length() * scale.x > CROWDING or absf(seen.y) > 3.0
 	var row := _row
 	if _dead:
 		row = _death * Sprites.DIE_FRAMES + death_frame()

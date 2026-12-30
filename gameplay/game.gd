@@ -194,7 +194,9 @@ func owned_posts(t: int) -> Array:
 	return posts.filter(func(p): return p.owner_team == t)
 
 func class_unlocked(u: Soldier, data: Dictionary) -> bool:
-	return u.score >= int(data.get("unlock_score", 0))
+	# the basic classes are never lost, however far a score has fallen
+	var need := int(data.get("unlock_score", 0))
+	return need <= 0 or u.score >= need
 
 func heroes_for(t: int) -> Array:
 	return DB.factions[config.factions[t]].heroes

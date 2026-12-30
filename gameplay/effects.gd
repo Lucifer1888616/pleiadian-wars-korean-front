@@ -73,6 +73,11 @@ func mark(pos: Vector3, normal: Vector3) -> void:
 func anim(name: String, pos: Vector3, width: float, tint := Color.WHITE, rise := 0.0) -> Sprite3D:
 	if _anims.is_empty():
 		return null
+	# dust and flecks right under the viewer's nose would only be great squares
+	if name in ["puff", "chips", "leaves"]:
+		var cam := get_viewport().get_camera_3d()
+		if cam and cam.global_position.distance_squared_to(pos) < 6.25:
+			return null
 	var a: Dictionary = _anims[_next_anim]
 	_next_anim = (_next_anim + 1) % _anims.size()
 	var node: Sprite3D = a.node

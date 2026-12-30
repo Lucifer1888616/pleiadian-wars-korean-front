@@ -559,3 +559,10 @@ Collision and handling are unchanged. `tools/vehicles.tscn` renders them.
 - Contact shadows under trees, rocks and props.
 - Animated status-bar portrait (glances, winces, hangs), hit and kill marks, low-health pulse, blast flare,
   marksman's scope, turning soldier on the deployment screen, sliding victory and defeat banner.
+
+## Entry 39 — 2026-12-30: fault sweep
+
+Ran battles with drawing on (`tools/soak.tscn`) and screens at other sizes (`tools/size_shot.tscn`). Fixed:
+- A negative score locked every class: bots could not respawn (script errors) and the player had no class to pick.
+- A comrade shoulder to shoulder with the viewer covered the screen; dust at the feet did the same in a corner.
+- Long weapon names overran the status bar. The marksman's scope showed in third person.

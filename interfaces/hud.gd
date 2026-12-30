@@ -389,6 +389,13 @@ func _panel(r: Rect2) -> void:
 	draw_rect(Rect2(r.position + Vector2(0, r.size.y - 4), Vector2(r.size.x, 4)), Color("#24201c"))
 	draw_rect(Rect2(r.position + Vector2(r.size.x - 4, 0), Vector2(4, r.size.y)), Color("#24201c"))
 
+## The largest size, up to `most`, at which `text` fits in `width`.
+func fit_size(text: String, width: float, most: int) -> int:
+	var s := most
+	while s > 7 and font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, s).x > width:
+		s -= 1
+	return s
+
 func _figure_box(r: Rect2, value: String, label: String, colour := RED) -> void:
 	_panel(r)
 	_text(Vector2(r.get_center().x, r.position.y + 52), value, 44, colour, true)
@@ -472,7 +479,7 @@ func _combat_marks(u: Soldier, w: float, h: float) -> void:
 
 ## Looking down a marksman's sight: all dark but the glass.
 func scoped(u: Soldier) -> bool:
-	return pc.zoomed and pc.enabled and not game.over and u.vehicle == null and float(u.weapon().def.get("zoom", 45.0)) < 35.0
+	return pc.zoomed and pc.enabled and pc.first_person and not game.over and u.vehicle == null and float(u.weapon().def.get("zoom", 45.0)) < 35.0
 
 func _scope(w: float, h: float) -> void:
 	var mid := Vector2(w, h) * 0.5
@@ -584,7 +591,8 @@ func _retro_vitals(u: Soldier, w: float, h: float) -> void:
 	var arms := Rect2(unit * 3.0, top, unit * 1.1, BAR)
 	_panel(arms)
 	for i in u.weapons.size():
-		_text(Vector2(arms.position.x + 14, top + 28 + i * 20), "%d %s" % [i + 1, u.weapons[i].def.name], 13, Color("#f8d040") if i == u.weapon_index else Color("#8c847c"))
+		var label := "%d %s" % [i + 1, u.weapons[i].def.name]
+		_text(Vector2(arms.position.x + 10, top + 28 + i * 20), label, fit_size(label, arms.size.x - 18, 13), Color("#f8d040") if i == u.weapon_index else Color("#8c847c"))
 	_text(Vector2(arms.get_center().x, h - 12), "ARMS", 13, PAPER, true)
 	_face(u, Rect2(unit * 4.1, top, unit * 0.9, BAR))
 	_figure_box(Rect2(unit * 5.0, top, unit * 1.0, BAR), str(u.grenades), "GRENADES", Color("#d8a020"))
