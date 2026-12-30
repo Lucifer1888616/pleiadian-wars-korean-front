@@ -9,6 +9,8 @@ var vehicle_nav := NavGrid.new()
 var blockers: Array = []
 var _spinners: Array[Node3D] = []
 var _statics: Geo
+## Sprite trees, shrubs and rocks of the retro look, or null.
+var scenery: Scenery = null
 ## Static geometry is split into squares so that unseen parts are culled.
 var _chunks := {}
 var _surface := "default"
@@ -33,8 +35,14 @@ func build(d: Dictionary) -> void:
 	_body.collision_layer = 1
 	add_child(_body)
 	_environment()
+	if DB.retro():
+		scenery = Scenery.new()
+		scenery.snow = theme.get("snow", false)
+		add_child(scenery)
 	for o in d.get("objects", []):
 		_object(o)
+	if scenery:
+		scenery.plant()
 	_terrain()
 	_water()
 	for p in d.get("posts", []):
@@ -1399,6 +1407,13 @@ func _grass() -> void:
 	mat.vertex_color_is_srgb = true
 	mat.roughness = 1.0
 	mesh.surface_set_material(0, mat)
+	if scenery:
+		# in the retro look the tufts ripple and part
+		var moving := ShaderMaterial.new()
+		moving.shader = load("res://shaders/grass.gdshader")
+		moving.set_shader_parameter("blades", load("res://assets/textures/blades.png"))
+		mesh.surface_set_material(0, moving)
+		scenery.follow(moving)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
 	var tone := Color("#c8c4a0") if kind == "snow" else _tone("ground", "#8c8a44").lightened(0.08)
@@ -1503,6 +1518,13 @@ func _roof(origin: Vector3, rot: float, y: float, w: float, d: float) -> void:
 ## Destructible objects are built into their own body; the rest is merged.
 func _object(o: Dictionary) -> void:
 	_holder = self
+	if scenery and str(o.type) in Scenery.NATURAL:
+		var spot := Vector3(o.pos[0], height_at(o.pos[0], o.pos[1]), o.pos[1])
+		if scenery.add(o.type, spot):
+			# the builder still lays the colliders; its geometry is thrown away
+			_statics = Geo.new()
+			_shape_object(o)
+			return
 	if not Structure.KINDS.has(o.type):
 		var cell := Vector2i(floori(o.pos[0] / 60.0), floori(o.pos[1] / 60.0))
 		if not _chunks.has(cell):
@@ -1520,6 +1542,14 @@ func _object(o: Dictionary) -> void:
 	_statics = Geo.new()
 	_shape_object(o)
 	s.finish(_statics.commit(), blockers.slice(first))
+	if scenery and Scenery.KINDS.has(o.type):
+		var yaw := deg_to_rad(float(o.get("rot", 0)))
+		var node := SceneSprite.make(o.type, yaw, scenery.snow)
+		if node:
+			var spot := Vector3(o.pos[0], height_at(o.pos[0], o.pos[1]), o.pos[1])
+			if o.type == "crates":
+				spot += Basis(Vector3.UP, yaw) * Vector3(0.5, 0, 0)
+			s.dress(node, spot)
 	_body = world
 	structures.append(s)
 

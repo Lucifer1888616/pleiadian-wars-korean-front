@@ -25,6 +25,7 @@ var destroyed := false
 var footprints: Array = []
 var bounds := AABB()
 var _visual: Node3D
+var _picture: SceneSprite
 
 func setup(owner_map: BattleMap, type: String) -> void:
 	map = owner_map
@@ -43,6 +44,14 @@ func finish(mesh: ArrayMesh, rects: Array) -> void:
 func holder() -> Node3D:
 	return _visual
 
+## Shows a drawn sprite in place of the built mesh, which still gives the bounds.
+func dress(node: SceneSprite, at: Vector3) -> void:
+	for c in _visual.get_children():
+		(c as Node3D).visible = false
+	_picture = node
+	_visual.add_child(node)
+	node.global_position = at
+
 ## Distance from a point to the nearest part of the structure's box.
 func distance_to(p: Vector3) -> float:
 	return p.distance_to(p.clamp(bounds.position, bounds.end))
@@ -51,6 +60,8 @@ func take_damage(amount: float, attacker: Soldier) -> void:
 	if destroyed:
 		return
 	health -= amount
+	if is_instance_valid(_picture):
+		_picture.struck()
 	if health <= 0.0:
 		destroy(attacker)
 

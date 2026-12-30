@@ -12,9 +12,42 @@ var _debris: Array = []
 var _next_debris := 0
 static var _blob: StandardMaterial3D
 ## Frame animations of the retro look: name -> [frames, frames a second].
-const STRIPS := {"boom": [9, 16.0], "puff": [6, 14.0], "spark": [5, 22.0], "muzzle": [3, 30.0], "warp": [7, 14.0]}
+const STRIPS := {"boom": [9, 16.0], "puff": [6, 14.0], "spark": [5, 22.0], "muzzle": [3, 30.0], "warp": [7, 14.0],
+	"hit": [4, 20.0], "chips": [5, 15.0], "leaves": [6, 8.0], "splash": [7, 14.0]}
+var _marks: Array[MeshInstance3D] = []
+var _next_mark := 0
 var _anims: Array = []
 var _next_anim := 0
+
+## What a shot kicks up depends on what it strikes.
+func impact(surface: String, pos: Vector3, normal: Vector3, color: Color) -> void:
+	match surface:
+		"soldier":
+			anim("hit", pos, 0.8)
+		"metal":
+			anim("spark", pos, 0.9, color.lightened(0.55))
+			anim("chips", pos, 0.9, Color(0.75, 0.77, 0.8))
+		"wood":
+			anim("chips", pos, 1.1, Color(0.66, 0.48, 0.26))
+		"leaves":
+			anim("leaves", pos, 1.5)
+		"water":
+			anim("splash", Vector3(pos.x, maxf(pos.y, 0.0) + 0.5, pos.z), 1.5)
+		_:
+			anim("spark", pos, 0.7, color.lightened(0.55))
+			anim("chips", pos, 0.9, Color(0.62, 0.55, 0.45))
+			anim("puff", pos, 0.9, Color(1.2, 1.1, 1.0))
+			mark(pos, normal)
+
+## A bullet pock on whatever was hit; the oldest is reused.
+func mark(pos: Vector3, normal: Vector3) -> void:
+	if _marks.is_empty():
+		return
+	var m := _marks[_next_mark]
+	_next_mark = (_next_mark + 1) % _marks.size()
+	var up := Vector3.RIGHT if absf(normal.y) > 0.99 else Vector3.UP
+	m.global_transform = Transform3D(Basis.looking_at(-normal, up), pos + normal * 0.02)
+	m.visible = true
 
 ## Plays one of the drawn animations, `width` metres across, facing the camera.
 func anim(name: String, pos: Vector3, width: float, tint := Color.WHITE, rise := 0.0) -> Sprite3D:
@@ -204,6 +237,23 @@ func _process(delta: float) -> void:
 func _ready() -> void:
 	if DisplayServer.get_name() == "headless":
 		return
+	if DB.retro():
+		var quad_mark := QuadMesh.new()
+		quad_mark.size = Vector2(0.22, 0.22)
+		var pock := StandardMaterial3D.new()
+		pock.albedo_texture = Sprites.sheet("fx_mark")
+		pock.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		pock.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+		pock.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		quad_mark.material = pock
+		for i in 90:
+			var m := MeshInstance3D.new()
+			m.mesh = quad_mark
+			m.visible = false
+			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			m.visibility_range_end = 60.0
+			add_child(m)
+			_marks.append(m)
 	for i in 60:
 		var sprite := Sprite3D.new()
 		sprite.billboard = BaseMaterial3D.BILLBOARD_ENABLED

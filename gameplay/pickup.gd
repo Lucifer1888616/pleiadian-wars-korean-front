@@ -8,6 +8,12 @@ var charges := 3
 var _base := INF
 
 func _ready() -> void:
+	if DB.retro():
+		var picture := SceneSprite.make("supply")
+		if picture:
+			picture.spin = 7.0
+			add_child(picture)
+			return
 	Meshes.instance(Meshes.build([
 		# ammunition tin with latches and stencil band
 		["box", Vector3(-0.16, 0.2, 0), Vector3(0.34, 0.36, 0.52), Color("#4c5434"), Vector3.ZERO, "paint"],

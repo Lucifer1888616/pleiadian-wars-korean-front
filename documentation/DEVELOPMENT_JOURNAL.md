@@ -542,3 +542,13 @@ Collision and handling are unchanged. `tools/vehicles.tscn` renders them.
 - Crows over open maps, watch fires at command posts, knees giving on landing, feet shuffling on the turn.
 - Sheets are loaded during battle setup and held in 16-bit colour (two-faction battle: 884 MB down to 463 MB).
 - Scenery and buildings remain 3D.
+
+## Entry 37 — 2026-12-30: scenery as sprites, moving landscape, surface impacts
+
+- Pines, broadleaf trees, shrubs, rocks, fuel drums, crate stacks, trucks and supply packs are sprites rendered
+  from the same builders as the 3D map (`tools/bake_scenery.tscn`); colliders are unchanged. Buildings, walls and
+  sandbag lines stay 3D.
+- Foliage sways, parts round the player and thrashes near blasts, and thins when the viewer is inside it. Grass
+  ripples and is trodden aside. Leaves drift, motes rise underground, lamps and crystals pulse.
+- Hits differ by surface: troops, metal, wood, stone (with bullet pocks), leaves and water. A shaft of light marks a
+  captured post.

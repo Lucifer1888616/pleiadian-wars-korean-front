@@ -339,6 +339,8 @@ func cheer(team: int, near := Vector3.INF, reach := 14.0) -> void:
 
 func on_post_captured(p: CommandPost) -> void:
 	cheer(p.owner_team, p.position)
+	if DB.retro():
+		effects.anim("warp", p.position + Vector3(0, 4.0, 0), 8.0, CommandPost.COLORS[p.owner_team].lightened(0.5))
 	for u in units:
 		if u.alive and u.team == p.owner_team and u.global_position.distance_to(p.global_position) < CommandPost.RADIUS + 1.0:
 			u.captures += 1

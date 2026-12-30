@@ -39,6 +39,20 @@ func fire(owner: Soldier, from: Vector3, dir: Vector3, d: Dictionary, boost := 1
 		"damage": float(d.damage) * boost * (1.2 if owner.is_player and game.has_perk("hotloads") else 1.0), "splash": float(d.get("splash", 0.0)), "life": float(d.get("life", 1.6)),
 		"color": Color(d.get("color", "#ffd060")), "grenade": false, "exclude": exclude})
 
+## What the thing hit is made of, as far as the effects care.
+func surface_of(col: Object, at: Vector3) -> String:
+	if col is Soldier:
+		return "soldier"
+	if col is Vehicle:
+		return "metal"
+	if col is Structure:
+		return "wood" if col.kind in ["crates", "hanok"] else ("metal" if col.kind in ["truck", "barrels", "radar", "lab"] else "stone")
+	if at.y < 0.4 and game.map.in_water(at.x, at.z):
+		return "water"
+	if game.map.scenery and game.map.scenery.foliage_at(at):
+		return "leaves"
+	return "stone"
+
 func grenade(owner: Soldier, from: Vector3, vel: Vector3) -> void:
 	if live.size() < MAX:
 		live.append({"pos": from, "vel": vel, "owner": owner, "team": owner.team, "damage": 130.0, "splash": 6.0,
@@ -91,9 +105,12 @@ func _physics_process(delta: float) -> void:
 			if p.splash > 0.0:
 				game.explode(p.pos, p.splash, p.damage, p.owner if is_instance_valid(p.owner) else null, p.team)
 			elif hit:
-				game.effects.burst(p.pos, p.color, 6, 3.0)
-				if not (hit.collider is Soldier):
-					game.effects.dust(p.pos, Color(0.6, 0.52, 0.4, 0.55))
+				if DB.retro():
+					game.effects.impact(surface_of(hit.collider, p.pos), p.pos, hit.normal, p.color)
+				else:
+					game.effects.burst(p.pos, p.color, 6, 3.0)
+					if not (hit.collider is Soldier):
+						game.effects.dust(p.pos, Color(0.6, 0.52, 0.4, 0.55))
 				Sfx.play_small("impact", p.pos)
 			live.remove_at(i)
 		i -= 1

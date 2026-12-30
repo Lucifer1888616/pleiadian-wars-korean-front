@@ -9,6 +9,8 @@ func _ready() -> void:
 	await test_actions()
 	test_vehicle_sprites()
 	await test_ambient()
+	await test_scenery()
+	await test_impacts()
 	await test_first_person()
 	await test_retro()
 	await test_modes()

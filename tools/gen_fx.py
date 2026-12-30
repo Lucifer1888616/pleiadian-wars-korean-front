@@ -121,6 +121,67 @@ def bird(d, s, t, rng):
     d.polygon([(mid + 2, mid - 1), (mid + s * 0.46, mid + lift), (mid + s * 0.2, mid + lift * 0.4 + 3), (mid + 2, mid + 2)], fill=dark)
     d.ellipse([mid - 2, mid - 3, mid + 2, mid + 4], fill=dark)
 
+def hit(d, s, t, rng):
+    """A shot finding a soldier: a short hot burst."""
+    mid = s / 2
+    blob(d, mid, mid, s * 0.2 * (1.0 - t), (255, 240, 200, 255))
+    seeds = random.Random(3)
+    for i in range(9):
+        a = seeds.uniform(0, math.tau)
+        far = s * 0.42 * (t + 0.15) * seeds.uniform(0.5, 1.0)
+        x, y = mid + math.cos(a) * far, mid + math.sin(a) * far + t * t * s * 0.25
+        blob(d, x, y, max(2.2 * (1.0 - t), 0.6), (214, 60, 24, 255) if i % 2 else (255, 160, 50, 255))
+
+def chips(d, s, t, rng):
+    """Splinters and flakes knocked off what was struck (tinted by the game)."""
+    mid = s / 2
+    seeds = random.Random(8)
+    for i in range(12):
+        a = seeds.uniform(math.pi * 0.9, math.pi * 2.1)
+        reach = s * 0.48 * t * seeds.uniform(0.4, 1.0) + 1
+        x, y = mid + math.cos(a) * reach, mid + math.sin(a) * reach + t * t * s * 0.45
+        big = 3 if i % 3 == 0 else 2
+        d.polygon([(x, y), (x + big, y + 1), (x + 1, y + big)], fill=(255, 255, 255, 255) if i % 2 else (190, 190, 190, 255))
+
+def leaves(d, s, t, rng):
+    """Leaves and needles shaken loose."""
+    mid = s / 2
+    seeds = random.Random(21)
+    for i in range(11):
+        x = mid + seeds.uniform(-0.3, 0.3) * s + math.sin(t * 9 + i) * 3
+        y = mid + seeds.uniform(-0.3, 0.2) * s + t * s * 0.42 * seeds.uniform(0.6, 1.2)
+        w = 3 if int(t * 8 + i) % 2 else 1
+        d.ellipse([x, y, x + w, y + 4 - w], fill=(96, 128, 52, 255) if i % 3 else (176, 146, 44, 255))
+
+def splash(d, s, t, rng):
+    """A column of water thrown up, falling back into rings."""
+    mid = s / 2
+    tall = math.sin(math.pi * min(t * 1.15, 1.0)) * s * 0.8
+    base = s - 4
+    if tall > 2:
+        d.polygon([(mid - 4, base), (mid - 1.5, base - tall), (mid + 1.5, base - tall * 0.9), (mid + 4, base)], fill=(186, 214, 226, 255))
+    seeds = random.Random(4)
+    for i in range(9):
+        x = mid + seeds.uniform(-1, 1) * s * 0.4 * (t + 0.1)
+        y = base - tall * seeds.uniform(0.3, 1.1)
+        d.rectangle([x, y, x + 1, y + 1], fill=(232, 244, 250, 255))
+    r = s * 0.46 * t + 3
+    d.ellipse([mid - r, base - 3, mid + r, base + 2], outline=(214, 232, 240, 255), width=1)
+
+def mark(d, s, t, rng):
+    """The pock a bullet leaves."""
+    mid = s / 2
+    blob(d, mid, mid, s * 0.36, (44, 38, 32, 255))
+    blob(d, mid, mid, s * 0.18, (8, 6, 6, 255))
+    for k in range(5):
+        a = k * 1.3
+        d.line([mid, mid, mid + math.cos(a) * s * 0.5, mid + math.sin(a) * s * 0.5], fill=(36, 30, 26, 255))
+
+strip("hit", 24, 4, hit)
+strip("chips", 32, 5, chips)
+strip("leaves", 32, 6, leaves)
+strip("splash", 40, 7, splash)
+strip("mark", 10, 1, mark)
 strip("bird", 24, 4, bird)
 strip("fire", 32, 6, fire)
 strip("grenade", 16, 4, grenade)

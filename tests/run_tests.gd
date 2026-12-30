@@ -376,6 +376,72 @@ func test_modes() -> void:
 	check(blades, "the hunted carry only blades")
 	check(game.over, "a Hunt ends (%s)" % str(game.tickets))
 
+## Trees, shrubs and rocks are sprites that keep their cover, and drums still burn.
+func test_scenery() -> void:
+	for kind in Scenery.KINDS:
+		var spec: Dictionary = Scenery.KINDS[kind]
+		for snowy in [false, true]:
+			var art := Sprites.sheet(Scenery.sheet_name(kind, snowy))
+			check(art != null and art.get_size() == Vector2(spec.cell.x * spec.across, spec.cell.y), "scenery sheet " + Scenery.sheet_name(kind, snowy))
+	DB.settings.style = "retro"
+	for id in DB.maps:
+		var map := BattleMap.new()
+		add_child(map)
+		map.build(DB.maps[id])
+		var wanted: int = DB.maps[id].objects.filter(func(o): return o.type in Scenery.NATURAL).size()
+		var drawn := 0
+		for kind in Scenery.NATURAL:
+			drawn += map.scenery.count(kind)
+		check(drawn == wanted, "%s: every tree, shrub and rock is drawn (%d of %d)" % [id, drawn, wanted])
+		var blockers := map.blockers.size()
+		map.free()
+		DB.settings.style = "ps2"
+		var solid := BattleMap.new()
+		add_child(solid)
+		solid.build(DB.maps[id])
+		check(solid.blockers.size() == blockers, "%s: sprites block the same ground as the 3D scenery" % id)
+		solid.free()
+		DB.settings.style = "retro"
+	await new_game({"bots": 2, "spectate": true})
+	var drums: Array = game.map.structures.filter(func(s): return s.kind in ["barrels", "crates", "truck"])
+	check(not drums.is_empty() and drums.all(func(s): return is_instance_valid(s._picture)), "destructible props are sprites")
+	var s: Structure = drums[0]
+	s.take_damage(1.0, null)
+	check(s._picture._struck > 0.0, "a hit prop jolts")
+	s.destroy(null)
+	await frames(3)
+	check(not is_instance_valid(s._picture), "and leaves rubble when destroyed")
+	var truck := SceneSprite.make("truck", 0.0)
+	check(truck.column(Vector3(0, 0, -5)) == 0 and truck.column(Vector3(5, 0, 0)) == 4, "a truck shows its own side")
+	truck.free()
+	var pack := Pickup.new()
+	pack.game = game
+	game._pickups.add_child(pack)
+	await frames(2)
+	check(pack.get_child(0) is SceneSprite, "a supply pack is a spinning sprite")
+	game.map.scenery.blast(Vector3(5, 0, 5))
+	game.map.scenery._process(0.1)
+	check(game.map.scenery._blasts.any(func(b): return b.w < 0.2), "a blast reaches the branches")
+	DB.settings.style = "ps2"
+
+## Shots throw up what they strike.
+func test_impacts() -> void:
+	for name in ["hit", "chips", "leaves", "splash"]:
+		var art := Sprites.sheet("fx_" + name)
+		check(art != null and art.get_width() == art.get_height() * Effects.STRIPS[name][0], "effect strip " + name)
+	DB.settings.style = "retro"
+	await new_game({"bots": 2, "spectate": true})
+	var shots := game.projectiles
+	check(shots.surface_of(game.units[0], Vector3.ZERO) == "soldier", "a soldier")
+	check(shots.surface_of(game.vehicles[0], Vector3.ZERO) == "metal", "a vehicle")
+	var crate: Array = game.map.structures.filter(func(s): return s.kind == "crates")
+	check(crate.is_empty() or shots.surface_of(crate[0], Vector3.ZERO) == "wood", "a crate")
+	var trees: Array = DB.maps.kaesong.objects.filter(func(o): return o.type in ["tree", "pine"])
+	var at := Vector3(trees[0].pos[0], game.map.height_at(trees[0].pos[0], trees[0].pos[1]) + 1.0, trees[0].pos[1])
+	check(shots.surface_of(null, at) == "leaves", "a tree sheds leaves")
+	check(shots.surface_of(null, Vector3(0.0, 1.0, 0.0)) == "stone", "open ground")
+	DB.settings.style = "ps2"
+
 ## Crows, watch fires, landing and turning.
 func test_ambient() -> void:
 	DB.settings.style = "retro"
@@ -491,6 +557,8 @@ func _ready() -> void:
 		await test_actions()
 		test_vehicle_sprites()
 		await test_ambient()
+		await test_scenery()
+		await test_impacts()
 		await test_first_person()
 		await test_modes()
 		await test_run()

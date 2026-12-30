@@ -9,6 +9,8 @@ var game: Game
 var birds: Array = []
 var fires: Array[Sprite3D] = []
 var _time := 0.0
+var _drift: CPUParticles3D
+var _glow: StandardMaterial3D
 
 func setup(g: Game) -> void:
 	game = g
@@ -19,6 +21,10 @@ func setup(g: Game) -> void:
 		fire.position = Vector3(spot.x, g.map.height_at(spot.x, spot.z) + 0.45, spot.z)
 		add_child(fire)
 		fires.append(fire)
+	_glow = Meshes.material("glow")
+	if not theme.get("snow", false):
+		_drift = _drifting(theme.get("cavern", false))
+		add_child(_drift)
 	if theme.get("cavern", false):
 		return   # nothing flies underground
 	var reach: float = g.map.size * 0.3
@@ -30,14 +36,56 @@ func setup(g: Game) -> void:
 			birds.append({"node": node, "centre": centre, "radius": randf_range(9.0, 24.0), "angle": randf() * TAU,
 				"speed": randf_range(0.18, 0.34) * (1.0 if flock == 0 else -1.0), "beat": randf_range(7.0, 11.0), "offset": randf() * 4.0})
 
+## Leaves tumbling past in the open, or slow motes of light underground.
+func _drifting(cavern: bool) -> CPUParticles3D:
+	var p := CPUParticles3D.new()
+	var quad := QuadMesh.new()
+	quad.size = Vector2(0.05, 0.05) if cavern else Vector2(0.13, 0.08)
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	mat.vertex_color_use_as_albedo = true
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	quad.material = mat
+	p.mesh = quad
+	p.amount = 90 if cavern else 70
+	p.lifetime = 9.0
+	p.preprocess = 9.0
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	p.emission_box_extents = Vector3(22, 5, 22)
+	p.direction = Vector3(0, 1, 0) if cavern else Vector3(1, -0.2, 0.3)
+	p.spread = 25.0
+	p.gravity = Vector3(0, 0.02, 0) if cavern else Vector3(0.1, -0.22, 0.04)
+	p.initial_velocity_min = 0.1 if cavern else 0.7
+	p.initial_velocity_max = 0.4 if cavern else 1.8
+	p.angle_min = -180.0
+	p.angle_max = 180.0
+	p.angular_velocity_min = 0.0 if cavern else -240.0
+	p.angular_velocity_max = 0.0 if cavern else 240.0
+	p.color = Color(0.6, 0.95, 1.0) if cavern else Color(0.68, 0.46, 0.14)
+	return p
+
+func _exit_tree() -> void:
+	if _glow:
+		_glow.albedo_color = Color.WHITE
+
 ## Gunfire and blasts scatter them upward for a while.
 func startle(at: Vector3) -> void:
+	if game.map.scenery:
+		game.map.scenery.blast(at)
 	for b in birds:
 		if Vector2(at.x - b.centre.x, at.z - b.centre.z).length() < 40.0:
 			b["fright"] = 2.5
 
 func _process(delta: float) -> void:
 	_time += delta
+	# lamps, crystals and reactor seams breathe
+	if _glow:
+		var level := 0.92 + 0.16 * sin(_time * 3.1) + 0.05 * sin(_time * 11.0)
+		_glow.albedo_color = Color(level, level, level)
+	var cam := get_viewport().get_camera_3d()
+	if _drift and cam:
+		_drift.global_position = cam.global_position + Vector3(0, 1.5, 0)
 	for i in fires.size():
 		fires[i].frame = int(_time * 10.0 + i * 2) % 6
 	for b in birds:
