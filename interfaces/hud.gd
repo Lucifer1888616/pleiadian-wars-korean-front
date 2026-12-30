@@ -74,6 +74,7 @@ func _draw() -> void:
 			_retro_vitals(u, w, h)
 		else:
 			_vitals(u, w, h)
+		_wounds(w, h)
 	if Input.is_action_pressed("scores") or (game.over and game.director == null):
 		_scoreboard(w, h)
 
@@ -213,7 +214,7 @@ func _vitals(u: Soldier, w: float, h: float) -> void:
 				_text(Vector2(w - 296, h - 52), "%d" % wp.mag, 32)
 				_text(Vector2(w - 226, h - 52), "/ %d" % wp.reserve, 18)
 				if wp.reload > 0.0:
-					_bar(Rect2(w - 296, h - 40, 270, 8), 1.0 - wp.reload / float(wp.def.reload), PAPER)
+					_bar(Rect2(w - 296, h - 40, 270, 8), 1.0 - wp.reload / wp.reload_len, PAPER)
 			"heat":
 				_bar(Rect2(w - 296, h - 72, 270, 18), wp.heat, Color("#ff5020") if wp.overheated else Color("#e0a020"))
 				_text(Vector2(w - 296, h - 34), "OVERHEATED" if wp.overheated else "Heat", 14)
@@ -261,19 +262,22 @@ const RED := Color("#d83018")
 const BAR := 92.0
 var _faces := {}
 
-## Which drawn frame of a weapon shows: 0 ready; a gun then fires (1), recovers
-## (2) and reloads (3); a blade is drawn back (1), cuts (2) and follows (3).
-static func weapon_frame(melee: bool, recoil: float, reloading: bool, swing: float) -> int:
+## Which drawn frame of a weapon shows. A gun: 0 ready, 1 firing, 2 recovering,
+## then reloading through 3 (charge out), 4 (charge in) and 5 (action worked).
+## A blade: drawn back (1), cutting (2) and following through (3).
+static func weapon_frame(melee: bool, kick: float, reload: float, swing: float) -> int:
 	if melee:
 		if swing <= 0.0:
 			return 0
 		var t := 1.0 - swing
 		return 1 if t < 0.2 else (2 if t < 0.5 else (3 if t < 0.82 else 0))
-	if recoil > 0.6:
+	if kick > 0.6:
 		return 1
-	if recoil > 0.15:
+	if kick > 0.15:
 		return 2
-	return 3 if reloading else 0
+	if reload >= 0.0:
+		return 3 if reload < 0.36 else (4 if reload < 0.72 else (5 if reload < 0.93 else 0))
+	return 0
 
 var _stride := 0.0
 var _held := ""
@@ -282,7 +286,7 @@ var _land := 0.0
 var _fell := 0.0
 var _sway := 0.0
 var _last_yaw := 0.0
-var _last_recoil := 0.0
+var _last_kick := 0.0
 var _casings: Array = []
 
 ## The weapon, drawn large and flat at the foot of the screen: it sways with the
@@ -291,9 +295,10 @@ func _weapon_view(u: Soldier, w: float, h: float) -> void:
 	var weapon := u.weapon()
 	var delta := get_process_delta_time()
 	var melee: bool = weapon.def.type == "melee"
-	var recoil: float = u.model.recoil
+	var kick: float = weapon.kick
+	var reload: float = clampf(1.0 - weapon.reload / weapon.reload_len, 0.0, 1.0) if weapon.reload > 0.0 else -1.0
 	var swing: float = float(weapon.cd) / float(weapon.def.rate) if melee else 0.0
-	var frame := weapon_frame(melee, recoil, weapon.reload > 0.0, swing)
+	var frame := weapon_frame(melee, kick, reload, swing)
 	# held in the cache: a texture let go before the frame is drawn shows white
 	var art := Sprites.sheet("weapon_%s_%d" % [weapon.id, frame])
 	if art == null:
@@ -319,16 +324,22 @@ func _weapon_view(u: Soldier, w: float, h: float) -> void:
 	var moving := clampf(speed / 3.0, 0.0, 1.0)
 	var bob := Vector2(sin(_stride) * 9.0, absf(cos(_stride)) * 7.0) * scale * 0.5 * moving
 	bob.y += sin(Time.get_ticks_msec() * 0.0019) * 2.0 * scale * (1.0 - moving)   # breathing
-	var drop: float = recoil * 6.0 * scale + _drawing * size.y * 0.7 + _land * 34.0 * scale
-	if weapon.reload > 0.0:
-		drop += sin(clampf(1.0 - weapon.reload / float(weapon.def.reload), 0.0, 1.0) * PI) * 42.0 * scale
+	var drop: float = kick * 7.0 * scale + _drawing * size.y * 0.7 + _land * 34.0 * scale
+	if reload >= 0.0:
+		drop += sin(reload * PI) * 8.0 * scale
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	var at := Vector2((w - size.x) * 0.5 + _sway * scale * 0.4, h - BAR - size.y + 10.0 * scale + drop) + bob
 	draw_texture_rect(art, Rect2(at, size), false)
 	# spent cases tumble out to the right
-	if weapon.def.type == "ammo" and recoil > 0.9 and _last_recoil <= 0.9:
+	if weapon.def.type == "ammo" and kick > 0.9 and _last_kick <= 0.9:
 		_casings.append({"at": at + size * Vector2(0.6, 0.55), "vel": Vector2(randf_range(150, 290), randf_range(-330, -200)), "age": 0.0})
-	_last_recoil = recoil
+	_last_kick = kick
+	# a vented energy weapon steams
+	if weapon.def.type == "heat" and reload >= 0.0:
+		for i in 7:
+			var rise := fposmod(Time.get_ticks_msec() * 0.0011 + i * 0.29, 1.0)
+			var puff := at + size * Vector2(0.52 + 0.04 * sin(i * 2.4 + rise * 5.0), 0.56 - rise * 0.3)
+			draw_rect(Rect2(puff, Vector2.ONE * (4.0 + rise * 14.0) * scale * 0.5), Color(0.85, 0.9, 0.92, 0.6 * (1.0 - rise)))
 	for c in _casings:
 		c.age += delta
 		c.vel.y += 900.0 * delta
@@ -361,13 +372,48 @@ func _face(u: Soldier, r: Rect2) -> void:
 	var side := r.size.y - 12.0
 	draw_texture_rect_region(sheet, Rect2(r.get_center() - Vector2(side, side) * 0.5, Vector2(side, side)), Rect2(37, 22, 23, 23), Color(1.0, 1.0 - hurt * 0.7, 1.0 - hurt * 0.75))
 
+static func weapon_busy(u: Soldier) -> bool:
+	return u.vehicle == null and u.weapon().reload > 0.0
+
+## Red at the edges when struck, with a wedge pointing toward whoever did it.
+func _wounds(w: float, h: float) -> void:
+	var delta := get_process_delta_time()
+	var worst := 0.0
+	for hit in game.hurts:
+		hit.t -= delta * 1.1
+		worst = maxf(worst, hit.t)
+		var to: Vector3 = hit.from - game.player.global_position
+		if Vector2(to.x, to.z).length() > 1.0 and hit.t > 0.0:
+			var local := Basis(Vector3.UP, pc.yaw).inverse() * to
+			var a := atan2(local.z, local.x)
+			var c := Vector2(w, h) * 0.5
+			var tip := c + Vector2.from_angle(a) * 150.0
+			draw_colored_polygon(PackedVector2Array([tip, c + Vector2.from_angle(a - 0.2) * 112.0, c + Vector2.from_angle(a + 0.2) * 112.0]), Color(0.95, 0.12, 0.08, minf(hit.t, 0.85)))
+	game.hurts = game.hurts.filter(func(x): return x.t > 0.0)
+	if worst > 0.0:
+		for band in 4:
+			var edge := 16.0 * (band + 1)
+			var red := Color(0.8, 0.05, 0.02, worst * 0.14)
+			draw_rect(Rect2(0, 0, w, edge), red)
+			draw_rect(Rect2(0, h - edge, w, edge), red)
+			draw_rect(Rect2(0, 0, edge, h), red)
+			draw_rect(Rect2(w - edge, 0, edge, h), red)
+
 func _retro_vitals(u: Soldier, w: float, h: float) -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	if u.vehicle == null and pc.first_person:
 		_weapon_view(u, w, h)
 	var mid := Vector2(w, h) * 0.5
+	# the sight opens as fire is sustained
+	var gap: float = 9.0 + u.weapon().bloom * 14.0
 	for d in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
-		draw_rect(Rect2(mid + d * 9.0 - Vector2(2, 2), Vector2(4, 4)), PAPER)
+		draw_rect(Rect2(mid + d * gap - Vector2(2, 2), Vector2(4, 4)), PAPER)
+	if weapon_busy(u):
+		var w0 := u.weapon()
+		_bar(Rect2(mid.x - 60, mid.y + 34, 120, 8), 1.0 - w0.reload / w0.reload_len, PAPER)
+		_text(mid + Vector2(0, 60), "VENTING" if w0.def.type == "heat" else "RELOADING", 14, PAPER, true)
+	if u.stamina < 0.98:
+		_bar(Rect2(mid.x - 45, h - BAR - 14, 90, 6), u.stamina, Color("#d8b05a"))
 	var top := h - BAR
 	_panel(Rect2(0, top, w, BAR))
 	var unit := w / 8.0

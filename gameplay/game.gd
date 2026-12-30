@@ -218,6 +218,8 @@ func deploy(u: Soldier, post: CommandPost, data: Dictionary, hero := false) -> b
 	if forced != null and not hero:
 		data = forced
 	u.equip(data, hero)
+	if u == player:
+		hurts.clear()
 	if hero and mode_name() == "assault":
 		u.hero_time = 1e9
 	var spot := post.global_position
@@ -300,6 +302,16 @@ func on_death(u: Soldier, attacker: Soldier) -> void:
 		if mode_name() != "assault":
 			u.score = 0
 	_respawns[u] = float(config.respawn)
+
+## Where the player's last wounds came from, for the screen to show.
+var hurts: Array = []
+
+func player_hit(attacker: Soldier, amount: float) -> void:
+	var from: Vector3 = attacker.global_position if attacker else player.global_position
+	hurts.append({"from": from, "t": 1.0, "amount": amount})
+	if hurts.size() > 8:
+		hurts.remove_at(0)
+	shake_at(player.global_position, clampf(amount / 160.0, 0.05, 0.4))
 
 func say_to(u: Soldier, text: String) -> void:
 	if u == player:
@@ -465,6 +477,23 @@ func _tick_posts(delta: float) -> void:
 				if u.vehicle == null or u.vehicle.kind != "saucer":
 					count[u.team] += 1
 		p.tick(delta, count[0], count[1])
+
+func squad_members(t: int, squad: int) -> Array:
+	return _squads.get(t * 1000 + squad, [])
+
+func pickups() -> Array:
+	return _pickups.get_children()
+
+var _noise_at := {}
+
+## Gunfire carries: enemies nearby who see nothing turn to look.
+func noise(from: Soldier) -> void:
+	if elapsed < float(_noise_at.get(from, 0.0)):
+		return
+	_noise_at[from] = elapsed + 1.5
+	for u in units:
+		if u.alive and u.brain and u.team != from.team and u.global_position.distance_squared_to(from.global_position) < 1600.0:
+			u.brain.heard(from.global_position)
 
 ## The first member of a squad still on foot and alive leads it.
 func squad_leader(t: int, squad: int) -> Soldier:

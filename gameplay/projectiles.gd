@@ -72,7 +72,7 @@ func _physics_process(delta: float) -> void:
 				done = true
 				var shooter: Soldier = p.owner if is_instance_valid(p.owner) else null
 				if col is Soldier:
-					var head: float = 1.6 if to.y - col.global_position.y > 1.5 else 1.0
+					var head: float = 1.6 if to.y - col.global_position.y > (1.0 if col.crouch else 1.5) else 1.0
 					col.take_damage(p.damage * head, shooter)
 				elif col is Vehicle:
 					col.take_damage(p.damage, shooter)

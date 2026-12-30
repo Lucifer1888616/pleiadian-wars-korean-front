@@ -4,6 +4,9 @@ extends CharacterBody3D
 ## which is the seam a networked server would feed.
 
 const GRAVITY := 20.0
+const VENT := 1.4          # seconds to vent an energy weapon
+const DRAW := 0.35         # seconds before a freshly drawn weapon can be used
+const STEP := 0.45         # ledges up to this height are walked up
 
 var game: Game
 var team := 0
@@ -65,6 +68,10 @@ var _anim_skip := 0
 var _anim_time := 0.0
 var _shape: CollisionShape3D
 var _corpse_time := 0.0
+var _coyote := 0.0
+var _jump_wanted := 0.0
+var _low := false
+var _thumped := false
 
 func _init() -> void:
 	collision_layer = 2
@@ -90,7 +97,9 @@ func equip(data: Dictionary, hero := false) -> void:
 	for id in data.weapons:
 		var w: Dictionary = DB.weapons[id]
 		weapons.append({"id": id, "def": w, "mag": int(w.get("mag", 0)), "reserve": int(w.get("reserve", 0)),
-			"heat": 0.0, "overheated": false, "cd": 0.0, "reload": 0.0})
+			"heat": 0.0, "overheated": false, "cd": 0.0, "reload": 0.0, "reload_len": float(w.get("reload", VENT)),
+			# `kick` is 1 just after a shot and drives the animation; `bloom` widens sustained fire
+			"kick": 0.0, "bloom": 0.0})
 	weapon_index = 0
 	grenades = int(data.grenades)
 	# upgrades won in a conquest run
@@ -135,6 +144,7 @@ func set_weapon(i: int) -> void:
 	if i != weapon_index and i >= 0 and i < weapons.size():
 		weapon().reload = 0.0
 		weapon_index = i
+		weapon().cd = maxf(weapon().cd, DRAW)
 		_refresh_gun()
 
 func eye() -> Vector3:
@@ -159,8 +169,11 @@ func spawn_at(pos: Vector3) -> void:
 	_body.rotation = Vector3.ZERO
 	_body.position = Vector3.ZERO
 	_corpse_time = 0.0
+	_thumped = false
 	knock = Vector3.ZERO
 	suppression = 0.0
+	_low = false
+	_set_low(false)
 	model.stop_ragdoll()
 	set_model_visible(true)
 
@@ -179,6 +192,7 @@ func _physics_process(delta: float) -> void:
 		return
 	if brain == null and not is_player:
 		return
+	_set_low(crouch and _roll_time <= 0.0)
 	var speed: float = float(class_data.speed) * float(game.pace.speed) * (1.12 if is_player and game.has_perk("sprinter") else 1.0)
 	var moving := move.length() > 0.1
 	if crouch:
@@ -199,12 +213,18 @@ func _physics_process(delta: float) -> void:
 	var accel := 60.0 if is_on_floor() else 14.0
 	velocity.x = move_toward(velocity.x, target.x, accel * delta)
 	velocity.z = move_toward(velocity.z, target.z, accel * delta)
-	if is_on_floor():
-		if want_jump:
-			velocity.y = 9.5 if is_hero else 7.0
-	else:
-		velocity.y -= GRAVITY * delta
+	# a jump pressed just before landing, or just after a ledge, still counts
+	_coyote = 0.12 if is_on_floor() else maxf(_coyote - delta, 0.0)
+	_jump_wanted = 0.14 if want_jump else maxf(_jump_wanted - delta, 0.0)
 	want_jump = false
+	if not is_on_floor():
+		velocity.y -= GRAVITY * delta
+	if _jump_wanted > 0.0 and _coyote > 0.0 and velocity.y <= 0.1:
+		velocity.y = 9.5 if is_hero else 7.0
+		_jump_wanted = 0.0
+		_coyote = 0.0
+	if moving and is_on_floor() and velocity.y <= 0.0:
+		_step_up(delta)
 	move_and_slide()
 	if global_position.y < -10.0:
 		take_damage(1e9, null)
@@ -213,6 +233,24 @@ func _physics_process(delta: float) -> void:
 	_handle_weapon(delta)
 	_body.rotation.x = -(0.45 - _roll_time) / 0.45 * TAU if _roll_time > 0.0 else 0.0
 	_body.position.y = 0.3 if _roll_time > 0.0 else 0.0
+
+## A crouched soldier really is smaller, so that low cover protects.
+func _set_low(low: bool) -> void:
+	if low == _low and (_shape.shape as CapsuleShape3D).height == (1.3 if low else 1.9):
+		return
+	_low = low
+	(_shape.shape as CapsuleShape3D).height = 1.3 if low else 1.9
+	_shape.position.y = 0.65 if low else 0.95
+
+## Walks up onto kerbs, sandbag courses and low rubble instead of stopping dead.
+func _step_up(delta: float) -> void:
+	var ahead := Vector3(velocity.x, 0, velocity.z) * delta
+	if ahead.length_squared() < 1e-6 or not test_move(global_transform, ahead):
+		return
+	var raised := global_transform.translated(Vector3(0, STEP, 0))
+	if test_move(global_transform, Vector3(0, STEP, 0)) or test_move(raised, ahead.normalized() * 0.3):
+		return
+	global_position.y += STEP
 
 func _tick_timers(delta: float) -> void:
 	if is_player and game.has_perk("medic"):
@@ -228,6 +266,8 @@ func _tick_timers(delta: float) -> void:
 	shield = maxf(shield - delta * 6.0, 0.0)
 	for w in weapons:
 		w.cd = maxf(w.cd - delta, 0.0)
+		w.kick = maxf(w.kick - delta * 7.0, 0.0)
+		w.bloom = maxf(w.bloom - delta * 2.2, 0.0)
 		if w.def.type == "heat":
 			w.heat = maxf(w.heat - delta * float(w.def.cool) * (1.0 if w.cd <= 0.0 else 0.25), 0.0)
 			if w.overheated and w.heat <= 0.25:
@@ -235,14 +275,19 @@ func _tick_timers(delta: float) -> void:
 		if w.reload > 0.0:
 			w.reload -= delta
 			if w.reload <= 0.0:
-				var n: int = mini(int(w.def.mag) - w.mag, w.reserve)
-				w.mag += n
-				w.reserve -= n
+				if w.def.type == "heat":
+					w.heat = 0.0
+					w.overheated = false
+				else:
+					var n: int = mini(int(w.def.mag) - w.mag, w.reserve)
+					w.mag += n
+					w.reserve -= n
 
 func start_reload() -> void:
 	var w := weapon()
-	if w.def.type == "ammo" and w.reload <= 0.0 and w.mag < int(w.def.mag) and w.reserve > 0:
-		w.reload = w.def.reload
+	var wanted: bool = (w.def.type == "ammo" and w.mag < int(w.def.mag) and w.reserve > 0) or (w.def.type == "heat" and w.heat > 0.15)
+	if wanted and w.reload <= 0.0:
+		w.reload = w.reload_len
 		Sfx.play_small("reload", global_position + Vector3(0, 1.2, 0))
 
 func _handle_weapon(_delta: float) -> void:
@@ -277,6 +322,10 @@ func try_fire() -> bool:
 			if w.heat >= 1.0:
 				w.overheated = true
 	w.cd = d.rate
+	if d.type != "melee":
+		w.kick = 1.0
+	if w.overheated:
+		start_reload()
 	var boost := 1.25 if rally_time > 0.0 else 1.0
 	match d.type:
 		"melee":
@@ -284,10 +333,14 @@ func try_fire() -> bool:
 		"repair":
 			game.repair_beam(self, float(d.repair), float(d.range))
 		_:
-			var spread := deg_to_rad(float(d.spread)) * (0.5 if crouch else 1.0)
+			# sustained fire, running and leaping all throw shots wide
+			var loose: float = 1.0 + w.bloom * 0.9 + (1.4 if not is_on_floor() else clampf(Vector2(velocity.x, velocity.z).length() / 9.0, 0.0, 0.6))
+			var spread: float = deg_to_rad(float(d.spread)) * (0.5 if crouch else 1.0) * loose
+			w.bloom = minf(w.bloom + float(d.rate) * 1.6, 1.0)
 			game.effects.flash(muzzle() + aim * 0.15, Color(d.get("color", "#ffd060")))
 			model.recoil = 1.0
 			alert = 3.0
+			game.noise(self)
 			for i in int(d.get("pellets", 1)):
 				var dir := (aim + Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * spread).normalized()
 				game.projectiles.fire(self, muzzle(), dir, d, boost)
@@ -391,6 +444,8 @@ func take_damage(amount: float, attacker: Soldier) -> void:
 		shield -= absorbed
 		amount -= absorbed
 	health -= amount
+	if self == game.player and attacker != self and amount > 0.5:
+		game.player_hit(attacker, amount)
 	if brain and attacker:
 		brain.on_hurt(attacker)
 	if attacker and attacker.is_player and attacker != self:
@@ -408,15 +463,30 @@ func die(attacker: Soldier) -> void:
 		vehicle.remove(self)
 	_shape.set_deferred("disabled", true)
 	_corpse_time = 0.0
+	_thumped = false
+	Sfx.play_small("cry", global_position + Vector3(0, 1.5, 0))
 	var blow := velocity + knock + Vector3(0, 1.5, 0)
 	if attacker and attacker != self:
 		blow += (global_position - attacker.global_position).normalized() * 3.5
 	velocity = Vector3.ZERO
 	_body.rotation = Vector3.ZERO
 	_body.position = Vector3.ZERO
-	if model and _body.visible:
-		model.start_ragdoll(blow)
+	if model:
+		# seen even in first person, where the camera steps out to watch
+		set_model_visible(true)
+		model.start_ragdoll(blow, _death_kind(attacker))
 	game.on_death(self, attacker)
+
+## How a soldier goes down depends on what did it: a blast throws them, a blow
+## from behind pitches them forward, and from the front they fall back or crumple.
+func _death_kind(attacker: Soldier) -> int:
+	if knock.length() > 6.0:
+		return Sprites.Death.BLAST
+	if attacker and attacker != self:
+		var from := attacker.global_position - global_position
+		if Vector2(from.x, from.z).normalized().dot(Vector2(aim.x, aim.z).normalized()) < -0.35:
+			return Sprites.Death.FORWARD
+	return Sprites.Death.CRUMPLE if randf() < 0.4 else Sprites.Death.BACK
 
 ## The body falls as a ragdoll, lies a while, then is removed.
 func _tick_corpse(delta: float) -> void:
@@ -426,7 +496,15 @@ func _tick_corpse(delta: float) -> void:
 	var cam := get_viewport().get_camera_3d()
 	if cam == null or cam.global_position.distance_squared_to(global_position) < 6400.0:
 		model.tick_ragdoll(delta, _floor_at)
-	if _corpse_time > 5.0:
+		# dust where the body hits the ground
+		if not _thumped and _corpse_time > 0.45:
+			_thumped = true
+			game.effects.dust(model.global_position + Vector3(0, 0.3, 0), Color(0.6, 0.5, 0.36, 0.6))
+			Sfx.play_small("thud", model.global_position)
+	# the fallen lie a while, then sink out of sight
+	if _corpse_time > 10.0:
+		_body.position.y = -(_corpse_time - 10.0) * 0.25
+	if _corpse_time > 12.0:
 		visible = false
 
 func _floor_at(p: Vector3) -> float:
@@ -434,7 +512,9 @@ func _floor_at(p: Vector3) -> float:
 
 ## Posing runs per rendered frame, less often for soldiers far from the camera.
 func _process(delta: float) -> void:
-	if not alive or vehicle or model == null or not _body.visible:
+	# the player's own body is hidden in first person, but its weapon timers,
+	# reload and footsteps must still run
+	if not alive or vehicle or model == null:
 		return
 	_anim_time += delta
 	var cam := get_viewport().get_camera_3d()
@@ -447,7 +527,7 @@ func _process(delta: float) -> void:
 	var w := weapon()
 	var melee: bool = w.def.type == "melee"
 	var swing: float = w.cd / float(w.def.rate) if melee and w.cd > 0.0 else -1.0
-	model.reload = 1.0 - float(w.reload) / float(w.def.reload) if w.reload > 0.0 else -1.0
+	model.reload = clampf(1.0 - float(w.reload) / w.reload_len, 0.0, 1.0) if w.reload > 0.0 else -1.0
 	model.airborne = not is_on_floor() and absf(velocity.y) > 1.5
 	model.aiming = alert > 0.0 or (brain != null and is_instance_valid(brain.target)) or (is_player and Input.is_action_pressed("zoom"))
 	model.animate(_anim_time, local if is_on_floor() else local * 0.2, asin(clampf(aim.y, -1.0, 1.0)), crouch or not is_on_floor(), swing, melee)

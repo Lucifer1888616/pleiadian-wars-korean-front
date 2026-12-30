@@ -180,7 +180,7 @@ func _process(_delta: float) -> void:
 		return
 	if not game.player.alive and not game.over:
 		# A short look at the fallen before the deployment map.
-		if not spawn.visible and game.respawn_left(game.player) < float(game.config.respawn) - 1.5:
+		if not spawn.visible and game.respawn_left(game.player) < float(game.config.respawn) - minf(2.2, float(game.config.respawn) * 0.6):
 			pc.enabled = false
 			spawn.visible = true
 			spawn.refresh()

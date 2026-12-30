@@ -25,7 +25,8 @@ func _ready() -> void:
 			var h: Dictionary = DB.heroes[id]
 			jobs.append(["hero_" + str(id), h.name, h.colors, h.get("helmet", "steel"), "hero", str(h.get("look", "")), int(h.get("variant", 0)), h.weapons[0], h.colors])
 	for job in jobs:
-		await _soldier(job)
+		await _soldier(job, _poses(), "")
+		await _soldier(job, _falls(), "_die")
 	for id in DB.weapons:
 		await _weapon(str(id))
 	await _vehicle("tank", "menu_tank", Vector2i(360, 160), 4.6, 90.0)
@@ -88,7 +89,9 @@ func _poses() -> Array:
 	rows[R.AIM] = {"aim": true}
 	rows[R.FIRE] = {"aim": true, "recoil": 1.0, "flash": 0.085}
 	rows[R.FIRE2] = {"aim": true, "recoil": 0.45, "flash": 0.045}
-	rows[R.RELOAD] = {"reload": 0.45}
+	for i in Sprites.RELOAD_FRAMES:
+		rows[R.RELOAD + i] = {"reload": [0.22, 0.52, 0.78][i], "pitch": [-0.08, -0.12, 0.0][i]}
+	rows[R.CRELOAD] = {"crouch": 1.0, "reload": 0.5}
 	rows[R.PAIN] = {"recoil": 1.0, "pitch": -0.5, "crouch": 0.2}
 	rows[R.JUMP] = {"aim": true, "crouch": 0.55, "speed": 4.0, "phase": PI * 0.5, "lift": 0.16}
 	rows[R.CROUCH] = {"aim": true, "crouch": 1.0}
@@ -101,14 +104,25 @@ func _poses() -> Array:
 		rows[R.RUN + i] = {"speed": 7.0, "phase": i * TAU / Sprites.RUN_FRAMES}
 	for i in Sprites.MELEE_FRAMES:
 		rows[R.MELEE + i] = {"aim": true, "swing": [0.88, 0.52, 0.1][i], "speed": 2.0, "phase": PI * 0.5}
-	# struck, buckling, falling, down
-	var fall := [[14.0, 0.25, -0.5], [38.0, 0.75, -0.3], [66.0, 0.5, 0.0], [90.0, 0.1, 0.0]]
-	for i in Sprites.DIE_FRAMES:
-		rows[R.DIE + i] = {"tilt": fall[i][0], "crouch": fall[i][1], "pitch": fall[i][2], "recoil": 1.0 - i * 0.3}
 	return rows
 
-func _soldier(job: Array) -> void:
-	var poses := _poses()
+## The falls, a band of rows each: [lean across the screen, crouch, pitch, lift].
+## Positive lean is backwards. A thrown body turns about its middle instead.
+func _falls() -> Array:
+	var bands := [
+		[[10, 0.2, -0.5, 0.0], [28, 0.6, -0.35, 0.0], [55, 0.55, -0.1, 0.0], [83, 0.25, 0.0, 0.11], [90, 0.1, 0.0, 0.0]],
+		[[0, 0.35, 0.45, 0.0], [-7, 1.0, 0.35, 0.0], [-34, 0.85, 0.2, 0.0], [-66, 0.35, 0.0, 0.0], [-90, 0.1, 0.0, 0.0]],
+		[[0, 0.45, 0.3, 0.0], [3, 1.0, 0.55, 0.0], [24, 1.0, 0.6, 0.0], [60, 0.95, 0.45, 0.0], [87, 0.8, 0.25, 0.0]],
+		[[45, 0.3, -0.5, 0.0], [135, 0.55, -0.2, 0.0], [235, 0.3, 0.3, 0.0], [84, 0.35, -0.4, 0.12], [90, 0.2, 0.3, 0.0]]]
+	var rows: Array = []
+	for kind in bands.size():
+		for i in bands[kind].size():
+			var f: Array = bands[kind][i]
+			rows.append({"tilt": f[0], "crouch": f[1], "pitch": f[2], "lift": f[3], "recoil": maxf(1.0 - i * 0.3, 0.0),
+				"spin": kind == Sprites.Death.BLAST and i < 3})
+	return rows
+
+func _soldier(job: Array, poses: Array, suffix: String) -> void:
 	var rows := poses.size()
 	var cell := Vector2(Sprites.CELL) * Sprites.PIXEL
 	var view := _stage(Sprites.CELL * Vector2i(Sprites.COLUMNS, rows), cell.y * rows)
@@ -150,10 +164,14 @@ func _soldier(job: Array) -> void:
 				# a fall is drawn across the screen, so that it reads from any side
 				var lean := deg_to_rad(p.tilt) * (1.0 if col < 4 else -1.0)
 				pivot.rotation.z = lean
-				pivot.position += Vector3(sin(lean) * 0.85, absf(sin(lean)) * 0.36, 0)
+				if p.get("spin", false):
+					m.position.y = -0.9    # turning about the middle of the body
+					pivot.position.y += 1.0
+				else:
+					pivot.position += Vector3(sin(lean) * 0.85, absf(sin(lean)) * 0.36, 0)
 			if p.has("flash") and not melee and str(job[7]) != "repair":
 				_flash(m, m.gun.transform * Vector3(0, 0.02, m.gun.mesh.get_aabb().position.z - 0.05), p.flash, Color("#ffe880"))
-	await _shoot(view, str(job[0]))
+	await _shoot(view, str(job[0]) + suffix)
 
 ## The weapon as its holder sees it, with both hands. Frames for a gun: ready,
 ## firing, recovering, reloading. For a blade: ready, drawn back, cutting, through.
@@ -161,7 +179,7 @@ func _weapon(id: String) -> void:
 	var f: Dictionary = DB.factions.kpa.colors
 	var def: Dictionary = DB.weapons[id]
 	var melee: bool = def.type == "melee"
-	for frame in 4:
+	for frame in (4 if melee else 6):
 		var view := _stage(Vector2i(400, 250), 0.0)
 		var cam := view.get_camera_3d()
 		cam.fov = 50.0
@@ -181,9 +199,13 @@ func _weapon(id: String) -> void:
 		elif frame == 2:
 			held.position += Vector3(0, 0.022, 0.1)
 			held.rotation.x += 0.17
-		elif frame == 3:
-			held.position += Vector3(-0.06, -0.015, 0.0)
-			held.rotation += Vector3(-0.28, 0.3, 0.75)
+		elif frame == 3 or frame == 4:
+			# held up and rolled over, so that the hand at work is in view
+			held.position += Vector3(-0.04, 0.085, -0.04)
+			held.rotation += Vector3(0.05, 0.42, 0.7)
+		elif frame == 5:
+			held.position += Vector3(-0.02, 0.0, 0.05)
+			held.rotation += Vector3(-0.06, 0.12, 0.28)
 		if id == "launcher":
 			held.position += Vector3(0.06, -0.04, -0.34)   # the long tube is held further out
 		var gun := Meshes.instance(WeaponModels.mesh(id, Color(def.get("color", "#40ffa0")), Color(f.accent)), held)
@@ -191,8 +213,12 @@ func _weapon(id: String) -> void:
 		var sleeve := Color("#6c6a40")
 		var turns := [SoldierModel._hand_basis(Vector3(0, -0.2, -1), Vector3(0, 1, -0.2)), SoldierModel._hand_basis(Vector3(1, 0.25, 0), Vector3(0, 0, -1))]
 		var support := Vector3(0, -0.02, 0.15) if melee else Vector3(0.0, -0.045, -0.24)
-		if frame == 3 and not melee:
-			support = Vector3(-0.02, -0.14, -0.05)    # the free hand brings a new charge
+		if not melee and frame == 3:
+			support = Vector3(-0.05, -0.17, -0.03)    # the spent charge pulled away
+		elif not melee and frame == 4:
+			support = Vector3(-0.02, -0.085, -0.06)   # the new one driven home
+		elif not melee and frame == 5:
+			support = Vector3(-0.035, 0.035, 0.03)    # the action worked
 		var hands := [[Vector3(0, -0.07, 0.05), Vector3(0.16, -0.34, 0.4)], [support, Vector3(-0.34, -0.34, 0.2)]]
 		for i in (1 if melee else 2):
 			var s := 1.0 if i == 0 else -1.0
@@ -212,8 +238,8 @@ func _weapon(id: String) -> void:
 			var sleeve_mesh := MeshInstance3D.new()
 			sleeve_mesh.mesh = arm.commit_with(Meshes.atlas_material())
 			held.add_child(sleeve_mesh)
-			if i == 1 and frame == 3 and not melee:
-				Meshes.instance(Meshes.build([["box", Vector3.ZERO, Vector3(0.045, 0.13, 0.06), Color("#2c2c30"), Vector3(10, 0, 0), "metal"]]), held, support + Vector3(0, 0.05, 0))
+			if i == 1 and (frame == 3 or frame == 4) and not melee:
+				Meshes.instance(Meshes.build([["box", Vector3.ZERO, Vector3(0.05, 0.14, 0.065), Color(def.get("color", "#c8a050")), Vector3(10, 0, 0), "metal"]]), held, support + Vector3(0, 0.05, 0))
 		if not melee and id != "repair" and (frame == 1 or frame == 2):
 			_flash(held, Vector3(0, 0.02, gun.mesh.get_aabb().position.z * 1.1 - 0.04), 0.042 if frame == 1 else 0.018, Color(def.get("color", "#ffe880")).lightened(0.4))
 		await _shoot(view, "weapon_%s_%d" % [id, frame])

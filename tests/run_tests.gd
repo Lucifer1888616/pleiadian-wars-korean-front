@@ -65,16 +65,16 @@ func test_sound() -> void:
 		check(s.loop_mode == (AudioStreamWAV.LOOP_FORWARD if name.begins_with("engine") or name.begins_with("ambience") or name.begins_with("music") else AudioStreamWAV.LOOP_DISABLED), name + " loops only if it should")
 
 func _pose(changes: Dictionary) -> int:
-	var p := {"speed": 0.0, "crouching": false, "airborne": false, "hurt": false, "recoil": 0.0, "swing": -1.0, "melee": false, "reloading": false, "aiming": false, "phase": 0.0, "clock": 0.0}
+	var p := {"speed": 0.0, "crouching": false, "airborne": false, "hurt": false, "recoil": 0.0, "swing": -1.0, "melee": false, "reload": -1.0, "aiming": false, "phase": 0.0, "clock": 0.0}
 	p.merge(changes, true)
-	return Sprites.pose(p.speed, p.crouching, p.airborne, p.hurt, p.recoil, p.swing, p.melee, p.reloading, p.aiming, p.phase, p.clock)
+	return Sprites.pose(p.speed, p.crouching, p.airborne, p.hurt, p.recoil, p.swing, p.melee, p.reload, p.aiming, p.phase, p.clock)
 
 ## What a soldier is doing picks the right row, and the sheets hold every row.
 func test_animation() -> void:
 	var R := Sprites.Row
 	check(_pose({}) == R.IDLE and _pose({"clock": 0.7}) == R.IDLE2, "standing still breathes")
 	check(_pose({"aiming": true}) == R.AIM and _pose({"recoil": 1.0}) == R.FIRE and _pose({"recoil": 0.4}) == R.FIRE2, "aiming and firing")
-	check(_pose({"hurt": true, "recoil": 1.0}) == R.PAIN and _pose({"airborne": true}) == R.JUMP and _pose({"reloading": true}) == R.RELOAD, "flinch, jump and reload")
+	check(_pose({"hurt": true, "recoil": 1.0}) == R.PAIN and _pose({"airborne": true}) == R.JUMP and _pose({"reload": 0.1}) == R.RELOAD and _pose({"reload": 0.9, "speed": 3.0}) == R.RELOAD + 2 and _pose({"reload": 0.5, "crouching": true}) == R.CRELOAD, "flinch, jump and reload")
 	var walk := {}
 	var run := {}
 	var creep := {}
@@ -87,13 +87,110 @@ func test_animation() -> void:
 	for name in ["kpa_rifleman", "hero_minhapi"]:
 		check(Sprites.sheet(name).get_size() == Vector2(Sprites.CELL.x * Sprites.COLUMNS, Sprites.CELL.y * Sprites.ROWS), name + " holds every pose")
 	for id in DB.weapons:
-		for frame in 4:
+		for frame in (4 if DB.weapons[id].type == "melee" else 6):
 			check(ResourceLoader.exists("res://assets/sprites/weapon_%s_%d.png" % [id, frame]), "%s frame %d" % [id, frame])
+	for name in ["kpa_rifleman", "hero_minhapi"]:
+		check(Sprites.sheet(name + "_die").get_size() == Vector2(Sprites.CELL.x * Sprites.COLUMNS, Sprites.CELL.y * Sprites.DEATHS * Sprites.DIE_FRAMES), name + " holds every fall")
 	for name in Effects.STRIPS:
 		var art := Sprites.sheet("fx_" + name)
 		check(art != null and art.get_width() == art.get_height() * Effects.STRIPS[name][0], "effect strip " + name)
-	check(Hud.weapon_frame(false, 1.0, false, 0.0) == 1 and Hud.weapon_frame(false, 0.3, false, 0.0) == 2 and Hud.weapon_frame(false, 0.0, true, 0.0) == 3, "gun frames")
-	check(Hud.weapon_frame(true, 0.0, false, 0.95) == 1 and Hud.weapon_frame(true, 0.0, false, 0.6) == 2 and Hud.weapon_frame(true, 0.0, false, 0.3) == 3 and Hud.weapon_frame(true, 0.0, false, 0.0) == 0, "blade frames")
+	check(Hud.weapon_frame(false, 1.0, -1.0, 0.0) == 1 and Hud.weapon_frame(false, 0.3, -1.0, 0.0) == 2 and Hud.weapon_frame(false, 0.0, -1.0, 0.0) == 0, "gun fire frames")
+	check(Hud.weapon_frame(false, 0.0, 0.1, 0.0) == 3 and Hud.weapon_frame(false, 0.0, 0.5, 0.0) == 4 and Hud.weapon_frame(false, 0.0, 0.8, 0.0) == 5, "reload frames in order")
+	check(Hud.weapon_frame(true, 0.0, -1.0, 0.95) == 1 and Hud.weapon_frame(true, 0.0, -1.0, 0.6) == 2 and Hud.weapon_frame(true, 0.0, -1.0, 0.3) == 3 and Hud.weapon_frame(true, 0.0, -1.0, 0.0) == 0, "blade frames")
+
+## The player's own weapon fires, settles, reloads and finishes while their body
+## is hidden in first person, and each way of dying has its own fall.
+func test_first_person() -> void:
+	DB.settings.style = "retro"
+	await new_game({"bots": 2})
+	for x in game.units:
+		x.brain = null if x != game.player else x.brain
+	game.deploy(game.player, game.posts[0], DB.factions.kpa.classes[0])
+	var u: Soldier = game.player
+	u.set_model_visible(false)
+	await frames(30)
+	var w := u.weapon()
+	u.fire = true
+	await frames(3)
+	check(w.kick > 0.0 and w.mag < int(w.def.mag), "a shot kicks")
+	u.fire = false
+	await frames(30)
+	check(w.kick == 0.0 and u.model.recoil < 0.05, "the firing frame clears (%.2f, %.2f)" % [w.kick, u.model.recoil])
+	u.want_reload = true
+	await frames(20)
+	check(w.reload > 0.0 and u.model.reload > 0.0, "the reload is animated in first person")
+	await frames(120)
+	check(w.reload <= 0.0 and w.mag == int(w.def.mag), "the reload finishes")
+	u.set_weapon(1)
+	var side := u.weapon()
+	side.heat = 0.6
+	u.want_reload = true
+	await frames(5)
+	check(side.reload > 0.0, "an energy weapon can be vented")
+	await frames(120)
+	check(side.heat == 0.0 and side.reload <= 0.0, "venting cools it")
+	side.cd = 0.0
+	side.heat = 0.99
+	u.try_fire()
+	check(side.overheated and side.reload > 0.0, "overheating vents by itself")
+	await frames(120)
+	check(not side.overheated, "and recovers")
+	u.crouch = true
+	await frames(4)
+	check((u._shape.shape as CapsuleShape3D).height < 1.5, "a crouched soldier is smaller")
+	u.crouch = false
+	await frames(4)
+	u.knock = Vector3(8, 4, 0)
+	check(u._death_kind(null) == Sprites.Death.BLAST, "a blast throws the body")
+	u.knock = Vector3.ZERO
+	var other: Soldier = game.units[1]
+	other.global_position = u.global_position - Vector3(u.aim.x, 0, u.aim.z).normalized() * 6.0
+	check(u._death_kind(other) == Sprites.Death.FORWARD, "shot from behind, they fall forward")
+	other.global_position = u.global_position + Vector3(u.aim.x, 0, u.aim.z).normalized() * 6.0
+	check(u._death_kind(other) in [Sprites.Death.BACK, Sprites.Death.CRUMPLE], "shot from the front, back or down")
+	u.take_damage(20.0, other)
+	check(game.hurts.size() == 1, "the screen is told where the shot came from")
+	u.take_damage(1e9, other)
+	await frames(2)
+	check(u.model._dead and u.model._flat.texture == u.model._die_sheet, "the player's own fall is shown")
+	u.spawn_at(game.posts[0].position)
+	check(u.model._flat.texture == u.model._sheet and u.model._flat.vframes == Sprites.ROWS, "and they stand again")
+	DB.settings.style = "ps2"
+
+## What the computer soldiers can now do.
+func test_ai() -> void:
+	await new_game({"bots": 4, "spectate": true})
+	var a: Soldier = game.units[0]
+	var b: Soldier = game.units[1]
+	var foe: Soldier = game.units.filter(func(x): return x.team != a.team)[0]
+	for x in game.units:
+		if x not in [a, b, foe]:
+			x.brain = null
+	game.deploy(a, game.posts[0], DB.factions.kpa.classes[0])
+	game.deploy(b, game.posts[0], DB.factions.kpa.classes[0])
+	game.deploy(foe, game.posts[game.posts.size() - 1], DB.factions.rok.classes[0])
+	await frames(3)
+	var brain: BotBrain = a.brain
+	foe.global_position = a.global_position + Vector3(0, 0, 30)
+	foe.velocity = Vector3(6, 0, 0)
+	brain.skill = 2.0
+	check(brain._lead(foe, 140.0).x > foe.global_position.x + 0.8, "shots lead a running target")
+	brain.target = null
+	brain.following = false
+	brain.heard(Vector3(10, 0, 10))
+	check(brain.last_seen == Vector3(10, 0, 10) and brain._search > 0.0, "a sound gives somewhere to look")
+	b.brain.target = null
+	b.global_position = a.global_position + Vector3(2, 0, 0)
+	b.brain.squad = brain.squad
+	game._squads[a.team * 1000 + brain.squad] = [a, b]
+	brain._notice(foe)
+	check(b.brain.last_seen.distance_to(foe.global_position) < 0.1, "a squadmate is warned")
+	game.projectiles.grenade(foe, a.global_position + Vector3(2, 0.5, 0), Vector3.ZERO)
+	brain._look_around()
+	check(brain._flee_time > 0.0 and brain._flee.x < 0.0, "a grenade is run from")
+	a.aim = Vector3.FORWARD
+	brain._turn(Vector3.RIGHT, 0.016)
+	check(a.aim.dot(Vector3.RIGHT) > 0.05 and a.aim.dot(Vector3.RIGHT) < 0.9, "the gun swings round, it does not snap")
 
 ## Every soldier and hero has a sprite sheet, and figures use it in the retro look.
 func test_retro() -> void:
@@ -120,7 +217,7 @@ func test_retro() -> void:
 	check(u.model._dead, "a fallen sprite lies down")
 	for i in 40:
 		u.model._process(0.02)
-	check(u.model._die_time >= Sprites.DIE_STEP * (Sprites.DIE_FRAMES - 1), "the fall plays through")
+	check(u.model.death_frame() == Sprites.DIE_FRAMES - 1, "the fall plays through")
 	u.model.stop_ragdoll()
 	check(not u.model._dead and u.model.position == Vector3.ZERO, "a redeployed sprite stands again")
 	DB.settings.style = "ps2"
@@ -265,6 +362,8 @@ func _ready() -> void:
 		await test_campaign_ui()
 		await test_retro()
 		test_animation()
+		await test_ai()
+		await test_first_person()
 		await test_modes()
 		await test_run()
 		await test_menu()

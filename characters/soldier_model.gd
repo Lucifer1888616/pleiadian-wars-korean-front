@@ -45,6 +45,10 @@ var hurt := 0.0
 var _clock := randf() * 4.0
 var _die_time := 0.0
 var _fall := Vector3.ZERO
+var _death := 0
+var _down_time := -1.0
+var _sheet: Texture2D
+var _die_sheet: Texture2D
 var _raise := 1.0
 
 ## Variants: 0 recruit, 1 veteran, 2 woman, 3 scarred trooper (see Meshes.VARIANTS).
@@ -65,6 +69,7 @@ func setup(key: String, colors: Dictionary, helmet: String, class_id: String, lo
 	if flat and DB.retro():
 		var sheet := Sprites.sheet(Sprites.sheet_name(key, class_id))
 		if sheet:
+			_die_sheet = Sprites.sheet(Sprites.sheet_name(key, class_id) + "_die")
 			_setup_flat(sheet)
 			return
 	var id := "%s/%s/%s/%s" % [key, class_id, look, DB.settings.style]
@@ -94,6 +99,7 @@ func setup(key: String, colors: Dictionary, helmet: String, class_id: String, lo
 
 ## The retro look: one billboard sprite in place of the skinned figure.
 func _setup_flat(sheet: Texture2D) -> void:
+	_sheet = sheet
 	_flat = Sprite3D.new()
 	_flat.texture = sheet
 	_flat.hframes = Sprites.COLUMNS
@@ -120,8 +126,17 @@ func _process(delta: float) -> void:
 	if cam == null:
 		return
 	var seen := global_basis.orthonormalized().inverse() * (cam.global_position - global_position)
-	_flat.frame_coords = Vector2i(Sprites.column(seen), Sprites.Row.DIE + mini(int(_die_time / Sprites.DIE_STEP), Sprites.DIE_FRAMES - 1) if _dead else _row)
+	_flat.frame_coords = Vector2i(Sprites.column(seen), _death * Sprites.DIE_FRAMES + death_frame() if _dead else _row)
 	_flat.modulate = Color(2.2, 1.5, 1.4) if hurt > 0.08 and not _dead else Color.WHITE
+
+## Which frame of the fall shows. A blast throws the body spinning until it
+## lands; other falls run on the clock.
+func death_frame() -> int:
+	if _death == Sprites.Death.BLAST:
+		if _down_time < 0.0:
+			return int(_die_time / 0.09) % 3
+		return 3 if _die_time - _down_time < 0.14 else 4
+	return mini(int(_die_time / Sprites.DIE_STEP), Sprites.DIE_FRAMES - 1)
 
 ## Builds and caches the meshes for a look ahead of time.
 static func prepare(key: String, colors: Dictionary, helmet: String, class_id: String, look: String) -> void:
@@ -156,7 +171,7 @@ func animate(delta: float, local_velocity: Vector3, pitch: float, crouching: boo
 		_clock += delta
 		# the stride covers ground at the pace the soldier really moves
 		_phase += delta * (1.5 + speed * 1.55) * (1.0 if speed > 0.3 else 0.0)
-		_row = Sprites.pose(speed, crouching and not airborne, airborne, hurt > 0.0, recoil, swing, melee, reload >= 0.0, aiming, _phase, _clock)
+		_row = Sprites.pose(speed, crouching and not airborne, airborne, hurt > 0.0, recoil, swing, melee, reload, aiming, _phase, _clock)
 		return
 	var run := clampf(speed / 7.0, 0.0, 1.4)
 	var stride := clampf(speed / 3.0, 0.0, 1.0)
@@ -301,13 +316,20 @@ func bless() -> void:
 # ------------------------------------------------------------------- ragdoll
 
 ## Start falling from the current pose with a world-space velocity.
-func start_ragdoll(velocity: Vector3) -> void:
+func start_ragdoll(velocity: Vector3, kind := 0) -> void:
 	if _flat:
-		# the fall plays as frames, while the blow carries the figure a little way
+		# the fall plays as frames, while the blow carries the figure with it
 		_dead = true
 		_die_time = 0.0
+		_down_time = -1.0
 		hurt = 0.0
-		_fall = Vector3(velocity.x, maxf(velocity.y, 0.0), velocity.z) * 0.6
+		_death = kind
+		var thrown := kind == Sprites.Death.BLAST
+		_fall = Vector3(velocity.x, maxf(velocity.y, 6.0 if thrown else 0.0), velocity.z) * (0.75 if thrown else 0.55)
+		if _die_sheet:
+			_flat.frame = 0
+			_flat.texture = _die_sheet
+			_flat.vframes = Sprites.DEATHS * Sprites.DIE_FRAMES
 		return
 	var xf := global_transform
 	var at := func(bone: int, offset := Vector3.ZERO) -> Vector3:
@@ -322,6 +344,9 @@ func stop_ragdoll() -> void:
 	ragdoll = null
 	if _dead and _flat:
 		position = Vector3.ZERO
+		_flat.frame = 0
+		_flat.texture = _sheet
+		_flat.vframes = Sprites.ROWS
 	_dead = false
 	hurt = 0.0
 	if _blob:
@@ -335,6 +360,8 @@ func tick_ragdoll(delta: float, ground: Callable) -> void:
 		var floor_y: float = ground.call(at)
 		if at.y <= floor_y:
 			at.y = floor_y
+			if _down_time < 0.0 and _die_time > 0.15:
+				_down_time = _die_time
 			_fall = _fall.move_toward(Vector3.ZERO, step * 14.0) * Vector3(1, 0, 1)
 		global_position = at
 	if ragdoll and ragdoll.step(delta, ground):

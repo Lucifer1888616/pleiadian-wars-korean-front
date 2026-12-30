@@ -40,6 +40,14 @@ var _stuck := 0.0
 var _offset := Vector3.ZERO
 var _aim_error := Vector3.ZERO
 var _likes_vehicles := false
+## Where an enemy was last seen or heard, and for how long it is worth checking.
+var last_seen := Vector3.INF
+var _search := 0.0
+var _flee := Vector3.ZERO
+var _flee_time := 0.0
+var _dodge := 0.0
+var _spread := Vector3.ZERO
+var _supply := Vector3.INF
 
 func _init(soldier: Soldier, g: Game, difficulty: float) -> void:
 	u = soldier
@@ -57,6 +65,17 @@ func reset() -> void:
 	following = false
 	_objective_time = 0.0
 	_cover_wait = 0.0
+	last_seen = Vector3.INF
+	_search = 0.0
+	_flee_time = 0.0
+	_dodge = 0.0
+	_supply = Vector3.INF
+
+## A shot heard, or a squadmate's warning: somewhere to look.
+func heard(at: Vector3) -> void:
+	if target == null and not following:
+		last_seen = at
+		_search = maxf(_search, randf_range(3.0, 6.0))
 
 ## Picking up a new target costs a moment before the trigger is pulled.
 func _notice(t: Node3D) -> void:
@@ -66,18 +85,47 @@ func _notice(t: Node3D) -> void:
 	if t:
 		_reaction = randf_range(0.45, 1.0) / skill * float(game.pace.react)
 		_tracking = 0.0
+		# call it out to the rest of the squad
+		for mate in game.squad_members(u.team, squad):
+			if mate != u and mate.alive and mate.brain and mate.global_position.distance_to(u.global_position) < 30.0:
+				mate.brain.heard(t.global_position)
+
+## Turns the gun toward `want` at a soldier's pace, not in a single instant.
+func _turn(want: Vector3, delta: float) -> void:
+	want = want.normalized()
+	var now := u.aim.normalized()
+	if now.dot(want) > 0.999 or want == Vector3.ZERO:
+		if want != Vector3.ZERO:
+			u.aim = want
+		return
+	if now.dot(want) < -0.98:
+		now = now.rotated(Vector3.UP, 0.3)
+	u.aim = now.slerp(want, minf(delta * (5.0 + 4.0 * skill), 1.0)).normalized()
+
+## Aim ahead of a moving target by the time the shot takes to arrive.
+func _lead(t: Node3D, speed: float) -> Vector3:
+	var at := _point_of(t)
+	var moving: Vector3 = t.velocity if t is CharacterBody3D else Vector3.ZERO
+	return at + moving * (u.muzzle().distance_to(at) / maxf(speed, 1.0)) * clampf(skill * 0.6, 0.0, 1.0)
 
 func on_hurt(attacker: Soldier) -> void:
 	u.suppression = minf(u.suppression + 0.3, 1.0)
 	if target == null and attacker.alive and attacker.team != u.team:
 		_notice(attacker.vehicle if attacker.vehicle else attacker)
+	# jink, and now and then dive, when hit in the open
+	if cover == Vector3.INF and u.vehicle == null and _dodge <= 0.0 and randf() < 0.3 * skill:
+		_dodge = 0.6
+		strafe = -strafe
+		if randf() < 0.3:
+			u.want_roll = true
 
 ## Untyped on purpose: a destroyed vehicle leaves a freed reference behind.
 func _valid_target(t) -> bool:
 	return is_instance_valid(t) and t.alive and t.team != u.team
 
 func _point_of(t: Node3D) -> Vector3:
-	return t.global_position + Vector3(0, 1.5 if t is Vehicle else 1.1, 0)
+	var height := 1.5 if t is Vehicle else (0.8 if t is Soldier and t.crouch else 1.1)
+	return t.global_position + Vector3(0, height, 0)
 
 func think(dt: float) -> void:
 	if not is_instance_valid(target):
@@ -89,7 +137,15 @@ func think(dt: float) -> void:
 	_objective_time -= dt
 	_cover_time -= dt
 	_cover_wait -= dt
+	var had := target
 	_acquire()
+	# keep an eye on where a target that slipped out of sight had got to
+	if target:
+		last_seen = target.global_position
+		_search = 0.0
+	elif is_instance_valid(had) and had.alive and had.team != u.team:
+		_search = randf_range(3.0, 6.0)
+	_look_around()
 	# aim settles the longer a target is held, and suffers under fire
 	var settle := lerpf(2.6, 1.0, clampf(_tracking / 2.0, 0.0, 1.0)) * (1.0 + u.suppression * 1.5)
 	_aim_error = Vector3(randf_range(-1, 1), randf_range(-0.6, 0.6), randf_range(-1, 1)) * (0.045 / skill * settle)
@@ -125,6 +181,15 @@ func think(dt: float) -> void:
 		dest = repair_target.global_position
 	elif cover != Vector3.INF:
 		dest = cover
+	elif _supply != Vector3.INF:
+		dest = _supply
+	elif _search > 0.0 and last_seen != Vector3.INF and not following and (game.mode == null or not game.mode.kind.begins_with("ctf")) \
+			and u.global_position.distance_to(last_seen) < 40.0:
+		dest = last_seen
+		# flush them out
+		if u.grenades > 0 and randf() < 0.04 * skill and u.global_position.distance_to(last_seen) > 9.0 and u.global_position.distance_to(last_seen) < 22.0:
+			_turn((last_seen - u.eye()).normalized(), 1.0)
+			u.want_grenade = true
 	if path.is_empty() or step >= path.size() or goal.distance_to(dest) > (2.0 if cover != Vector3.INF else 5.0):
 		goal = dest
 		var grid: NavGrid = game.map.vehicle_nav if u.vehicle and u.vehicle.kind != "saucer" else game.map.nav
@@ -147,6 +212,31 @@ func think(dt: float) -> void:
 			if u.vehicle and u.vehicle.kind in ["tank", "walker", "hover"]:
 				u.vehicle.exit(u)
 
+## Grenades to run from, comrades to give room, supplies to fetch.
+func _look_around() -> void:
+	_spread = Vector3.ZERO
+	_supply = Vector3.INF
+	if u.vehicle:
+		return
+	for p in game.projectiles.live:
+		if p.grenade and p.pos.distance_squared_to(u.global_position) < 42.0 and skill > 0.55:
+			var away: Vector3 = u.global_position - p.pos
+			away.y = 0.0
+			_flee = away.normalized() if away.length() > 0.1 else Vector3.RIGHT
+			_flee_time = 0.9
+			break
+	for mate in game.squad_members(u.team, squad):
+		if mate != u and mate.alive:
+			var gap: Vector3 = u.global_position - mate.global_position
+			gap.y = 0.0
+			if gap.length() < 1.8 and gap.length() > 0.05:
+				_spread += gap.normalized() * (1.8 - gap.length())
+	if u.health < u.max_health * 0.55 and not following:
+		for pack in game.pickups():
+			if pack.global_position.distance_squared_to(u.global_position) < 500.0:
+				_supply = pack.global_position
+				break
+
 ## Break for cover when fire comes close; leave it after a while.
 func _cover_choices() -> void:
 	if cover != Vector3.INF:
@@ -156,7 +246,8 @@ func _cover_choices() -> void:
 		return
 	if u.is_hero or repair_target or goal_vehicle or _cover_wait > 0.0 or not _valid_target(target):
 		return
-	if u.suppression < 0.3 and u.health > u.max_health * 0.7:
+	var dry: bool = u.weapon().reload > 0.0
+	if not dry and u.suppression < 0.3 and u.health > u.max_health * 0.7:
 		return
 	cover = game.map.find_cover(u.global_position, _point_of(target) + Vector3(0, 0.5, 0))
 	# an attacker close to its objective shelters inside the circle or presses on
@@ -283,6 +374,9 @@ func act(delta: float) -> void:
 	u.sprint = false
 	u.crouch = false
 	_reaction -= delta
+	_search -= delta
+	_dodge -= delta
+	_flee_time -= delta
 	if target:
 		_tracking += delta
 	var move := Vector3.ZERO
@@ -310,10 +404,12 @@ func act(delta: float) -> void:
 	if following and game.player and u.global_position.distance_to(game.player.global_position) < 6.0 and cover == Vector3.INF:
 		move = Vector3.ZERO
 	if _valid_target(target):
-		var to := _point_of(target) - u.muzzle()
-		var dist := to.length()
 		var wdef: Dictionary = u.weapon().def
-		u.aim = (to.normalized() + _aim_error).normalized()
+		var to := _lead(target, float(wdef.get("speed", 100.0))) - u.muzzle()
+		var dist := to.length()
+		var want := (to.normalized() + _aim_error).normalized()
+		_turn(want, delta)
+		var on_target := u.aim.angle_to(want) < 0.22 or dist < 4.0
 		if wdef.type == "melee":
 			if dist < 16.0:
 				move = Vector3(to.x, 0, to.z).normalized()
@@ -324,7 +420,7 @@ func act(delta: float) -> void:
 				u.set_weapon(1)
 		elif dist <= float(wdef.get("range", 60)):
 			var shooting := _trigger(delta)
-			u.fire = shooting
+			u.fire = shooting and on_target
 			if shooting and target is Soldier:
 				target.suppression = minf(target.suppression + delta * 0.5, 1.0)
 			var flag_run: bool = game.mode != null and game.mode.kind.begins_with("ctf")
@@ -355,9 +451,24 @@ func act(delta: float) -> void:
 					move *= 0.7
 		if u.is_hero and u.weapon_index == 1 and dist < 14.0:
 			u.set_weapon(0)
+		# caught reloading in the open: get low and keep moving
+		if u.weapon().reload > 0.0 and cover == Vector3.INF:
+			u.crouch = true
+			move = Vector3(-to.z, 0, to.x).normalized() * strafe * 0.6
+		elif _dodge > 0.0:
+			move = Vector3(-to.z, 0, to.x).normalized() * strafe
+			u.crouch = false
 	else:
+		if _search > 0.0 and last_seen != Vector3.INF:
+			# come on watchfully, gun toward the last sign of them
+			var look := last_seen + Vector3(0, 1.1, 0) - u.eye()
+			if look.length() > 0.5:
+				_turn(look.normalized(), delta)
+			if u.global_position.distance_to(last_seen) < 3.0:
+				_search = 0.0
 		if move.length() > 0.1:
-			u.aim = move
+			if _search <= 0.0:
+				_turn(move, delta)
 			var far := post != null and u.global_position.distance_to(post.global_position) > 45.0
 			if following:
 				u.sprint = game.player != null and u.global_position.distance_to(game.player.global_position) > 10.0
@@ -371,13 +482,19 @@ func act(delta: float) -> void:
 		u.crouch = in_cover or (holding and _kneel)
 		if u.is_hero:
 			u.set_weapon(0)
-		elif u.weapon().def.type == "ammo" and u.weapon().mag < int(u.weapon().def.mag) / 2:
+		elif (u.weapon().def.type == "ammo" and u.weapon().mag < int(u.weapon().def.mag) / 2) or (u.weapon().def.type == "heat" and u.weapon().heat > 0.6):
 			u.want_reload = true
 	# a squad leader waits for stragglers
 	if place == 0 and not following and cover == Vector3.INF and not _valid_target(target) and game.squad_straggles(u.team, squad) \
 			and (post == null or u.global_position.distance_to(post.global_position) > 40.0):
 		move *= 0.45
 		u.sprint = false
+	if _flee_time > 0.0:
+		move = _flee
+		u.sprint = true
+		u.crouch = false
+	elif cover == Vector3.INF:
+		move = (move + _spread * 0.5).limit_length(1.0)
 	u.move = move
 
 func _act_vehicle(delta: float, move: Vector3) -> void:

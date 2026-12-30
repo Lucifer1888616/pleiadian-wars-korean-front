@@ -11,6 +11,13 @@ var zoomed := false
 var camera := Camera3D.new()
 var _viewmodel := Node3D.new()
 var _vm_gun: MeshInstance3D
+var _punch := 0.0
+var _kick_seen := 0.0
+var _eye_height := 1.6
+var _bob := 0.0
+var _dip := 0.0
+var _falling := 0.0
+var _dead_for := 0.0
 
 func _ready() -> void:
 	first_person = DB.retro()
@@ -83,7 +90,10 @@ func _process(delta: float) -> void:
 	var u := game.player
 	if not enabled or u == null or not u.alive:
 		_viewmodel.visible = false
+		if enabled and u != null and not u.alive:
+			_watch_fall(u, delta)
 		return
+	_dead_for = 0.0
 	var stick := Vector2(Input.get_joy_axis(0, JOY_AXIS_RIGHT_X), Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y))
 	if stick.length() > 0.15:
 		yaw -= stick.x * delta * 2.8 * DB.settings.sensitivity
@@ -104,13 +114,33 @@ func _process(delta: float) -> void:
 		var pivot := v.global_position + Vector3(0, float(v.def.size[1]) + 1.6, 0)
 		pos = _boom(pivot, -dir * back, v.get_rid())
 	elif fp:
-		pos = u.eye()
+		# the eyes ride the stride, sink into a crouch and dip on landing
+		var speed := Vector2(u.velocity.x, u.velocity.z).length()
+		_eye_height = lerpf(_eye_height, 1.15 if u.crouch else 1.6, minf(delta * 12.0, 1.0))
+		if u.is_on_floor():
+			if _falling > 4.0:
+				_dip = clampf(_falling * 0.018, 0.06, 0.28)
+			_falling = 0.0
+			if speed > 0.5:
+				_bob += delta * (3.0 + speed * 1.5)
+		else:
+			_falling = maxf(-u.velocity.y, _falling)
+		_dip = move_toward(_dip, 0.0, delta * 0.8)
+		var sway := sin(_bob) * 0.045 * clampf(speed / 6.0, 0.0, 1.0)
+		pos = u.global_position + Vector3(0, _eye_height + absf(sway) - _dip, 0)
 	else:
 		var pivot := u.eye() + Vector3(0, 0.2, 0)
 		var sc := 0.55 if zoomed else 1.0
 		pos = _boom(pivot, basis.x * 0.75 * sc + Basis.from_euler(Vector3(pitch, yaw, 0)).z * 3.6 * sc + Vector3(0, 0.25, 0), u.get_rid())
 	camera.global_position = pos
-	camera.rotation = Vector3(pitch, yaw, 0)
+	# each shot knocks the view up a little, and strafing leans it
+	var kick: float = u.weapon().kick if u.vehicle == null else 0.0
+	if kick > 0.9 and _kick_seen <= 0.9:
+		_punch = minf(_punch + float(u.weapon().def.get("damage", 10)) * 0.0007 * (0.5 if u.crouch else 1.0), 0.05)
+	_kick_seen = kick
+	_punch = move_toward(_punch, 0.0, delta * 0.16)
+	var lean: float = -u.velocity.dot(basis_right()) * 0.0035 if fp else 0.0
+	camera.rotation = Vector3(pitch + _punch, yaw, lerpf(camera.rotation.z, lean, minf(delta * 8.0, 1.0)))
 	game.shake = maxf(game.shake - delta * 1.8, 0.0)
 	var jolt := game.shake * game.shake * 0.35
 	camera.h_offset = randf_range(-jolt, jolt)
@@ -122,11 +152,23 @@ func _process(delta: float) -> void:
 		_vm_gun.mesh = u.held_mesh()
 		_pose_arms(u)
 		var w := u.weapon()
-		var dip := sin(clampf(1.0 - float(w.reload) / float(w.def.reload), 0.0, 1.0) * PI) if w.reload > 0.0 else 0.0
+		var dip := sin(clampf(1.0 - float(w.reload) / w.reload_len, 0.0, 1.0) * PI) if w.reload > 0.0 else 0.0
 		_vm_gun.position = Vector3(0.24, -0.22 - 0.14 * dip, -0.45 + 0.05 * u.model.recoil)
 		_vm_gun.rotation += Vector3(-0.7 * dip + 0.08 * u.model.recoil, 0, 0.5 * dip)
 		var swing: float = u.weapon().cd / float(u.weapon().def.rate)
 		_vm_gun.rotation = Vector3(-swing, swing * 1.5, 0) if u.weapon().def.type == "melee" else Vector3(swing * 0.06, 0, 0)
+
+## Struck down: the view steps back and up, and watches the body fall.
+func _watch_fall(u: Soldier, delta: float) -> void:
+	_dead_for += delta
+	var body: Vector3 = u.model.global_position if u.model else u.global_position
+	var back := Basis(Vector3.UP, yaw) * Vector3(0, 0, 1)
+	var want := _boom(body + Vector3(0, 1.2, 0), back * 3.4 + Vector3(0, 1.5, 0), u.get_rid())
+	camera.global_position = camera.global_position.lerp(want, minf(delta * 5.0, 1.0))
+	var at := body + Vector3(0, 0.6, 0)
+	if camera.global_position.distance_to(at) > 0.3:
+		camera.look_at(at)
+	camera.fov = lerpf(camera.fov, 70.0, minf(delta * 4.0, 1.0))
 
 ## First-person forearms and hands in the soldier's own uniform.
 var _arm_key := ""

@@ -18,5 +18,10 @@ for path in sorted(raw.glob("*.png")):
     body = Image.new("RGBA", im.size, (0, 0, 0, 0))
     body.paste((14, 10, 8, 255), mask=edge)
     body.paste(rgb, mask=alpha)
+    # soldier sheets: nothing belongs at the very top of a cell, only the tip of
+    # whatever dipped below the ground in the cell above
+    if body.width == 768:
+        for top in range(0, body.height, 112):
+            body.paste((0, 0, 0, 0), (0, top, body.width, top + 5))
     body.save(out / path.name, optimize=True)
 print(len(list(out.glob("*.png"))), "sprites")

@@ -81,4 +81,24 @@ func _ready() -> void:
 	g.player.set_weapon(1)
 	await wait(20)
 	await shot("a_side")
+	g.player.set_weapon(0)
+	await wait(30)
+	g.player.weapon().mag = 3
+	g.player.want_reload = true
+	await wait(30)
+	await shot("a_reload_1")
+	await wait(30)
+	await shot("a_reload_2")
+	await wait(30)
+	await shot("a_reload_3")
+	await wait(60)
+	await shot("a_after")
+	g.player.max_health = 100.0
+	g.player.health = 40.0
+	g.player.take_damage(10.0, cast[0])
+	await wait(4)
+	await shot("a_hit")
+	g.player.take_damage(1e9, cast[0])
+	await wait(50)
+	await shot("a_death")
 	get_tree().quit()

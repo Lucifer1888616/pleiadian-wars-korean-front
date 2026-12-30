@@ -255,6 +255,18 @@ func build_bank() -> Dictionary:
 		_sine(o, 0.0, 0.8, 50.0, 1400.0, 1000.0)
 		_noise(o, 0.0, 0.4, 90.0, 6000.0, 1500.0)
 		return _level(o, 0.5))
+	# a short cry as a soldier is struck down, and the body meeting the ground
+	takes.call("cry", 4, func(v: float) -> PackedFloat32Array:
+		var o := buffer(0.34)
+		var pitch := 190.0 + v * 120.0
+		_sine(o, 0.0, 0.8, 9.0, pitch * 1.25, pitch * 0.62, 7.0, 2.4, 1.0)
+		_noise(o, 0.0, 0.25, 14.0, 1800.0, 500.0)
+		return _level(o, 0.4))
+	takes.call("thud", 3, func(v: float) -> PackedFloat32Array:
+		var o := buffer(0.3)
+		_sine(o, 0.0, 0.9, 16.0, 110.0 + v * 30.0, 45.0, 20.0)
+		_noise(o, 0.0, 0.5, 24.0, 900.0, 200.0)
+		return _level(o, 0.35))
 	# menu: a rim tick on moving, a drum and steel strike on choosing
 	takes.call("ui_move", 1, func(_v: float) -> PackedFloat32Array:
 		var o := buffer(0.1)

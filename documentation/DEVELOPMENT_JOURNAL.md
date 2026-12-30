@@ -513,3 +513,14 @@ Collision and handling are unchanged. `tools/vehicles.tscn` renders them.
 - Drawn effect strips for explosions, dust, sparks and muzzle flashes (`tools/gen_fx.py`).
 - Vehicle guns recoil and engines puff; Capture the Flag flags wave; supply packs bob. 3D picture now 300 lines.
 - `tools/action_shot.tscn` stages a firefight for review. Vehicles and scenery remain 3D models.
+
+## Entry 34 — 2026-12-30: stuck firing and missing reloads, deaths, mechanics, AI
+
+- Cause of both weapon faults: a hidden body (the player's, in first person) was not updated, so its firing timer
+  never ran out and its reload was never registered. Weapon timing now lives on the weapon. A test plays it.
+- Energy weapons and sidearms can be vented (R; automatic on overheating). Guns have three reload frames.
+- Four falls (back, forward, crumple, blown away) on a second sheet; cries and body thuds; bodies linger.
+- Mechanics: real crouch hitbox, step-ups, jump grace, draw time, spread that grows with fire and movement,
+  recoil, head bob, landing dip, wound flash with direction, stamina bar, watching your own fall.
+- AI: leads targets, turns instead of snapping, searches last known positions, hears gunfire, warns the squad,
+  runs from grenades, jinks when hit, spaces out, takes cover to reload, fetches supplies when hurt.
