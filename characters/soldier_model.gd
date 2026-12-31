@@ -177,9 +177,11 @@ func _process(delta: float) -> void:
 ## lands; other falls run on the clock.
 func death_frame() -> int:
 	if _death == Sprites.Death.BLAST:
+		# four turns through the air, then it strikes, bounces and lies
 		if _down_time < 0.0:
-			return int(_die_time / 0.09) % 3
-		return 3 if _die_time - _down_time < 0.14 else 4
+			return int(_die_time / 0.09) % 4
+		var since := _die_time - _down_time
+		return 4 if since < 0.11 else (5 if since < 0.24 else 6)
 	return mini(int(_die_time / Sprites.DIE_STEP), Sprites.DIE_FRAMES - 1)
 
 ## Builds and caches the meshes for a look ahead of time.

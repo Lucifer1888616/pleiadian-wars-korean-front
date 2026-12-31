@@ -36,6 +36,7 @@ func _physics_process(delta: float) -> void:
 	for u in game.units:
 		if u.alive and u.vehicle == null and u.global_position.distance_squared_to(global_position) < 2.2:
 			if _give(u):
+				Sfx.play_small("pickup", global_position)
 				charges -= 1
 				break
 	if life <= 0.0 or charges <= 0:

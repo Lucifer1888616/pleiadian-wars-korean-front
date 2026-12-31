@@ -31,7 +31,7 @@ var focus := [-1, -1]
 var shake := 0.0
 ## How brisk the battle is. Tactical is the default; Arcade is the old speed.
 const PACES := {
-	"tactical": {"speed": 0.62, "sprint": 1.35, "health": 2.2, "capture": 2.4, "respawn": 11.0, "react": 1.6, "vehicle": 0.68, "rest": 1.5},
+	"tactical": {"speed": 0.5, "sprint": 1.32, "health": 2.2, "capture": 3.0, "respawn": 13.0, "react": 2.1, "vehicle": 0.58, "rest": 1.9},
 	"arcade": {"speed": 1.0, "sprint": 1.55, "health": 1.0, "capture": 1.0, "respawn": 6.0, "react": 0.4, "vehicle": 1.0, "rest": 1.0},
 }
 var pace: Dictionary = PACES.tactical
@@ -245,6 +245,7 @@ func deploy(u: Soldier, post: CommandPost, data: Dictionary, hero := false) -> b
 	# a shaft of light where a reinforcement steps in
 	if DB.retro() and elapsed > 1.0:
 		effects.anim("warp", spot + Vector3(0, 1.4, 0), 3.0)
+		Sfx.play_small("warp", spot + Vector3(0, 1.0, 0))
 	if hero:
 		hero_out[u.team] = u
 		for id in DB.heroes:
@@ -303,6 +304,11 @@ func on_death(u: Soldier, attacker: Soldier) -> void:
 	if not over and (director == null or u == player):
 		tickets[u.team] = maxi(tickets[u.team] - 1, 0)
 	unit_fell.emit(u)
+	# a comrade close by calls it
+	for mate in units:
+		if mate != u and mate.alive and mate.team == u.team and not mate.is_player and mate.global_position.distance_to(u.global_position) < 14.0:
+			Sfx.bark("down", mate, mate.faction_id, 9000)
+			break
 	if attacker and attacker != u:
 		if attacker.team != u.team:
 			attacker.kills += 1
@@ -327,6 +333,7 @@ func player_dealt(victim: Soldier, killed: bool) -> void:
 	hit_mark = 1.0
 	if killed:
 		kill_mark = 1.0
+		Sfx.play_ui("kill")
 		last_kill = victim.display_name if not victim.is_hero else str(victim.class_data.name)
 
 ## Where the player's last wounds came from, for the screen to show.
@@ -454,6 +461,7 @@ func melee(u: Soldier, damage: float, reach: float) -> void:
 			var to := e.global_position - u.global_position
 			if to.length() < reach and fwd.dot(to.normalized()) > 0.35:
 				e.take_damage(damage, u)
+				Sfx.play_small("melee_hit", e.global_position + Vector3(0, 1.0, 0))
 	for v in vehicles.duplicate():
 		if v.alive and v.team != u.team and v.global_position.distance_to(u.global_position) < reach + float(v.def.size[2]) * 0.5:
 			v.take_damage(damage * 0.6, u)

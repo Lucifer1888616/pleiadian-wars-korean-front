@@ -53,6 +53,11 @@ var _flank_time := 0.0
 var _flank_wait := 0.0
 var _suppress := 0.0
 var _attacker: Soldier = null
+## A spot of cover on the way forward, and how long to catch breath there.
+var bound := Vector3.INF
+var _bound_time := 0.0
+var _hold := 0.0
+var _fall_back := 0.0
 
 func _init(soldier: Soldier, g: Game, difficulty: float) -> void:
 	u = soldier
@@ -79,6 +84,10 @@ func reset() -> void:
 	_flank_time = 0.0
 	_suppress = 0.0
 	_attacker = null
+	bound = Vector3.INF
+	_bound_time = 0.0
+	_hold = 0.0
+	_fall_back = 0.0
 
 ## A shot heard, or a squadmate's warning: somewhere to look.
 func heard(at: Vector3) -> void:
@@ -94,6 +103,7 @@ func _notice(t: Node3D) -> void:
 	if t:
 		_reaction = randf_range(0.45, 1.0) / skill * float(game.pace.react)
 		_tracking = 0.0
+		Sfx.bark("contact", u, u.faction_id, 8000)
 		# call it out to the rest of the squad
 		for mate in game.squad_members(u.team, squad):
 			if mate != u and mate.alive and mate.brain and mate.global_position.distance_to(u.global_position) < 30.0:
@@ -110,6 +120,17 @@ func _turn(want: Vector3, delta: float) -> void:
 	if now.dot(want) < -0.98:
 		now = now.rotated(Vector3.UP, 0.3)
 	u.aim = now.slerp(want, minf(delta * (5.0 + 4.0 * skill), 1.0)).normalized()
+
+## Eyes face forward. Someone behind goes unseen unless they are close, have
+## just shot at this soldier, or were heard there.
+func _can_notice(e: Soldier) -> bool:
+	var to := e.global_position - u.global_position
+	to.y = 0.0
+	if to.length() < 12.0 or e == _attacker or u.vehicle:
+		return true
+	if _search > 0.0 and last_seen != Vector3.INF and e.global_position.distance_to(last_seen) < 12.0:
+		return true
+	return Vector2(u.aim.x, u.aim.z).normalized().dot(Vector2(to.x, to.z).normalized()) > -0.2
 
 ## Smaller is more urgent: whoever is shooting this soldier, a flag runner, a
 ## hero, or someone nearly down, over whoever merely stands closest.
@@ -140,6 +161,66 @@ func _lob(at: Vector3) -> bool:
 	u.want_grenade = true
 	return true
 
+## Under fire and short of the objective, a soldier moves up from one piece of
+## cover to the next while the others in the squad hold still and shoot.
+func _plan_bound() -> void:
+	if bound != Vector3.INF and (_bound_time <= 0.0 or post == null or post.owner_team == u.team):
+		bound = Vector3.INF
+	if bound != Vector3.INF or cover != Vector3.INF or following or u.is_hero or u.vehicle or goal_vehicle or repair_target:
+		return
+	if game.mode != null or post == null or post.owner_team == u.team or _flank_time > 0.0 or _bound_time > 0.0:
+		return
+	if not (_valid_target(target) or u.suppression > 0.2):
+		return
+	var left := u.global_position.distance_to(post.global_position)
+	if left < 18.0:
+		return
+	for mate in game.squad_members(u.team, squad):
+		if mate != u and mate.alive and mate.brain and mate.brain.moving_up():
+			return   # their turn; cover them
+	var best := Vector3.INF
+	var best_score := INF
+	for p in game.map.cover_points:
+		var reach := u.global_position.distance_to(p)
+		if reach > 15.0 or reach < 3.0 or p.distance_to(post.global_position) > left - 4.0:
+			continue
+		var score := p.distance_to(post.global_position) + reach * 0.4 + randf() * 3.0
+		if score < best_score:
+			best_score = score
+			best = p
+	_bound_time = 6.0
+	if best != Vector3.INF:
+		bound = best
+		_hold = randf_range(1.2, 2.8)
+		path = []
+
+func moving_up() -> bool:
+	return bound != Vector3.INF and u.global_position.distance_to(bound) > 1.4
+
+## Nearly done for and alone, a soldier breaks off toward friends.
+func _check_fall_back() -> void:
+	if _fall_back > 0.0 or u.is_hero or u.vehicle or following or game.mode != null:
+		return
+	if u.health > u.max_health * 0.28 or not _valid_target(target):
+		return
+	for mate in game.units:
+		if mate != u and mate.alive and mate.team == u.team and mate.global_position.distance_squared_to(u.global_position) < 100.0:
+			return
+	_fall_back = 5.0
+	bound = Vector3.INF
+	path = []
+
+func _refuge() -> Vector3:
+	var best := u.global_position
+	var near := INF
+	for p in game.posts:
+		if p.owner_team == u.team:
+			var d: float = p.position.distance_squared_to(u.global_position)
+			if d < near:
+				near = d
+				best = p.position
+	return best
+
 ## Some of a squad work round the side while the rest hold the enemy's eye.
 func _plan_flank() -> void:
 	if _flank_time > 0.0 and not _valid_target(target) and _search <= 0.0:
@@ -159,6 +240,8 @@ func _plan_flank() -> void:
 	flank = Vector3(free.x, game.map.height_at(free.x, free.y), free.y)
 	_flank_time = 6.0
 	cover = Vector3.INF
+	bound = Vector3.INF
+	Sfx.bark("charge", u, u.faction_id, 12000)
 	path = []
 
 ## One squad in four stays behind for a while to hold what has been taken; the
@@ -237,8 +320,13 @@ func think(dt: float) -> void:
 			_suppress = randf_range(0.8, 1.8)
 	_look_around()
 	_plan_flank()
+	_plan_bound()
+	_check_fall_back()
 	# aim settles the longer a target is held, and suffers under fire
 	var settle := lerpf(2.6, 1.0, clampf(_tracking / 2.0, 0.0, 1.0)) * (1.0 + u.suppression * 1.5)
+	# a target on the run is far harder to hold in the sights
+	if target is CharacterBody3D:
+		settle *= 1.0 + minf(Vector2(target.velocity.x, target.velocity.z).length(), 9.0) * 0.08
 	_aim_error = Vector3(randf_range(-1, 1), randf_range(-0.6, 0.6), randf_range(-1, 1)) * (0.045 / skill * settle)
 	if randf() < 0.08:
 		strafe = -strafe
@@ -277,10 +365,14 @@ func think(dt: float) -> void:
 		dest = repair_target.global_position
 	elif cover != Vector3.INF:
 		dest = cover
+	elif _fall_back > 0.0:
+		dest = _refuge()
 	elif _supply != Vector3.INF:
 		dest = _supply
 	elif _flank_time > 0.0:
 		dest = flank
+	elif bound != Vector3.INF:
+		dest = bound
 	elif _search > 0.0 and last_seen != Vector3.INF and not following and (game.mode == null or not game.mode.kind.begins_with("ctf")) \
 			and u.global_position.distance_to(last_seen) < 40.0:
 		dest = last_seen
@@ -365,7 +457,7 @@ func _acquire() -> void:
 	for e in game.units:
 		if e.alive and e.team != u.team and e.vehicle == null:
 			var d: float = u.global_position.distance_squared_to(e.global_position)
-			if d < reach * reach:
+			if d < reach * reach and _can_notice(e):
 				candidates.append([d * _priority(e), e])
 	var anti_armor: bool = u.vehicle != null or "launcher" in u.class_data.weapons
 	for v in game.vehicles:
@@ -477,6 +569,8 @@ func act(delta: float) -> void:
 	_reaction -= delta
 	_search -= delta
 	_flank_time -= delta
+	_bound_time -= delta
+	_fall_back -= delta
 	_flank_wait -= delta
 	_suppress -= delta
 	_dodge -= delta
@@ -612,6 +706,23 @@ func act(delta: float) -> void:
 			and (post == null or u.global_position.distance_to(post.global_position) > 40.0):
 		move *= 0.45
 		u.sprint = false
+	if moving_up() and move.length() < 0.1 and step < path.size():
+		# keep going to the cover, whatever the trigger finger is doing
+		var onward := path[step] - u.global_position
+		move = Vector3(onward.x, 0, onward.z).normalized()
+		u.crouch = false
+	elif bound != Vector3.INF and not moving_up():
+		# down behind it, catching breath
+		_hold -= delta
+		move = Vector3.ZERO
+		u.crouch = true
+		if _hold <= 0.0:
+			bound = Vector3.INF
+	# pinned by fire in the open: flat against the ground and barely moving
+	if u.suppression > 0.75 and cover == Vector3.INF and _flee_time <= 0.0 and _fall_back <= 0.0:
+		u.crouch = true
+		u.sprint = false
+		move *= 0.35
 	if _flee_time > 0.0:
 		move = _flee
 		u.sprint = true

@@ -40,6 +40,8 @@ var _flat_top: Sprite3D
 var _cycle := 0.0
 var _lift := 0.0
 var _struck := 0.0
+var _footfall := 0
+var _crackle := 0.0
 
 func setup(k: String, fid: String, t: int) -> void:
 	kind = k
@@ -368,6 +370,17 @@ func _ride(delta: float) -> void:
 	_chassis.position.y = lift
 	_lift = lift
 	var hurt: float = health / float(def.health)
+	# a walker's tread shakes the ground; a burning hull spits
+	if kind == "walker" and speed > 0.4:
+		var step_now := int(_walk / PI)
+		if step_now != _footfall:
+			_footfall = step_now
+			Sfx.play_at("stomp", global_position, 0.8)
+			game.shake_at(global_position, 0.05)
+	_crackle -= delta
+	if hurt < 0.25 and _crackle <= 0.0:
+		_crackle = 0.8
+		Sfx.play_small("crackle", global_position + Vector3(0, 1.5, 0))
 	_smoulder -= delta
 	if hurt < 0.45 and _smoulder <= 0.0:
 		_smoulder = 0.3 if hurt > 0.2 else 0.16
@@ -406,7 +419,7 @@ func _shoot(o: Soldier, slot: int, gun: Dictionary) -> void:
 	if _flat and cam:
 		spark = from + (cam.global_position - from).normalized() * (float(Sprites.VEHICLES[kind].reach) + 0.6)
 	game.effects.flash(spark, Color(shot.color))
-	Sfx.play_at("launcher" if gun.has("splash") else "rifle", global_position)
+	Sfx.play_at(("cannon" if kind == "tank" else "launcher") if gun.has("splash") else "rifle", global_position)
 
 ## The driver's `move` is in world space; hulls steer toward it.
 func _drive(d: Soldier, delta: float) -> void:

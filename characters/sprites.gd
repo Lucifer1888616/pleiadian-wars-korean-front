@@ -17,10 +17,10 @@ const WALK_FRAMES := 8
 const RUN_FRAMES := 6
 const MELEE_FRAMES := 3
 ## Falls are kept on a second sheet, "<name>_die": a band of rows for each kind.
-enum Death { BACK, FORWARD, CRUMPLE, BLAST }
-const DEATHS := 4
-const DIE_FRAMES := 5
-const DIE_STEP := 0.11         # seconds for each frame of a fall
+enum Death { BACK, FORWARD, CRUMPLE, BLAST, HEADSHOT, SPIN }
+const DEATHS := 6
+const DIE_FRAMES := 7
+const DIE_STEP := 0.1          # seconds for each frame of a fall
 const RUN_SPEED := 4.6
 ## One-off actions, kept on a third sheet, "<name>_act".
 enum Act { THROW, CAST, ROLL, FIDGET, CHEER }

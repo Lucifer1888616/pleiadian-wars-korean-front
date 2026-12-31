@@ -513,6 +513,93 @@ func test_negative_score() -> void:
 	game._spawn_bot(u)
 	check(u.alive, "and a computer soldier in disgrace still respawns")
 
+## Sights, the new falls, the new sounds and what the computer can now do.
+func test_round_three() -> void:
+	# every sound the game asks for is in the bank
+	var bank: Dictionary = Sfx.build_bank()
+	var asked := {}
+	var find := RegEx.create_from_string("Sfx\\.(?:play_at|play_small|play_ui)\\(\"([a-z_]+)\"")
+	for folder in ["characters", "gameplay", "interfaces", "vehicles", "maps", "campaigns", "ai"]:
+		for file in DirAccess.get_files_at("res://" + folder):
+			if file.ends_with(".gd"):
+				for m in find.search_all(FileAccess.get_file_as_string("res://%s/%s" % [folder, file])):
+					if not m.get_string(1).ends_with("_"):
+						asked[m.get_string(1)] = true
+	for s in ["flesh", "metal", "wood", "stone", "leaves", "water"]:
+		asked["impact_" + s] = true
+	for s in ["contact", "reload", "grenade", "down", "charge", "hurt"]:
+		asked["shout_" + s] = true
+	for s in ["mag_out", "mag_in", "bolt", "ads_in", "ads_out", "cannon", "launcher", "rifle", "vent"]:
+		asked[s] = true
+	var missing: Array = asked.keys().filter(func(k): return not bank.has(k))
+	check(asked.size() > 40 and missing.is_empty(), "every sound asked for exists (%d, missing %s)" % [asked.size(), str(missing)])
+	check(bank.shout_contact[0].data.size() > 4000 and bank.cannon[0].data.size() > 20000, "shouts and guns have length")
+	for id in DB.weapons:
+		if DB.weapons[id].type != "melee":
+			for f in 3:
+				check(Sprites.sheet("weapon_%s_ads_%d" % [id, f]) != null, "%s sights frame %d" % [id, f])
+	check(Sprites.sheet("kpa_rifleman_die").get_height() == Sprites.CELL.y * 6 * 7, "six falls of seven frames")
+	DB.settings.style = "retro"
+	await new_game({"bots": 4, "spectate": true})
+	var a: Soldier = game.units[0]
+	var foe: Soldier = game.units.filter(func(x): return x.team != a.team)[0]
+	var brain: BotBrain = a.brain
+	for x in game.units:
+		x.brain = null
+	game.deploy(a, game.posts[0], DB.factions.kpa.classes[0])
+	game.deploy(foe, game.posts[game.posts.size() - 1], DB.factions.rok.classes[0])
+	await frames(3)
+	# facing matters
+	a.brain = brain
+	brain.reset()
+	a.aim = Vector3.FORWARD
+	foe.global_position = a.global_position + Vector3(0, 0, -30)
+	check(brain._can_notice(foe), "someone ahead is seen")
+	foe.global_position = a.global_position + Vector3(0, 0, 30)
+	check(not brain._can_notice(foe), "someone far behind is not")
+	brain.on_hurt(foe)
+	check(brain._can_notice(foe), "until they shoot")
+	# moving up cover to cover
+	brain.reset()
+	brain.post = game.posts[game.posts.size() - 1]
+	# stand a little short of a real piece of cover in mid-field
+	var goal: Vector3 = brain.post.global_position
+	var spots := Array(game.map.cover_points).filter(func(p): return p.distance_to(goal) > 40.0 and p.distance_to(goal) < 100.0)
+	a.global_position = spots[0] + (spots[0] - goal).normalized() * 9.0
+	a.suppression = 0.5
+	var was := a.global_position.distance_to(brain.post.global_position)
+	brain._plan_bound()
+	check(brain.bound != Vector3.INF and brain.bound.distance_to(brain.post.global_position) < was - 3.0, "moves up to cover nearer the objective")
+	a.health = a.max_health * 0.1
+	brain.target = foe
+	for x in game.units:
+		if x != a and x.team == a.team:
+			x.alive = false
+	brain._check_fall_back()
+	check(brain._fall_back > 0.0, "nearly dead and alone, falls back")
+	# sights
+	a.brain = null
+	a.is_player = true
+	a.health = a.max_health
+	check(a.try_fire(), "fires from the hip")
+	a.aiming_down = true
+	a.velocity = Vector3.ZERO
+	a.move = Vector3(1, 0, 0)
+	a.sprint = true
+	await frames(40)
+	var slow := Vector2(a.velocity.x, a.velocity.z).length()
+	check(slow > 0.1 and slow < float(a.class_data.speed) * float(game.pace.speed) * 0.75, "sights slow the soldier (%.1f)" % slow)
+	a.is_player = false
+	# falls chosen by how the blow landed
+	foe.global_position = a.global_position + Vector3(8, 0, 0)
+	a.aim = Vector3.FORWARD
+	a.head_hit = false
+	check(a._death_kind(foe) == Sprites.Death.SPIN, "hit in the side, they turn as they fall")
+	a.head_hit = true
+	check(a._death_kind(foe) == Sprites.Death.HEADSHOT, "a head shot drops them")
+	check(game.pace.speed <= 0.5 or str(DB.settings.pace) == "arcade", "the default pace is slower")
+	DB.settings.style = "ps2"
+
 ## Shots throw up what they strike.
 func test_impacts() -> void:
 	for name in ["hit", "chips", "leaves", "splash"]:
@@ -648,6 +735,7 @@ func _ready() -> void:
 		await test_ambient()
 		await test_scenery()
 		await test_negative_score()
+		await test_round_three()
 		await test_impacts()
 		await test_polish()
 		await test_first_person()
@@ -682,16 +770,17 @@ func test_navigation() -> void:
 func test_posts() -> void:
 	await new_game({"bots": 0, "spectate": true})
 	var p := game.posts[1]
-	for i in 1600:
+	var long := int(1600 * float(game.pace.capture) / 2.4)   # slower paces take longer
+	for i in long:
 		p.tick(1.0 / 60.0, 1, 0)
 	check(p.owner_team == 0, "neutral post captured")
 	var before := p.meter
 	p.tick(1.0, 1, 1)
 	check(p.meter == before and p.contested, "contested post freezes")
-	for i in 1600:
+	for i in long:
 		p.tick(1.0 / 60.0, 0, 1)
 	check(p.owner_team == -1 or p.owner_team == 1, "post neutralised by enemy")
-	for i in 1600:
+	for i in long:
 		p.tick(1.0 / 60.0, 0, 1)
 	check(p.owner_team == 1, "post recaptured by enemy")
 

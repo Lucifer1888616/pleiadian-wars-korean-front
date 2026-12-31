@@ -123,6 +123,7 @@ func _tick_flag(f: Dictionary, delta: float) -> void:
 		if kind == "ctf1" or u.team != f.team:
 			f.carrier = u
 			game.message.emit("%s has taken the flag!" % u.display_name)
+			Sfx.play_ui("flag", 600)
 			Sfx.play_ui("capture" if game.player == null or u.team == game.player.team else "lost")
 			return
 		elif not at_home(f):

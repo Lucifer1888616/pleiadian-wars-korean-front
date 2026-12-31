@@ -20,8 +20,9 @@ func _piece(kind: String, look: int, snowy: bool) -> Node3D:
 	var root := Node3D.new()
 	if kind == "supply":
 		var pack := Pickup.new()
-		pack.set_physics_process(false)
 		root.add_child(pack)
+		pack.ready.connect(func(): pack.set_physics_process(false))
+		pack.set_physics_process.call_deferred(false)
 		return root
 	var map := BattleMap.new()
 	map.theme = {"snow": snowy}

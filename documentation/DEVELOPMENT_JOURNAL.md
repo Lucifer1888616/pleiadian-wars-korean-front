@@ -566,3 +566,13 @@ Ran battles with drawing on (`tools/soak.tscn`) and screens at other sizes (`too
 - A negative score locked every class: bots could not respawn (script errors) and the player had no class to pick.
 - A comrade shoulder to shoulder with the viewer covered the screen; dust at the feet did the same in a corner.
 - Long weapon names overran the status bar. The marksman's scope showed in third person.
+
+## Entry 40 — 2026-12-30: slower war, iron sights, falls, sound
+
+- Default pace slowed (speed 0.62 to 0.5 of arcade; reactions, captures and respawns longer).
+- Iron sights: hold aim in first person; tighter shots, slower feet, hidden crosshair; three frames per gun.
+- Six falls of seven frames with arm and leg poses and the weapon flung from the hand.
+- Renders: 4x anti-aliasing, warm key, cool fill and rim light, wider palette, shaded outline, 400-line picture.
+- AI: forward vision only (hearing and being shot still alert), cover-to-cover advance by turns, pinned under
+  fire, falls back when nearly dead and alone, poorer aim at running targets.
+- About forty new sounds, including synthesised shouts. A two-faction battle now uses 550 MB of video memory.

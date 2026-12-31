@@ -9,6 +9,7 @@ var game: Game
 var birds: Array = []
 var fires: Array[Sprite3D] = []
 var _time := 0.0
+var _caw := 5.0
 var _drift: CPUParticles3D
 var _glow: StandardMaterial3D
 
@@ -79,6 +80,10 @@ func startle(at: Vector3) -> void:
 
 func _process(delta: float) -> void:
 	_time += delta
+	_caw -= delta
+	if _caw <= 0.0 and not birds.is_empty():
+		_caw = randf_range(5.0, 14.0)
+		Sfx.play_at("caw", (birds.pick_random().node as Node3D).global_position, 0.7)
 	# lamps, crystals and reactor seams breathe
 	if _glow:
 		var level := 0.92 + 0.16 * sin(_time * 3.1) + 0.05 * sin(_time * 11.0)

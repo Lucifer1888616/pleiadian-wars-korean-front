@@ -263,6 +263,23 @@ const RED := Color("#d83018")
 const BAR := 92.0
 var _faces := {}
 
+## The view along the sights, which sit at the middle of the screen; false if
+## this weapon has none drawn.
+func _draw_sights(u: Soldier, weapon: Dictionary, kick: float, w: float, h: float, scale: float) -> bool:
+	var frame := 1 if kick > 0.6 else (2 if kick > 0.15 else 0)
+	var art := Sprites.sheet("weapon_%s_ads_%d" % [weapon.id, frame])
+	if art == null:
+		return false
+	var size := art.get_size() * scale
+	var rising := (1.0 - _ads) * 2.0
+	var breathe := Vector2(sin(Time.get_ticks_msec() * 0.0011), cos(Time.get_ticks_msec() * 0.0017)) * 1.6 * scale
+	var walk := Vector2(sin(_stride) * 2.5, absf(cos(_stride)) * 2.0) * scale * clampf(Vector2(u.velocity.x, u.velocity.z).length() / 3.0, 0.0, 1.0)
+	var at := Vector2(w, h) * 0.5 - size * 0.5 + Vector2(_sway * scale * 0.08, rising * size.y * 0.55 + kick * 3.0 * scale) + breathe + walk
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	var shade := Lighting.at(u.global_position)
+	draw_texture_rect(art, Rect2(at, size), false, Color(maxf(shade.r, 0.86), maxf(shade.g, 0.86), maxf(shade.b, 0.9)))
+	return true
+
 ## Which drawn frame of a weapon shows. A gun: 0 ready, 1 firing, 2 recovering,
 ## then reloading through 3 (charge out), 4 (charge in) and 5 (action worked).
 ## A blade: drawn back (1), cutting (2) and following through (3).
@@ -292,6 +309,8 @@ var _grenades := 0
 var _throwing := -1.0
 var _casting := -1.0
 var _sprinting := 0.0
+## 0 with the weapon at the hip, 1 with its sights at the eye.
+var _ads := 0.0
 var _casings: Array = []
 
 ## The weapon, drawn large and flat at the foot of the screen: it sways with the
@@ -331,7 +350,11 @@ func _weapon_view(u: Soldier, w: float, h: float) -> void:
 	_throwing = -1.0 if _throwing < 0.0 or _throwing > 0.42 else _throwing + delta
 	_casting = -1.0 if _casting < 0.0 or _casting > 0.45 else _casting + delta
 	_sprinting = move_toward(_sprinting, 1.0 if u.sprint and Vector2(u.velocity.x, u.velocity.z).length() > 3.0 and kick <= 0.0 else 0.0, delta * 5.0)
+	_ads = move_toward(_ads, 1.0 if u.aiming_down else 0.0, delta * 5.5)
 	var scale := h / 290.0
+	if _ads > 0.5 and _draw_sights(u, weapon, kick, w, h, scale):
+		_last_kick = kick
+		return
 	var size := art.get_size() * scale
 	var speed := Vector2(u.velocity.x, u.velocity.z).length()
 	_stride += delta * (3.0 + speed * 1.6) * (1.0 if speed > 0.5 else 0.0)
@@ -343,6 +366,8 @@ func _weapon_view(u: Soldier, w: float, h: float) -> void:
 		drop += sin(reload * PI) * 8.0 * scale
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	var at := Vector2((w - size.x) * 0.5 + _sway * scale * 0.4, h - BAR - size.y + 10.0 * scale + drop) + bob
+	# on the way up to the eye the weapon swings in toward the middle
+	at += Vector2(-55.0, -18.0) * clampf(_ads * 2.0, 0.0, 1.0) * scale
 	# running, the weapon is swung down across the body; throwing, it drops aside
 	var aside := maxf(sin(clampf(_throwing / 0.42, 0.0, 1.0) * PI) if _throwing >= 0.0 else 0.0, 0.0)
 	at += Vector2(34.0 * _sprinting + 90.0 * aside, 4.0 * _sprinting + 50.0 * aside + absf(sin(_stride)) * 14.0 * _sprinting) * scale
@@ -459,6 +484,7 @@ func _combat_marks(u: Soldier, w: float, h: float) -> void:
 	if share < 0.3:
 		var beat := pow(maxf(sin(Time.get_ticks_msec() * 0.0075), 0.0), 3.0)
 		var red := Color(0.6, 0.0, 0.0, 0.1 + beat * 0.22 * (1.0 - share))
+		Sfx.play_ui("heartbeat", 830)
 		for band in 3:
 			var edge := 22.0 * (band + 1)
 			draw_rect(Rect2(0, 0, w, edge), red)
@@ -561,7 +587,7 @@ func _retro_vitals(u: Soldier, w: float, h: float) -> void:
 	var mid := Vector2(w, h) * 0.5
 	# the sight opens as fire is sustained
 	var gap: float = 9.0 + u.weapon().bloom * 14.0
-	for d in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
+	for d in ([] if _ads > 0.5 else [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]):
 		draw_rect(Rect2(mid + d * gap - Vector2(2, 2), Vector2(4, 4)), PAPER)
 	if weapon_busy(u):
 		var w0 := u.weapon()

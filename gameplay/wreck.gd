@@ -7,6 +7,7 @@ const LIFE := 10.0
 var game: Game
 var age := 0.0
 var _puff := 0.0
+var _crackle := 0.0
 var _flames: Array[Sprite3D] = []
 var _top: Node3D
 var _top_speed := Vector3.ZERO
@@ -111,6 +112,10 @@ func _show_flat(delta: float) -> void:
 
 func _process(delta: float) -> void:
 	age += delta
+	_crackle -= delta
+	if _crackle <= 0.0 and age < LIFE - 2.5:
+		_crackle = 0.75
+		Sfx.play_small("crackle", global_position + Vector3(0, 1.2, 0))
 	if _body:
 		_show_flat(delta)
 	_puff -= delta

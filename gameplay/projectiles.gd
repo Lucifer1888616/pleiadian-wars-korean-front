@@ -101,6 +101,8 @@ func _physics_process(delta: float) -> void:
 		if hit:
 			var col: Object = hit.collider
 			if p.grenade:
+				if p.vel.length() > 3.0:
+					Sfx.play_small("grenade_bounce", p.pos)
 				p.vel = p.vel.bounce(hit.normal) * 0.4
 				to = hit.position + hit.normal * 0.05
 			elif not game.friendly_fire and (col is Soldier or col is Vehicle) and col.team == p.team:
@@ -112,6 +114,7 @@ func _physics_process(delta: float) -> void:
 				var shooter: Soldier = p.owner if is_instance_valid(p.owner) else null
 				if col is Soldier:
 					var head: float = 1.6 if to.y - col.global_position.y > (1.0 if col.crouch else 1.5) else 1.0
+					col.head_hit = head > 1.0
 					col.take_damage(p.damage * head, shooter)
 				elif col is Vehicle:
 					col.take_damage(p.damage, shooter)
@@ -124,6 +127,8 @@ func _physics_process(delta: float) -> void:
 			var near := Geometry3D.get_closest_point_to_segment(ear, from, to)
 			if near.distance_squared_to(ear) < 4.0 and from.distance_squared_to(ear) > 9.0:
 				Sfx.play_ui("whiz", 90)
+				if near.distance_squared_to(ear) < 1.6:
+					Sfx.play_ui("crack", 120)
 		p.pos = to
 		if done:
 			if p.splash > 0.0:
@@ -135,7 +140,10 @@ func _physics_process(delta: float) -> void:
 					game.effects.burst(p.pos, p.color, 6, 3.0)
 					if not (hit.collider is Soldier):
 						game.effects.dust(p.pos, Color(0.6, 0.52, 0.4, 0.55))
-				Sfx.play_small("impact", p.pos)
+				var surface := surface_of(hit.collider, p.pos)
+				Sfx.play_small("impact_" + surface, p.pos)
+				if surface in ["stone", "metal"] and randf() < 0.18:
+					Sfx.play_small("ricochet", p.pos)
 			live.remove_at(i)
 		i -= 1
 	# in the retro look a grenade is a tumbling sprite

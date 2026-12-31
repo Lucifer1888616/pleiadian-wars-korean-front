@@ -44,19 +44,28 @@ func _stage(size: Vector2i, ortho: float) -> SubViewport:
 	view.transparent_bg = true
 	view.own_world_3d = true
 	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	view.msaa_3d = Viewport.MSAA_4X
 	add_child(view)
 	var env := Environment.new()
 	env.background_mode = Environment.BG_CLEAR_COLOR
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("#c0c0c8")
-	env.ambient_light_energy = 0.9
+	env.ambient_light_color = Color("#a8acb8")
+	env.ambient_light_energy = 0.72
 	var world := WorldEnvironment.new()
 	world.environment = env
 	view.add_child(world)
 	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-35, 30, 0)
-	sun.light_energy = 1.5
+	sun.rotation_degrees = Vector3(-38, 34, 0)
+	sun.light_color = Color("#fff0da")
+	sun.light_energy = 1.65
 	view.add_child(sun)
+	# cool light from the sky side, and a rim from behind to lift the outline
+	for spec in [[Vector3(-10, -65, 0), Color("#8ca4d8"), 0.55], [Vector3(-20, 162, 0), Color("#ffe0b0"), 1.25]]:
+		var lamp := DirectionalLight3D.new()
+		lamp.rotation_degrees = spec[0]
+		lamp.light_color = spec[1]
+		lamp.light_energy = spec[2]
+		view.add_child(lamp)
 	var cam := Camera3D.new()
 	if ortho > 0.0:
 		cam.projection = Camera3D.PROJECTION_ORTHOGONAL
@@ -109,20 +118,91 @@ func _poses() -> Array:
 		rows[R.MELEE + i] = {"aim": true, "swing": [0.88, 0.52, 0.1][i], "speed": 2.0, "phase": PI * 0.5}
 	return rows
 
-## The falls, a band of rows each: [lean across the screen, crouch, pitch, lift].
-## Positive lean is backwards. A thrown body turns about its middle instead.
+## The falls, a band of seven rows each. A frame gives the lean across the
+## screen (positive is backwards), crouch, head pitch, lift, arm and leg
+## directions, and how far the body has turned. The figure faces -Z.
 func _falls() -> Array:
-	var bands := [
-		[[10, 0.2, -0.5, 0.0], [28, 0.6, -0.35, 0.0], [55, 0.55, -0.1, 0.0], [83, 0.25, 0.0, 0.11], [90, 0.1, 0.0, 0.0]],
-		[[0, 0.35, 0.45, 0.0], [-7, 1.0, 0.35, 0.0], [-34, 0.85, 0.2, 0.0], [-66, 0.35, 0.0, 0.0], [-90, 0.1, 0.0, 0.0]],
-		[[0, 0.45, 0.3, 0.0], [3, 1.0, 0.55, 0.0], [24, 1.0, 0.6, 0.0], [60, 0.95, 0.45, 0.0], [87, 0.8, 0.25, 0.0]],
-		[[45, 0.3, -0.5, 0.0], [135, 0.55, -0.2, 0.0], [235, 0.3, 0.3, 0.0], [84, 0.35, -0.4, 0.12], [90, 0.2, 0.3, 0.0]]]
+	var out_l := [Vector3(-0.85, 0.15, 0.2), Vector3(-0.55, 0.8, -0.25)]
+	var out_r := [Vector3(0.85, 0.15, 0.1), Vector3(0.6, 0.7, -0.4)]
+	var up_l := [Vector3(-0.6, 0.75, 0.25), Vector3(-0.2, 0.95, 0.2)]
+	var up_r := [Vector3(0.55, 0.8, 0.2), Vector3(0.1, 0.98, 0.15)]
+	var limp_l := [Vector3(-0.3, -0.95, 0.0), Vector3(-0.05, -0.98, -0.2)]
+	var limp_r := [Vector3(0.3, -0.95, 0.0), Vector3(0.05, -0.98, -0.2)]
+	var reach_l := [Vector3(-0.35, -0.35, -0.85), Vector3(0.0, -0.3, -0.95)]
+	var reach_r := [Vector3(0.35, -0.35, -0.85), Vector3(0.0, -0.3, -0.95)]
+	var flat_l := [Vector3(-0.92, 0.3, 0.05), Vector3(-0.55, 0.83, 0.0)]
+	var flat_r := [Vector3(0.95, -0.2, 0.0), Vector3(0.6, -0.8, 0.0)]
+	var kick := [Vector3(0.1, -0.55, -0.83), Vector3(0.05, -0.95, 0.3)]
+	var stand := [Vector3(-0.1, -0.99, 0.0), Vector3(-0.02, -1.0, 0.05)]
+	var splay_l := [Vector3(-0.35, -0.9, -0.2), Vector3(-0.15, -0.98, 0.1)]
+	var splay_r := [Vector3(0.3, -0.92, -0.25), Vector3(0.45, -0.85, 0.25)]
+	var bands := {
+		Sprites.Death.BACK: [
+			{"lean": 8, "crouch": 0.15, "pitch": -0.55, "l": out_l, "r": out_r},
+			{"lean": 19, "crouch": 0.4, "pitch": -0.5, "l": up_l, "r": out_r, "rl": kick},
+			{"lean": 36, "crouch": 0.55, "pitch": -0.3, "l": up_l, "r": up_r, "rl": kick},
+			{"lean": 57, "crouch": 0.5, "pitch": -0.1, "l": up_l, "r": up_r, "ll": kick},
+			{"lean": 79, "crouch": 0.3, "l": flat_l, "r": up_r, "ll": kick},
+			{"lean": 87, "crouch": 0.2, "pitch": 0.2, "lift": 0.1, "l": flat_l, "r": flat_r, "rl": splay_r},
+			{"lean": 90, "l": flat_l, "r": flat_r, "ll": splay_l, "rl": splay_r, "head": 0.55}],
+		Sprites.Death.FORWARD: [
+			{"lean": -3, "crouch": 0.35, "pitch": 0.45, "l": out_l, "r": out_r},
+			{"lean": -6, "crouch": 0.85, "pitch": 0.4, "l": limp_l, "r": limp_r},
+			{"lean": -15, "crouch": 1.0, "pitch": 0.35, "l": limp_l, "r": limp_r},
+			{"lean": -32, "crouch": 0.85, "pitch": 0.2, "l": reach_l, "r": limp_r},
+			{"lean": -56, "crouch": 0.55, "l": reach_l, "r": reach_r},
+			{"lean": -80, "crouch": 0.25, "lift": 0.07, "l": reach_l, "r": reach_r},
+			{"lean": -90, "crouch": 0.08, "l": up_l, "r": flat_r, "rl": splay_r, "head": 0.7}],
+		Sprites.Death.CRUMPLE: [
+			{"lean": 0, "crouch": 0.35, "pitch": 0.35, "l": limp_l, "r": limp_r},
+			{"lean": 2, "crouch": 0.7, "pitch": 0.5, "l": limp_l, "r": limp_r},
+			{"lean": 7, "crouch": 1.0, "pitch": 0.6, "l": limp_l, "r": limp_r},
+			{"lean": 22, "crouch": 1.0, "pitch": 0.55, "l": limp_l, "r": reach_r},
+			{"lean": 45, "crouch": 0.95, "pitch": 0.45, "l": reach_l, "r": reach_r},
+			{"lean": 70, "crouch": 0.85, "pitch": 0.3, "l": reach_l, "r": limp_r},
+			{"lean": 86, "crouch": 0.75, "pitch": 0.2, "l": reach_l, "r": flat_r, "head": 0.6}],
+		Sprites.Death.BLAST: [
+			{"lean": 40, "crouch": 0.25, "pitch": -0.6, "spin": true, "l": up_l, "r": out_r, "ll": kick, "rl": splay_r},
+			{"lean": 125, "crouch": 0.2, "spin": true, "l": out_l, "r": up_r, "ll": splay_l, "rl": kick},
+			{"lean": 215, "crouch": 0.3, "pitch": 0.3, "spin": true, "l": flat_l, "r": flat_r, "ll": splay_l, "rl": splay_r},
+			{"lean": 305, "crouch": 0.25, "spin": true, "l": up_l, "r": up_r, "ll": kick, "rl": kick},
+			{"lean": 80, "crouch": 0.4, "pitch": -0.4, "lift": 0.22, "l": up_l, "r": out_r, "rl": kick},
+			{"lean": 93, "crouch": 0.2, "lift": 0.08, "l": flat_l, "r": flat_r, "ll": splay_l},
+			{"lean": 90, "l": flat_l, "r": up_r, "ll": splay_l, "rl": splay_r, "head": -0.6}],
+		Sprites.Death.HEADSHOT: [
+			{"lean": 1, "crouch": 0.05, "pitch": -1.05, "l": out_l, "r": out_r},
+			{"lean": 4, "crouch": 0.45, "pitch": -0.9, "l": limp_l, "r": limp_r},
+			{"lean": 13, "crouch": 0.7, "pitch": -0.7, "l": limp_l, "r": limp_r},
+			{"lean": 31, "crouch": 0.65, "pitch": -0.5, "l": limp_l, "r": out_r},
+			{"lean": 58, "crouch": 0.45, "pitch": -0.3, "l": out_l, "r": out_r},
+			{"lean": 85, "crouch": 0.2, "lift": 0.09, "l": flat_l, "r": flat_r},
+			{"lean": 90, "l": flat_l, "r": limp_r, "rl": splay_r, "head": 0.4}],
+		Sprites.Death.SPIN: [
+			{"lean": 4, "crouch": 0.15, "turn": 25, "pitch": -0.2, "l": out_l, "r": reach_r},
+			{"lean": 12, "crouch": 0.35, "turn": 65, "l": out_l, "r": out_r},
+			{"lean": 27, "crouch": 0.55, "turn": 110, "l": up_l, "r": out_r, "rl": kick},
+			{"lean": 47, "crouch": 0.6, "turn": 148, "l": out_l, "r": up_r, "rl": kick},
+			{"lean": 70, "crouch": 0.45, "turn": 170, "l": flat_l, "r": out_r},
+			{"lean": 87, "crouch": 0.25, "turn": 182, "lift": 0.08, "l": flat_l, "r": flat_r},
+			{"lean": 90, "turn": 180, "l": flat_l, "r": flat_r, "ll": splay_l, "head": -0.5}]}
+	# where the weapon is as it leaves the hand: [across, height, tumble]
+	var drop := [[], [0.18, 1.05, 0.5], [0.3, 0.95, 1.4], [0.4, 0.66, 2.4], [0.46, 0.3, 3.1], [0.48, 0.09, 3.14], [0.48, 0.08, 3.14]]
 	var rows: Array = []
-	for kind in bands.size():
-		for i in bands[kind].size():
-			var f: Array = bands[kind][i]
-			rows.append({"tilt": f[0], "crouch": f[1], "pitch": f[2], "lift": f[3], "recoil": maxf(1.0 - i * 0.3, 0.0),
-				"spin": kind == Sprites.Death.BLAST and i < 3})
+	for kind in Sprites.DEATHS:
+		for i in Sprites.DIE_FRAMES:
+			var f: Dictionary = bands[kind][i]
+			var row := {"tilt": f.lean, "crouch": f.get("crouch", 0.1), "pitch": f.get("pitch", 0.0), "lift": f.get("lift", 0.0),
+				"left": f.l, "right": f.r, "spin": f.get("spin", false), "recoil": maxf(1.0 - i * 0.35, 0.0), "drop": drop[i],
+				"yaw": f.get("turn", 0), "fling": kind == Sprites.Death.BLAST}
+			if f.has("ll"):
+				row.leg_l = f.ll
+			if f.has("rl"):
+				row.leg_r = f.rl
+			if i > 0 and not f.has("ll") and not f.has("rl") and i >= 5:
+				row.leg_l = stand
+			if f.has("head"):
+				row.turn = f.head
+			rows.append(row)
 	return rows
 
 ## Rows of the action sheet: throw, cast, roll, idle business, cheer. Arms are
@@ -144,6 +224,15 @@ func _actions() -> Array:
 	rows.append({"right": [Vector3(0.4, 0.9, -0.15), Vector3(0.05, 1.0, 0.0)], "aloft": true, "lift": 0.07, "pitch": 0.15})
 	rows.append({"right": [Vector3(0.5, 0.84, -0.2), Vector3(-0.1, 0.99, 0.0)], "aloft": true, "pitch": 0.1})
 	return rows
+
+## The same for a leg.
+func _leg(m: SoldierModel, side: float, thigh_dir: Vector3, shin_dir: Vector3) -> void:
+	var thigh: int = SoldierModel.B.THIGH_L if side < 0 else SoldierModel.B.THIGH_R
+	var hips := m.skeleton.get_bone_global_pose(SoldierModel.B.HIPS).basis.get_rotation_quaternion()
+	var q_up := Quaternion(Vector3.DOWN, thigh_dir.normalized())
+	var q_low := Quaternion(Vector3.DOWN, shin_dir.normalized())
+	m._set_rot(thigh, hips.inverse() * q_up)
+	m._set_rot(thigh + 1, q_up.inverse() * q_low)
 
 ## Swings one arm to point its two segments where asked.
 func _arm(m: SoldierModel, side: float, upper_dir: Vector3, fore_dir: Vector3) -> void:
@@ -194,6 +283,10 @@ func _soldier(job: Array, poses: Array, suffix: String) -> void:
 				_arm(m, -1.0, p.left[0], p.left[1])
 			if p.has("right"):
 				_arm(m, 1.0, p.right[0], p.right[1])
+			if p.has("leg_l"):
+				_leg(m, -1.0, p.leg_l[0], p.leg_l[1])
+			if p.has("leg_r"):
+				_leg(m, 1.0, p.leg_r[0], p.leg_r[1])
 			if p.has("turn"):
 				m._set_rot(SoldierModel.B.HEAD, Quaternion.from_euler(Vector3(p.get("pitch", 0.0), p.turn, 0)))
 			if p.get("aloft", false):
@@ -207,8 +300,21 @@ func _soldier(job: Array, poses: Array, suffix: String) -> void:
 					var bone: int = SoldierModel.B.HAND_L if side < 0 else SoldierModel.B.HAND_R
 					_flash(m, m.skeleton.get_bone_global_pose(bone).origin + Vector3(0, 0.05, -0.08), p.glow, Color(job[8].glow))
 			# column k is what a camera k eighths of a turn round the figure sees
-			m.rotation.y = col * TAU / Sprites.COLUMNS - PI
+			m.rotation.y = col * TAU / Sprites.COLUMNS - PI + deg_to_rad(float(p.get("yaw", 0)))
 			pivot.position.y += p.get("lift", 0.0)
+			var drop: Array = p.get("drop", [])
+			if not drop.is_empty():
+				# the weapon has left the hand: it tumbles away and lands on its side
+				m.gun.visible = false
+				var away: float = (-1.0 if col < 4 else 1.0) * (1.25 if p.get("fling", false) else 1.0)
+				var loose := MeshInstance3D.new()
+				loose.mesh = m.gun.mesh
+				loose.position = at + Vector3(away * float(drop[0]), float(drop[1]) + 0.04, 0.3)
+				view.add_child(loose)
+				# turned side on to the viewer, then tumbled in the plane of the picture,
+				# so that it comes to rest lying flat
+				loose.basis = Basis(Vector3(0, 0, 1), away * float(drop[2])) * Basis(Vector3.UP, PI * (0.5 if col < 4 else -0.5))
+				loose.scale = Vector3.ONE * 1.1
 			if p.has("tilt"):
 				# a fall is drawn across the screen, so that it reads from any side
 				var lean := deg_to_rad(p.tilt) * (1.0 if col < 4 else -1.0)
@@ -326,6 +432,76 @@ func _weapon(id: String) -> void:
 		if not melee and id != "repair" and (frame == 1 or frame == 2):
 			_flash(held, Vector3(0, 0.02, gun.mesh.get_aabb().position.z * 1.1 - 0.04), 0.042 if frame == 1 else 0.018, Color(def.get("color", "#ffe880")).lightened(0.4))
 		await _shoot(view, "weapon_%s_%d" % [id, frame])
+	if not melee:
+		await _sights(id)
+
+## The weapon brought up to the eye: the top of the front sight sits exactly at
+## the middle of the picture. Frames: steady, firing, recovering.
+func _sights(id: String) -> void:
+	var f: Dictionary = DB.factions.kpa.colors
+	var def: Dictionary = DB.weapons[id]
+	var glow := Color(def.get("color", "#40ffa0"))
+	var mesh := WeaponModels.mesh(id, glow, Color(f.accent))
+	var box := mesh.get_aabb()
+	var top := box.end.y * 1.1
+	var line := top + 0.03                        # the line of sight above the grip
+	var rear := minf(box.end.z * 1.1, 0.02)
+	var front := box.position.z * 1.1 + 0.05
+	var steel := Color("#1c1a18")
+	var ring: bool = def.type != "ammo"          # energy arms carry a glass ring
+	for frame in 3:
+		var view := _stage(Vector2i(400, 250), 0.0)
+		var cam := view.get_camera_3d()
+		cam.fov = 50.0
+		cam.near = 0.3
+		var held := Node3D.new()
+		held.position = Vector3(0, -line, -0.56 - rear)
+		if frame == 1:
+			held.position += Vector3(0, 0.006, 0.05)
+			held.rotation.x = 0.03
+		elif frame == 2:
+			held.position += Vector3(0, 0.012, 0.08)
+			held.rotation.x = 0.05
+		view.add_child(held)
+		Meshes.instance(mesh, held).scale = Vector3.ONE * 1.1
+		var parts: Array = [
+			["box", Vector3(0, line - 0.021, front), Vector3(0.006, 0.042, 0.006), steel, Vector3.ZERO, "metal"],
+			["box", Vector3(0, top + 0.003, front), Vector3(0.026, 0.008, 0.02), steel, Vector3.ZERO, "metal"],
+			["box", Vector3(0, top + 0.004, rear), Vector3(0.05, 0.01, 0.014), steel, Vector3.ZERO, "metal"]]
+		if ring:
+			for k in 20:
+				var a := TAU * k / 20.0
+				parts.append(["box", Vector3(cos(a) * 0.034, line + sin(a) * 0.034, rear), Vector3(0.0085, 0.0085, 0.012), steel, Vector3(0, 0, rad_to_deg(a)), "metal"])
+			parts.append(["ball", Vector3(0, line, front), Vector3(0.0028, 0.0028, 0), glow.lightened(0.3), Vector3.ZERO, "glow"])
+		else:
+			for side in [-1.0, 1.0]:
+				parts.append(["box", Vector3(side * 0.015, line - 0.012, rear), Vector3(0.011, 0.03, 0.012), steel, Vector3.ZERO, "metal"])
+				parts.append(["box", Vector3(side * 0.012, line - 0.012, front), Vector3(0.003, 0.028, 0.006), steel, Vector3.ZERO, "metal"])
+		Meshes.instance(Meshes.build(parts), held)
+		var sleeve := Color("#6c6a40")
+		var turns := [SoldierModel._hand_basis(Vector3(0, -0.2, -1), Vector3(0, 1, -0.2)), SoldierModel._hand_basis(Vector3(1, 0.25, 0), Vector3(0, 0, -1))]
+		var hands := [[Vector3(0, -0.07, 0.05), Vector3(0.2, -0.3, 0.36)], [Vector3(0.0, -0.045, -0.24), Vector3(-0.32, -0.3, 0.12)]]
+		for i in 2:
+			var s := 1.0 if i == 0 else -1.0
+			var h: Basis = turns[i]
+			var wrist: Vector3 = hands[i][0] - h * Vector3(-s * SoldierModel.GRIP_AT.x, SoldierModel.GRIP_AT.y, SoldierModel.GRIP_AT.z)
+			var part := Geo.new()
+			part.textured = true
+			SoldierModel.add_hand(part, "skin", Vector3.ZERO, s, Color("#b88860"), [0, 0, 0.0])
+			var palm := MeshInstance3D.new()
+			palm.mesh = part.commit_with(Meshes.atlas_material())
+			palm.transform = Transform3D(h, wrist)
+			held.add_child(palm)
+			var arm := Geo.new()
+			arm.textured = true
+			arm.region = "sleeve"
+			arm.tube("cloth", [[wrist, 0.03, 0.03, sleeve], [wrist.lerp(hands[i][1], 0.5), 0.055, 0.055, sleeve], [hands[i][1], 0.075, 0.075, sleeve]], 12)
+			var sleeve_mesh := MeshInstance3D.new()
+			sleeve_mesh.mesh = arm.commit_with(Meshes.atlas_material())
+			held.add_child(sleeve_mesh)
+		if frame > 0 and id != "repair":
+			_flash(held, Vector3(0, top - 0.02, front - 0.12), 0.03 if frame == 1 else 0.012, glow.lightened(0.4))
+		await _shoot(view, "weapon_%s_ads_%d" % [id, frame])
 
 ## The free hand as its owner sees it: a grenade drawn back, at the top of the
 ## swing and let go (throw 0-2), and raised open to call a power (cast).

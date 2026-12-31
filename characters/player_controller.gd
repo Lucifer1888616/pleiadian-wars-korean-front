@@ -19,6 +19,16 @@ var _dip := 0.0
 var _falling := 0.0
 var _dead_for := 0.0
 
+## Whether holding the aim button brings this weapon's sights up to the eye.
+func can_sight(u: Soldier) -> bool:
+	var w := u.weapon()
+	return first_person and u.vehicle == null and w.def.type != "melee" and w.reload <= 0.0
+
+func _set_sights(u: Soldier, on: bool) -> void:
+	if on != u.aiming_down:
+		u.aiming_down = on
+		Sfx.play_ui("ads_in" if on else "ads_out")
+
 func _ready() -> void:
 	first_person = DB.retro()
 	camera.fov = 75.0
@@ -94,6 +104,7 @@ func _process(delta: float) -> void:
 			_watch_fall(u, delta)
 		return
 	_dead_for = 0.0
+	_set_sights(u, Input.is_action_pressed("zoom") and can_sight(u))
 	var stick := Vector2(Input.get_joy_axis(0, JOY_AXIS_RIGHT_X), Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y))
 	if stick.length() > 0.15:
 		yaw -= stick.x * delta * 2.8 * DB.settings.sensitivity
@@ -104,7 +115,7 @@ func _process(delta: float) -> void:
 	zoomed = Input.is_action_pressed("zoom")
 	var fov := 75.0
 	if zoomed:
-		fov = float(u.weapon().def.get("zoom", 45.0)) if u.vehicle == null else 45.0
+		fov = float(u.weapon().def.get("zoom", 55.0 if u.aiming_down else 45.0)) if u.vehicle == null else 45.0
 	camera.fov = lerpf(camera.fov, fov, minf(delta * 14.0, 1.0))
 	var pos: Vector3
 	var fp := first_person and u.vehicle == null
@@ -126,7 +137,7 @@ func _process(delta: float) -> void:
 		else:
 			_falling = maxf(-u.velocity.y, _falling)
 		_dip = move_toward(_dip, 0.0, delta * 0.8)
-		var sway := sin(_bob) * 0.045 * clampf(speed / 6.0, 0.0, 1.0)
+		var sway := sin(_bob) * (0.012 if u.aiming_down else 0.045) * clampf(speed / 6.0, 0.0, 1.0)
 		pos = u.global_position + Vector3(0, _eye_height + absf(sway) - _dip, 0)
 	else:
 		var pivot := u.eye() + Vector3(0, 0.2, 0)

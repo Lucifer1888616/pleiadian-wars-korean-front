@@ -12,11 +12,14 @@ for path in sorted(raw.glob("*.png")):
     alpha = im.getchannel("A").point(lambda a: 255 if a > 110 else 0)
     rgb = ImageEnhance.Contrast(im.convert("RGB")).enhance(1.18)
     rgb = ImageEnhance.Color(rgb).enhance(1.12)
-    # seven steps a channel, the look of a small palette
-    rgb = rgb.point(lambda v: min(255, int(round(v / 36.0)) * 36))
+    # a wide but still banded palette: enough shades for a face or a fold
+    rgb = rgb.point(lambda v: min(255, int(round(v / 17.0)) * 17))
     edge = ImageChops.subtract(alpha.filter(ImageFilter.MaxFilter(3)), alpha)
     body = Image.new("RGBA", im.size, (0, 0, 0, 0))
-    body.paste((14, 10, 8, 255), mask=edge)
+    # the outline takes a dark shade of what it borders, not flat black
+    solid = Image.composite(rgb, Image.new("RGB", im.size, (0, 0, 0)), alpha)
+    rim = ImageEnhance.Brightness(solid.filter(ImageFilter.MaxFilter(3))).enhance(0.3)
+    body.paste(rim, mask=edge)
     body.paste(rgb, mask=alpha)
     # soldier sheets: nothing belongs at the very top of a cell, only the tip of
     # whatever dipped below the ground in the cell above

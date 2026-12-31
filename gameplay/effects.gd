@@ -216,7 +216,7 @@ func dust(pos: Vector3, color: Color) -> void:
 	var cam := get_viewport().get_camera_3d()
 	if cam and cam.global_position.distance_squared_to(pos) < 4900.0:
 		if DB.retro():
-			anim("puff", pos, 1.1, color.lightened(0.45) * Color(1, 1, 1, 1.0 / maxf(color.a, 0.1)))
+			anim("puff", pos, 0.75, color.lightened(0.45) * Color(1, 1, 1, 1.0 / maxf(color.a, 0.1)))
 			return
 		_sprite("fx_smoke", false, pos, color, 0.8, 2.8, 0.9, 0.7)
 

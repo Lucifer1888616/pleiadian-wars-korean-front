@@ -280,6 +280,182 @@ func build_bank() -> Dictionary:
 		_sine(o, 0.0, 0.25, 14.0, 1480.0, 1460.0, 4.0, 2.0, 1.41)
 		_echo(o, 0.11, 0.22)
 		return _level(o, 0.6))
+	# ---- what a shot strikes
+	takes.call("impact_flesh", 4, func(v: float) -> PackedFloat32Array:
+		var o := buffer(0.2)
+		_noise(o, 0.0, 1.0, 38.0 * v, 900.0 * v)
+		_sine(o, 0.0, 0.7, 34.0, 180.0 * v, 70.0, 26.0)
+		_noise(o, 0.02, 0.3, 60.0, 2600.0, 700.0)
+		return _level(o, 0.55))
+	takes.call("impact_metal", 4, func(v: float) -> PackedFloat32Array:
+		var o := buffer(0.45)
+		_noise(o, 0.0, 0.8, 120.0, 9000.0, 2500.0)
+		_sine(o, 0.0, 0.7, 11.0, 2350.0 * v, 2300.0 * v, 4.0, 1.2, 2.76)
+		_sine(o, 0.0, 0.35, 8.0, 3900.0 * v, 3850.0 * v, 4.0)
+		return _level(o, 0.45))
+	takes.call("impact_wood", 3, func(v: float) -> PackedFloat32Array:
+		var o := buffer(0.22)
+		_noise(o, 0.0, 0.9, 70.0, 3600.0 * v, 500.0)
+		_sine(o, 0.0, 0.8, 38.0, 420.0 * v, 260.0 * v, 30.0)
+		for k in 4:
+			_noise(o, 0.02 + _rng.randf() * 0.09, 0.3, 190.0, 6000.0, 1800.0)
+		return _level(o, 0.5))
+	takes.call("impact_stone", 4, func(v: float) -> PackedFloat32Array:
+		var o := buffer(0.26)
+		_noise(o, 0.0, 1.0, 90.0, 7000.0 * v, 900.0)
+		for k in 6:
+			_noise(o, 0.03 + _rng.randf() * 0.16, _rng.randf_range(0.1, 0.3), 150.0, 3800.0, 1200.0)
+		return _level(o, 0.5))
+	takes.call("impact_leaves", 3, func(v: float) -> PackedFloat32Array:
+		var o := buffer(0.3)
+		for k in 9:
+			_noise(o, _rng.randf() * 0.18, _rng.randf_range(0.2, 0.6), 80.0, 5200.0 * v, 1600.0, 0.004)
+		return _level(o, 0.35))
+	takes.call("impact_water", 3, func(v: float) -> PackedFloat32Array:
+		var o := buffer(0.55)
+		_noise(o, 0.0, 0.9, 20.0, 2600.0 * v, 250.0, 0.008)
+		_sine(o, 0.01, 0.5, 26.0, 260.0 * v, 720.0 * v, 18.0)
+		for k in 8:
+			_sine(o, 0.08 + _rng.randf() * 0.3, 0.18, 60.0, 500.0 + _rng.randf() * 900.0, 1400.0, 40.0)
+		return _level(o, 0.5))
+	takes.call("ricochet", 4, func(v: float) -> PackedFloat32Array:
+		var o := buffer(0.5)
+		_noise(o, 0.0, 0.6, 140.0, 8000.0, 2000.0)
+		_sine(o, 0.01, 0.6, 7.0, 3200.0 * v, 900.0 * v, 5.0, 0.5, 0.5)
+		return _level(o, 0.32))
+	takes.call("crack", 4, func(v: float) -> PackedFloat32Array:
+		var o := buffer(0.12)
+		_noise(o, 0.0, 1.0, 190.0 * v, 10000.0, 3000.0)
+		_noise(o, 0.012, 0.5, 90.0, 4000.0, 900.0)
+		return _level(o, 0.5))
+	# ---- the weapon in the hands
+	takes.call("casing", 5, func(v: float) -> PackedFloat32Array:
+		var o := buffer(0.5)
+		for k in [[0.2, 0.9], [0.31, 0.5], [0.38, 0.25]]:
+			_sine(o, k[0], k[1], 55.0, 3400.0 * v, 3350.0 * v, 4.0, 0.9, 2.41)
+		return _level(o, 0.2))
+	takes.call("dryfire", 2, func(v: float) -> PackedFloat32Array:
+		var o := buffer(0.1)
+		_noise(o, 0.0, 1.0, 160.0, 4200.0 * v, 1500.0)
+		_sine(o, 0.0, 0.5, 110.0, 1200.0 * v, 900.0)
+		return _level(o, 0.35))
+	for part in [["draw", [[0.0, 0.4, 900.0], [0.11, 0.9, 3200.0]]], ["ads_in", [[0.0, 0.3, 1400.0], [0.07, 0.5, 2600.0]]],
+			["ads_out", [[0.0, 0.4, 2000.0], [0.08, 0.25, 1100.0]]], ["mag_out", [[0.0, 0.9, 3000.0], [0.06, 0.5, 900.0]]],
+			["mag_in", [[0.0, 0.5, 1200.0], [0.09, 1.0, 4200.0]]], ["bolt", [[0.0, 0.8, 4800.0], [0.13, 1.0, 5600.0]]]]:
+		takes.call(part[0], 2, func(v: float) -> PackedFloat32Array:
+			var o := buffer(0.34)
+			for c in part[1]:
+				_noise(o, c[0], c[1], 95.0, float(c[2]) * v, 500.0, 0.002)
+				_sine(o, c[0], float(c[1]) * 0.3, 90.0, float(c[2]) * 0.34 * v, float(c[2]) * 0.2, 40.0)
+			return _level(o, 0.45 if part[0] in ["mag_out", "mag_in", "bolt"] else 0.28))
+	takes.call("vent", 2, func(v: float) -> PackedFloat32Array:
+		var o := buffer(1.2)
+		_noise(o, 0.0, 0.8, 3.0, 7800.0 * v, 2200.0, 0.08)
+		_sine(o, 0.0, 0.3, 3.5, 900.0 * v, 240.0, 3.0, 1.0, 1.41)
+		return _level(o, 0.4))
+	takes.call("melee_hit", 3, func(v: float) -> PackedFloat32Array:
+		var o := buffer(0.3)
+		_sine(o, 0.0, 1.0, 22.0, 240.0 * v, 70.0, 22.0)
+		_noise(o, 0.0, 0.8, 34.0, 2000.0 * v, 200.0)
+		_sine(o, 0.0, 0.3, 14.0, 1700.0 * v, 1600.0, 4.0, 1.5, 2.6)
+		return _level(o, 0.65))
+	# ---- the body
+	takes.call("jump", 3, func(v: float) -> PackedFloat32Array:
+		var o := buffer(0.2)
+		_noise(o, 0.0, 0.7, 26.0, 1500.0 * v, 200.0, 0.02)
+		_noise(o, 0.0, 0.4, 40.0, 5000.0, 2400.0, 0.01)
+		return _level(o, 0.28))
+	takes.call("land", 3, func(v: float) -> PackedFloat32Array:
+		var o := buffer(0.3)
+		_sine(o, 0.0, 0.9, 24.0, 130.0 * v, 55.0, 24.0)
+		_noise(o, 0.0, 0.8, 30.0, 1800.0 * v, 100.0)
+		_noise(o, 0.05, 0.3, 40.0, 5200.0, 2000.0)          # kit rattling
+		return _level(o, 0.45))
+	takes.call("roll", 2, func(v: float) -> PackedFloat32Array:
+		var o := buffer(0.5)
+		for k in [[0.0, 0.6], [0.16, 0.9], [0.3, 0.6]]:
+			_noise(o, k[0], k[1], 24.0, 1600.0 * v, 150.0, 0.02)
+		return _level(o, 0.35))
+	takes.call("clatter", 3, func(v: float) -> PackedFloat32Array:
+		var o := buffer(0.45)
+		for k in [[0.0, 1.0], [0.09, 0.55], [0.15, 0.3]]:
+			_noise(o, k[0], k[1], 90.0, 4600.0 * v, 800.0)
+			_sine(o, k[0], float(k[1]) * 0.5, 34.0, 1250.0 * v, 1200.0 * v, 4.0, 1.6, 2.3)
+		return _level(o, 0.4))
+	takes.call("heartbeat", 1, func(_v: float) -> PackedFloat32Array:
+		var o := buffer(0.55)
+		_sine(o, 0.0, 1.0, 20.0, 74.0, 40.0, 20.0)
+		_sine(o, 0.22, 0.7, 24.0, 64.0, 36.0, 20.0)
+		return _level(o, 0.7))
+	takes.call("kill", 1, func(_v: float) -> PackedFloat32Array:
+		var o := buffer(0.3)
+		_sine(o, 0.0, 0.8, 22.0, 880.0, 880.0)
+		_sine(o, 0.07, 1.0, 14.0, 1320.0, 1310.0)
+		return _level(o, 0.4))
+	# ---- grenades, guns of the machines, and the field
+	takes.call("grenade_pin", 2, func(v: float) -> PackedFloat32Array:
+		var o := buffer(0.3)
+		_sine(o, 0.0, 0.7, 40.0, 3100.0 * v, 2900.0, 5.0, 1.0, 2.6)
+		_noise(o, 0.08, 0.8, 80.0, 3600.0, 900.0)
+		return _level(o, 0.35))
+	takes.call("grenade_bounce", 3, func(v: float) -> PackedFloat32Array:
+		var o := buffer(0.2)
+		_sine(o, 0.0, 0.8, 34.0, 780.0 * v, 700.0 * v, 4.0, 1.4, 2.7)
+		_noise(o, 0.0, 0.5, 90.0, 3000.0, 600.0)
+		return _level(o, 0.4))
+	takes.call("cannon", 2, func(v: float) -> PackedFloat32Array:
+		var o := buffer(1.6)
+		_noise(o, 0.0, 1.0, 30.0, 7000.0 * v, 300.0)
+		_noise(o, 0.0, 1.0, 6.0, 600.0 * v)
+		_sine(o, 0.0, 1.0, 6.0, 110.0 * v, 30.0, 9.0)
+		_sine(o, 0.02, 0.3, 7.0, 900.0 * v, 880.0, 3.0, 2.0, 1.41)   # the breech ringing
+		_echo(o, 0.21, 0.3, 3)
+		return _level(o, 0.97))
+	takes.call("stomp", 3, func(v: float) -> PackedFloat32Array:
+		var o := buffer(0.55)
+		_sine(o, 0.0, 1.0, 12.0, 88.0 * v, 34.0, 14.0)
+		_noise(o, 0.0, 0.7, 18.0, 800.0 * v)
+		_sine(o, 0.01, 0.25, 16.0, 640.0 * v, 610.0, 3.0, 2.2, 1.9)
+		return _level(o, 0.7))
+	takes.call("crackle", 4, func(v: float) -> PackedFloat32Array:
+		var o := buffer(0.9)
+		_noise(o, 0.0, 0.22, 1.2, 700.0, 80.0, 0.2)
+		for k in 16:
+			_noise(o, _rng.randf() * 0.8, _rng.randf_range(0.2, 0.8), _rng.randf_range(200.0, 500.0), 5000.0 * v, 1400.0)
+		return _level(o, 0.35))
+	takes.call("caw", 3, func(v: float) -> PackedFloat32Array:
+		var o := buffer(0.75)
+		for k in [0.0, 0.3]:
+			_sine(o, k, 0.8, 12.0, 720.0 * v, 520.0 * v, 9.0, 5.0, 1.02)
+			_noise(o, k, 0.3, 14.0, 2600.0, 900.0, 0.02)
+		return _level(o, 0.28))
+	takes.call("pickup", 1, func(_v: float) -> PackedFloat32Array:
+		var o := buffer(0.3)
+		_noise(o, 0.0, 0.6, 50.0, 3400.0, 900.0)
+		_sine(o, 0.05, 0.7, 16.0, 520.0, 780.0, 14.0)
+		return _level(o, 0.4))
+	takes.call("flag", 1, func(_v: float) -> PackedFloat32Array:
+		var o := buffer(0.9)
+		for k in 3:
+			_brass(o, k * 0.09, 0.3 if k == 2 else 0.1, [440.0, 554.0, 659.0][k], 0.5)
+		return _level(o, 0.5))
+	takes.call("warp", 2, func(v: float) -> PackedFloat32Array:
+		var o := buffer(0.7)
+		_sine(o, 0.0, 0.6, 4.5, 240.0 * v, 1800.0 * v, 5.0, 2.0, 1.5)
+		_noise(o, 0.0, 0.3, 6.0, 8000.0, 3000.0, 0.15)
+		return _level(o, 0.35))
+	# ---- shouts: short wordless calls with the shape of speech
+	for bark in [["shout_contact", [[0.0, 0.16, 1.1, 700.0, 1200.0], [0.19, 0.24, 1.35, 450.0, 1900.0]]],
+			["shout_reload", [[0.0, 0.1, 1.0, 400.0, 2000.0], [0.12, 0.26, 0.82, 600.0, 900.0]]],
+			["shout_grenade", [[0.0, 0.09, 1.25, 450.0, 1700.0], [0.11, 0.4, 1.55, 750.0, 1150.0]]],
+			["shout_down", [[0.0, 0.2, 1.15, 650.0, 1000.0], [0.24, 0.34, 0.72, 400.0, 800.0]]],
+			["shout_charge", [[0.0, 0.55, 1.45, 760.0, 1100.0]]],
+			["shout_hurt", [[0.0, 0.26, 1.2, 680.0, 1300.0]]]]:
+		takes.call(bark[0], 4, func(v: float) -> PackedFloat32Array:
+			var o := buffer(0.75)
+			for s in bark[1]:
+				_voice(o, s[0], s[1], 150.0 * float(s[2]) * (0.9 + (v - 1.0) * 1.6), s[3], s[4])
+			return _level(o, 0.42))
 	# brass calls for a post won and a post lost
 	for call in [["capture", [392.0, 494.0, 587.0, 784.0]], ["lost", [440.0, 370.0, 294.0, 220.0]]]:
 		takes.call(call[0], 1, func(_v: float) -> PackedFloat32Array:
@@ -290,6 +466,30 @@ func build_bank() -> Dictionary:
 			_echo(o, 0.16, 0.25)
 			return _level(o, 0.6))
 	return bank
+
+## A voiced syllable: a buzzing source through two vowel resonances.
+func _voice(out: PackedFloat32Array, at: float, dur: float, pitch: float, f1: float, f2: float) -> void:
+	var first := int(at * RATE)
+	var n := int(dur * RATE)
+	var phase := 0.0
+	var y := [0.0, 0.0, 0.0, 0.0]
+	var coef: Array = []
+	for f in [f1, f2]:
+		var r := 0.975
+		coef.append([2.0 * r * cos(TAU * f / RATE), -r * r])
+	for i in mini(n, out.size() - first):
+		var t := float(i) / RATE
+		var env := minf(t / 0.018, 1.0) * clampf((dur - t) / 0.05, 0.0, 1.0)
+		var drift := 1.0 + 0.02 * sin(t * 47.0) - 0.12 * (t / dur)
+		phase = fmod(phase + pitch * drift / RATE, 1.0)
+		var x := (phase * 2.0 - 1.0) + _rng.randf_range(-0.25, 0.25)
+		var a: float = x + coef[0][0] * y[0] + coef[0][1] * y[1]
+		y[1] = y[0]
+		y[0] = a
+		var b: float = x + coef[1][0] * y[2] + coef[1][1] * y[3]
+		y[3] = y[2]
+		y[2] = b
+		out[first + i] += (a * 0.06 + b * 0.035) * env
 
 ## A brass-like note: two detuned saws through a filter that opens on the attack.
 func _brass(out: PackedFloat32Array, at: float, dur: float, freq: float, amp: float, bright := 5.0) -> void:
@@ -574,6 +774,21 @@ func _start(p: AudioStreamPlayer3D, sound: String, pos: Vector3, scale: float) -
 	p.volume_db = _volume(scale)
 	p.global_position = pos
 	p.play()
+
+## A shout from a soldier's throat: the great reptiles lower, the star folk
+## higher. Each speaker, and the field as a whole, keeps from talking over itself.
+func bark(kind: String, who: Node3D, faction: String, gap := 2500) -> void:
+	if not enabled or not sounds.has("shout_" + kind) or not _audible(who.global_position, 45.0):
+		return
+	var now := Time.get_ticks_msec()
+	if now < int(_quiet_until.get("bark", 0)) or now < int(who.get_meta("quiet_until", 0)):
+		return
+	_quiet_until["bark"] = now + 350
+	who.set_meta("quiet_until", now + gap)
+	var p := _small[_next_small]
+	_next_small = (_next_small + 1) % _small.size()
+	_start(p, "shout_" + kind, who.global_position + Vector3(0, 1.6, 0), 0.9)
+	p.pitch_scale *= {"kharzathi": 0.68, "pleiadian": 1.22, "minhapi": 1.12}.get(faction, 1.0)
 
 ## Interface sounds; `gap` is the least number of milliseconds between two.
 func play_ui(sound: String, gap := 0) -> void:

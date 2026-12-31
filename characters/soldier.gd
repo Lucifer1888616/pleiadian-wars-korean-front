@@ -42,6 +42,8 @@ var want_reload := false
 var _last_footfall := 0
 var want_grenade := false
 var want_ability := false
+## Looking along the sights: steadier shots, slower feet.
+var aiming_down := false
 ## A bot's aimed lob; zero means "straight from the hand", as the player throws.
 var throw_velocity := Vector3.ZERO
 
@@ -75,6 +77,11 @@ var _jump_wanted := 0.0
 var _low := false
 var _yaw_was := 0.0
 var _thumped := false
+var _clattered := false
+var _air_time := 0.0
+var _reload_stage := 0
+## Set by the shot that struck the head, to choose the fall.
+var head_hit := false
 
 func _init() -> void:
 	collision_layer = 2
@@ -148,6 +155,7 @@ func set_weapon(i: int) -> void:
 		weapon().reload = 0.0
 		weapon_index = i
 		weapon().cd = maxf(weapon().cd, DRAW)
+		Sfx.play_small("draw", global_position + Vector3(0, 1.2, 0), 1.0 if is_player else 0.6)
 		_refresh_gun()
 
 func eye() -> Vector3:
@@ -173,8 +181,10 @@ func spawn_at(pos: Vector3) -> void:
 	_body.position = Vector3.ZERO
 	_corpse_time = 0.0
 	_thumped = false
+	head_hit = false
 	knock = Vector3.ZERO
 	suppression = 0.0
+	aiming_down = false
 	_low = false
 	_set_low(false)
 	model.stop_ragdoll()
@@ -198,9 +208,11 @@ func _physics_process(delta: float) -> void:
 	_set_low(crouch and _roll_time <= 0.0)
 	var speed: float = float(class_data.speed) * float(game.pace.speed) * (1.12 if is_player and game.has_perk("sprinter") else 1.0)
 	var moving := move.length() > 0.1
+	if aiming_down:
+		speed *= 0.6
 	if crouch:
 		speed *= 0.45
-	elif sprint and moving and stamina > 0.05:
+	elif sprint and not aiming_down and moving and stamina > 0.05:
 		speed *= float(game.pace.sprint)
 		stamina = maxf(stamina - delta * 0.22, 0.0)
 	if not sprint:
@@ -209,6 +221,7 @@ func _physics_process(delta: float) -> void:
 		_roll_time = 0.45
 		stamina -= 0.25
 		model.play(Sprites.Act.ROLL)
+		Sfx.play_small("roll", global_position)
 	want_roll = false
 	if _roll_time > 0.0:
 		_roll_time -= delta
@@ -227,9 +240,16 @@ func _physics_process(delta: float) -> void:
 		velocity.y = 9.5 if is_hero else 7.0
 		_jump_wanted = 0.0
 		_coyote = 0.0
+		Sfx.play_small("jump", global_position, 1.0 if is_player else 0.6)
 	if moving and is_on_floor() and velocity.y <= 0.0:
 		_step_up(delta)
 	move_and_slide()
+	if is_on_floor():
+		if _air_time > 0.28:
+			Sfx.play_small("land", global_position, clampf(_air_time * 1.4, 0.5, 1.3))
+		_air_time = 0.0
+	else:
+		_air_time += delta
 	if global_position.y < -10.0:
 		take_damage(1e9, null)
 		return
@@ -280,6 +300,7 @@ func _tick_timers(delta: float) -> void:
 				w.overheated = false
 		if w.reload > 0.0:
 			w.reload -= delta
+			_reload_sounds(w)
 			if w.reload <= 0.0:
 				if w.def.type == "heat":
 					w.heat = 0.0
@@ -289,12 +310,26 @@ func _tick_timers(delta: float) -> void:
 					w.mag += n
 					w.reserve -= n
 
+## The charge out, the new one home, the action worked: each heard as it happens.
+func _reload_sounds(w: Dictionary) -> void:
+	if w.def.type == "heat" or w != weapon():
+		return
+	var done: float = 1.0 - w.reload / w.reload_len
+	var steps := [[0.12, "mag_out"], [0.5, "mag_in"], [0.8, "bolt"]]
+	while _reload_stage < steps.size() and done >= float(steps[_reload_stage][0]):
+		Sfx.play_small(steps[_reload_stage][1], global_position + Vector3(0, 1.2, 0))
+		_reload_stage += 1
+
 func start_reload() -> void:
 	var w := weapon()
 	var wanted: bool = (w.def.type == "ammo" and w.mag < int(w.def.mag) and w.reserve > 0) or (w.def.type == "heat" and w.heat > 0.15)
 	if wanted and w.reload <= 0.0:
 		w.reload = w.reload_len
-		Sfx.play_small("reload", global_position + Vector3(0, 1.2, 0))
+		_reload_stage = 0
+		if w.def.type == "heat":
+			Sfx.play_small("vent", global_position + Vector3(0, 1.2, 0))
+		if not is_player:
+			Sfx.bark("reload", self, faction_id, 6000)
 
 func _handle_weapon(_delta: float) -> void:
 	if want_reload:
@@ -305,6 +340,9 @@ func _handle_weapon(_delta: float) -> void:
 		if grenades > 0 and _grenade_cd <= 0.0:
 			grenades -= 1
 			_grenade_cd = 1.0
+			Sfx.play_small("grenade_pin", global_position + Vector3(0, 1.4, 0))
+			if not is_player:
+				Sfx.bark("grenade", self, faction_id)
 			game.projectiles.grenade(self, muzzle(), throw_velocity if throw_velocity != Vector3.ZERO else aim * 20.0 + Vector3(0, 5, 0))
 			model.play(Sprites.Act.THROW)
 		throw_velocity = Vector3.ZERO
@@ -323,6 +361,9 @@ func try_fire() -> bool:
 	match d.type:
 		"ammo":
 			if w.mag <= 0:
+				if w.reserve <= 0:
+					w.cd = 0.4
+					Sfx.play_small("dryfire", global_position + Vector3(0, 1.2, 0))
 				start_reload()
 				return false
 			w.mag -= 1
@@ -344,7 +385,7 @@ func try_fire() -> bool:
 		_:
 			# sustained fire, running and leaping all throw shots wide
 			var loose: float = 1.0 + w.bloom * 0.9 + (1.4 if not is_on_floor() else clampf(Vector2(velocity.x, velocity.z).length() / 9.0, 0.0, 0.6))
-			var spread: float = deg_to_rad(float(d.spread)) * (0.5 if crouch else 1.0) * loose
+			var spread: float = deg_to_rad(float(d.spread)) * (0.5 if crouch else 1.0) * (0.4 if aiming_down else 1.0) * loose
 			w.bloom = minf(w.bloom + float(d.rate) * 1.6, 1.0)
 			game.effects.flash(muzzle() + aim * 0.15, Color(d.get("color", "#ffd060")))
 			model.recoil = 1.0
@@ -354,6 +395,8 @@ func try_fire() -> bool:
 				var dir := (aim + Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * spread).normalized()
 				game.projectiles.fire(self, muzzle(), dir, d, boost)
 	Sfx.play_at(d.sound, global_position + Vector3(0, 1.4, 0))
+	if is_player and d.type == "ammo":
+		Sfx.play_ui("casing", 110)
 	return true
 
 func use_ability() -> bool:
@@ -463,6 +506,8 @@ func take_damage(amount: float, attacker: Soldier) -> void:
 			game.player_dealt(self, health <= 0.0)
 	if model and amount > 4.0:
 		model.hurt = 0.14
+		if health > 0.0 and amount > max_health * 0.2:
+			Sfx.bark("hurt", self, faction_id, 2000)
 	if health <= 0.0:
 		die(attacker)
 
@@ -475,6 +520,7 @@ func die(attacker: Soldier) -> void:
 	_shape.set_deferred("disabled", true)
 	_corpse_time = 0.0
 	_thumped = false
+	_clattered = false
 	Sfx.play_small("cry", global_position + Vector3(0, 1.5, 0))
 	var blow := velocity + knock + Vector3(0, 1.5, 0)
 	if attacker and attacker != self:
@@ -493,10 +539,15 @@ func die(attacker: Soldier) -> void:
 func _death_kind(attacker: Soldier) -> int:
 	if knock.length() > 6.0:
 		return Sprites.Death.BLAST
+	if head_hit:
+		return Sprites.Death.HEADSHOT
 	if attacker and attacker != self:
 		var from := attacker.global_position - global_position
-		if Vector2(from.x, from.z).normalized().dot(Vector2(aim.x, aim.z).normalized()) < -0.35:
+		var facing := Vector2(from.x, from.z).normalized().dot(Vector2(aim.x, aim.z).normalized())
+		if facing < -0.35:
 			return Sprites.Death.FORWARD
+		if facing < 0.45:
+			return Sprites.Death.SPIN   # caught in the side, turned as they go down
 	return Sprites.Death.CRUMPLE if randf() < 0.4 else Sprites.Death.BACK
 
 ## The body falls as a ragdoll, lies a while, then is removed.
@@ -512,6 +563,10 @@ func _tick_corpse(delta: float) -> void:
 			_thumped = true
 			game.effects.dust(model.global_position + Vector3(0, 0.3, 0), Color(0.6, 0.5, 0.36, 0.6))
 			Sfx.play_small("thud", model.global_position)
+		# the dropped weapon lands a moment later
+		if not _clattered and _corpse_time > 0.62:
+			_clattered = true
+			Sfx.play_small("clatter", model.global_position + Vector3(0.4, 0.1, 0))
 	# the fallen lie a while, then sink out of sight
 	if _corpse_time > 10.0:
 		_body.position.y = -(_corpse_time - 10.0) * 0.25
@@ -542,7 +597,7 @@ func _process(delta: float) -> void:
 	model.airborne = not is_on_floor() and absf(velocity.y) > 1.5
 	model.turning = absf(wrapf(rotation.y - _yaw_was, -PI, PI)) / maxf(_anim_time, 0.001)
 	_yaw_was = rotation.y
-	model.aiming = alert > 0.0 or (brain != null and is_instance_valid(brain.target)) or (is_player and Input.is_action_pressed("zoom"))
+	model.aiming = aiming_down or alert > 0.0 or (brain != null and is_instance_valid(brain.target)) or (is_player and Input.is_action_pressed("zoom"))
 	model.animate(_anim_time, local if is_on_floor() else local * 0.2, asin(clampf(aim.y, -1.0, 1.0)), crouch or not is_on_floor(), swing, melee)
 	# a footfall each time a boot comes down
 	var fall := model.footfalls()
